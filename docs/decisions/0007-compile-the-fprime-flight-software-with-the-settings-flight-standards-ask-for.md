@@ -60,7 +60,7 @@ A setting not taken, and why:
 | `-fno-delete-null-pointer-checks`, `-fno-strict-aliasing`, `-fno-strict-overflow` | Each switches off a warning taken above that finds the fault |
 | `-fno-use-cxa-atexit` | gcc's manual says the default is required for standard-conforming static destruction (JSF AV 8) |
 | `-z nodlopen` | A host process loads the flight software as a shared object |
-| `--warn-section-align` | The linker's own default layout raises it, on an empty program |
+| `--warn-section-align` | It reports the linker's own layout, which flight code does not control |
 | `-fanalyzer` | An analyzer; ADR 0008 rev 1 chooses those |
 
 ## Alternatives considered
