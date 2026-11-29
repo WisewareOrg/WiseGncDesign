@@ -8,4 +8,4 @@ requires-python = ">=3.12"
 dev = ["check-reqs"]
 
 [tool.uv.sources]
-check-reqs = { git = "https://github.com/WisewareOrg/wise-ci", subdirectory = "check-reqs", rev = "1916a7b5bfebf13db2cdc959cdfe782f4621a249" }
+check-reqs = { git = "https://github.com/WisewareOrg/wise-ci", subdirectory = "check-reqs", rev = "3d37aa562029fe677d714fb060927830ead90fb5" }
