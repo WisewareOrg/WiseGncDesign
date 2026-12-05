@@ -3884,7 +3884,7 @@ wheels = [
 [[package]]
 name = "wise-dynamics"
 version = "0.1.0"
-source = { git = "https://github.com/WisewareOrg/WiseDynamics?rev=e4130b9b8b43960d8878c7dc5dbd1b37ad2017f6#e4130b9b8b43960d8878c7dc5dbd1b37ad2017f6" }
+source = { git = "https://github.com/WisewareOrg/WiseDynamics?rev=2f53ad5ccbea000c61643a4a144bc00bf6504f75#2f53ad5ccbea000c61643a4a144bc00bf6504f75" }
 dependencies = [
     { name = "bsk", extra = ["all"] },
     { name = "h5py" },
@@ -3981,7 +3981,7 @@ notebooks = [
     { name = "pip" },
     { name = "traitlets" },
 ]
-sim = [{ name = "wise-dynamics", extras = ["notebook"], git = "https://github.com/WisewareOrg/WiseDynamics?rev=e4130b9b8b43960d8878c7dc5dbd1b37ad2017f6" }]
+sim = [{ name = "wise-dynamics", extras = ["notebook"], git = "https://github.com/WisewareOrg/WiseDynamics?rev=2f53ad5ccbea000c61643a4a144bc00bf6504f75" }]
 
 [[package]]
 name = "xyzservices"
