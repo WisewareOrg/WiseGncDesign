@@ -40,9 +40,9 @@ members = ["fsw/fprime"]
 
 [tool.uv.sources]
 # The wise-ci commit CI's `check-python` and `check-python-floor` use.
-check-python = { git = "https://github.com/WisewareOrg/wise-ci", subdirectory = "check-python", rev = "524cece5f888d7b894442cf5ccbdf59f921db4d5" }
+check-python = { git = "https://github.com/WisewareOrg/wise-ci", subdirectory = "check-python", rev = "d11119f85f1c964d526406b69714cb09d804d5ca" }
 # The wise-ci commit docs/requirements pins, so ty resolves its validator's import.
-check-reqs = { git = "https://github.com/WisewareOrg/wise-ci", subdirectory = "check-reqs", rev = "524cece5f888d7b894442cf5ccbdf59f921db4d5" }
+check-reqs = { git = "https://github.com/WisewareOrg/wise-ci", subdirectory = "check-reqs", rev = "d11119f85f1c964d526406b69714cb09d804d5ca" }
 fprime-toolchain = { workspace = true }
 # The WiseDynamics commit this repository's scenario tests verify against.
 wise-dynamics = { git = "https://github.com/WisewareOrg/WiseDynamics", rev = "cd46f0d4a53f4393f88c4af81d580c6a26af9aa5" }

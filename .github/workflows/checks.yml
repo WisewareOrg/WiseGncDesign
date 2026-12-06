@@ -41,7 +41,7 @@ jobs:
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
       # ty reads the F´ build's generated stubs and extensions, so the build comes first.
       - run: just _sync
-      - uses: WisewareOrg/wise-ci/check-python@524cece5f888d7b894442cf5ccbdf59f921db4d5
+      - uses: WisewareOrg/wise-ci/check-python@d11119f85f1c964d526406b69714cb09d804d5ca
 
   pytest:
     name: pytest
@@ -118,4 +118,4 @@ jobs:
         with:
           persist-credentials: false
       # docs/decisions/ agrees with its index, and every ADR citation pins the ADR's current rev.
-      - uses: WisewareOrg/wise-ci/check-adrs@524cece5f888d7b894442cf5ccbdf59f921db4d5
+      - uses: WisewareOrg/wise-ci/check-adrs@d11119f85f1c964d526406b69714cb09d804d5ca
