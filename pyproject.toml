@@ -45,7 +45,7 @@ check-python = { git = "https://github.com/WisewareOrg/wise-ci", subdirectory = 
 check-reqs = { git = "https://github.com/WisewareOrg/wise-ci", subdirectory = "check-reqs", rev = "524cece5f888d7b894442cf5ccbdf59f921db4d5" }
 fprime-toolchain = { workspace = true }
 # The WiseDynamics commit this repository's scenario tests verify against.
-wise-dynamics = { git = "https://github.com/WisewareOrg/WiseDynamics", rev = "bbf771cc313b8c3388621e0805ba9418b4cd0e8c" }
+wise-dynamics = { git = "https://github.com/WisewareOrg/WiseDynamics", rev = "a695e746459721e1fc928937bf9bc9418567a8b0" }
 
 [build-system]
 requires = ["hatchling"]
