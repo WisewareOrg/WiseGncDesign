@@ -44,8 +44,9 @@ class LabBusDriver final : public LabBusDriverComponentBase {
   private:
     //! A port's buffer; no buffer until the lab makes it.
     struct Buffer {
-        //! Not default member initializers: Fw::Array<Buffer, PORTS> needs Buffer default constructible before this
-        //! class is complete, which a nested struct's member initializers are not until then.
+        //! Written without default member initializers because Fw::Array<Buffer, PORTS> needs Buffer default
+        //! constructible before this class is complete, which a nested struct's member initializers are not
+        //! until then.
         Buffer() : size(0) {}
         Fw::Array<U8, CAPACITY> bytes;
         FwSizeType size;

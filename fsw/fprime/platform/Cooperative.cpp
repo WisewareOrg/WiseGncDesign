@@ -10,7 +10,7 @@ void Cooperative::addTask(Os::Task* task) {
 }
 
 void Cooperative::removeTask(Os::Task* task) {
-    // The bound on i lets gcc 15's -Warray-bounds see the subscript stays inside the array.
+    // The bound on i lets -Warray-bounds see the subscript stays inside the array.
     FwSizeType kept = 0;
     for (FwSizeType i = 0; i < this->m_taskCount && i < CAPACITY; i++) {
         if (this->m_tasks[i] != task) {

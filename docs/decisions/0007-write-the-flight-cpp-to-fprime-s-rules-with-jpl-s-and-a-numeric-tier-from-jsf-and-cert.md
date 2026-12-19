@@ -24,9 +24,9 @@ C++ standards against what this code needs.
 1. **F´'s C++ rules, CPP-1 to CPP-37.**
 2. **The JPL Institutional Coding Standard for C (D-60411, levels 1 to 4) and the Power of Ten**,
    where F´'s rules are silent, as F´ adopts them (CPP-27).
-3. **From JSF AV C++:** the numeric rules AV 162, 180, 202 and 203, and the complexity limit AV 3.
-4. **From SEI CERT C, which CERT C++ applies to C++:** INT33-C (no integer division by zero) and
-   FLP32-C (no domain or range error in a maths function).
+3. **From JSF AV C++:** its numeric rules and its complexity limit.
+4. **From SEI CERT C, which CERT C++ applies to C++:** its rules on integer division by zero and on
+   maths-function domain and range errors.
 
 Tiers 3 and 4 exist because tiers 1 and 2 have no numeric rule: JPL's numerics are in the MISRA C
 levels its public edition leaves out. The rules, and the build settings and checks that hold them,
@@ -34,33 +34,31 @@ are in the [development plan](../development-plan.md).
 
 ## Alternatives considered
 
-Thirteen options were scored against twelve criteria, each score carrying its source. Six criteria
-come from what this code needs: fit with F´, written for C++, text free to read, a free tool to
-check it, coverage of allocation, determinism and numerics, and flight heritage. Four more come
-from the goals of readable, maintainable and fast: readability provisions, currency, review load,
-and run-time cost. Numerics were scored as how many of six GNC hazards an option covers: exact
+The options were compared on what this code needs (fit with F´, written for C++, text free to read,
+a free tool to check it, coverage of allocation, determinism and numerics, flight heritage) and on
+the goals of readable, maintainable and fast (readability provisions, currency, review load,
+run-time cost). Numerics were compared as how many of six GNC hazards an option covers: exact
 floating-point comparison, a lossy implicit conversion, signed mixed with unsigned, overflow,
-integer division by zero, and a domain error in a maths function (`acos` of a dot product that
-rounds above 1).
+integer division by zero, and a domain error in a maths function.
 
 **Two criteria are gates.** An option that does not fit F´, or whose text cannot be read without
 buying it, cannot be followed by agents writing F´ code, nor cited by the review that checks them.
 
-| Option | Fits F´ | Free text | Numeric hazards | Score of 36 |
-|---|---|---|---|---|
-| **Chosen: F´ + JPL + Power of Ten + JSF AV 162/180/202/203 + CERT INT33-C, FLP32-C** | yes | yes | 6 of 6 | **31** |
-| F´ + JPL + Power of Ten + the four JSF rules | yes | yes | 4 of 6 | 30 |
-| F´ + JPL + Power of Ten + CERT's numeric rules | yes | yes | 5 of 6 | 30 |
-| F´ + JPL + Power of Ten + AUTOSAR's numeric rules | yes | in part | 6 of 6 | 28 |
-| F´ + JPL + Power of Ten | yes | yes | 0 | 28 |
-| F´'s rules alone | yes | yes | 0 | 28 |
-| F´ + JPL + Power of Ten + MISRA C++:2023's numeric rules | yes | no | 3 of 6 | 25 |
-| JSF AV C++ in full | no | yes | 4 of 6 | 22 |
-| SEI CERT C++ | in part | yes | 5 of 6 | 22 |
-| AUTOSAR C++14 | in part | in part | 6 of 6 | 19 |
-| MISRA C++:2023 | in part | no | 3 of 6 | 17 |
-| C++ Core Guidelines | no | yes | 4 of 6 | 15 |
-| High Integrity C++ 4.0 | no | in part | 3 of 6 | 12 |
+| Option | Fits F´ | Free text | Numeric hazards |
+|---|---|---|---|
+| **Chosen: F´ + JPL + Power of Ten + the four JSF numeric rules + CERT's two** | yes | yes | 6 of 6 |
+| F´ + JPL + Power of Ten + the four JSF rules | yes | yes | 4 of 6 |
+| F´ + JPL + Power of Ten + CERT's numeric rules | yes | yes | 5 of 6 |
+| F´ + JPL + Power of Ten + AUTOSAR's numeric rules | yes | in part | 6 of 6 |
+| F´ + JPL + Power of Ten | yes | yes | 0 |
+| F´'s rules alone | yes | yes | 0 |
+| F´ + JPL + Power of Ten + MISRA C++:2023's numeric rules | yes | no | 3 of 6 |
+| JSF AV C++ in full | no | yes | 4 of 6 |
+| SEI CERT C++ | in part | yes | 5 of 6 |
+| AUTOSAR C++14 | in part | in part | 6 of 6 |
+| MISRA C++:2023 | in part | no | 3 of 6 |
+| C++ Core Guidelines | no | yes | 4 of 6 |
+| High Integrity C++ 4.0 | no | in part | 3 of 6 |
 
 - **JSF AV C++ in full.** Written for C++03 (AV 8); requires `0` for the null pointer where F´
   requires `nullptr` (AV 175 against CPP-6); bars unsigned arithmetic where F´'s sizes are unsigned
@@ -80,8 +78,8 @@ buying it, cannot be followed by agents writing F´ code, nor cited by the revie
   heap. Rejected.
 - **F´'s rules alone, or with JPL and the Power of Ten.** No numeric rule at all, in code that is
   floating-point arithmetic indexed by integers. Rejected.
-- **The four JSF rules alone as the numeric tier**, which this ADR first chose. They miss integer
-  division by zero and maths domain errors. Rejected for the two CERT rules added to them.
+- **The four JSF numeric rules alone as the numeric tier.** They miss integer division by zero and
+  maths domain errors. Rejected for the two CERT rules added to them.
 - **CERT's numeric rules in place of JSF's.** They miss floating-point equality, the hazard most
   particular to GNC code; and CERT INT31-C in place of AV 162 permits the signed and unsigned mix
   that AV 162 makes visible where F´'s sizes meet its indices. Rejected.
