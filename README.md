@@ -37,8 +37,9 @@ pins: run `mise install` once, with mise activated or its shims on `PATH`, then 
 
 ### The F´ build
 
-`just pinned` and `just local` also build the F´ deployment, with `mise.toml`'s gcc; the configure
-step refuses any other. Besides the pins in `uv.lock` and `mise.toml`, the build needs git. The F´
+`just pinned` and `just local` also build the F´ deployment. The toolchain and the compiler check
+are in [`docs/development-plan.md`](docs/development-plan.md#development-environment); the build
+also needs git. The F´
 framework and Eigen are fetched by tag into gitignored folders
 under `fsw/fprime/lib/`, outside the build cache, so a sync needs network access to GitHub and
 GitLab only the first time, or when a tag changes. A lock check or sync also needs GitHub whenever
