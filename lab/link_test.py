@@ -6,6 +6,7 @@ configuration `MockActuation`. Skipped without the deployment `just fsw` builds.
 """
 
 import math
+import re
 from collections.abc import Callable
 from pathlib import Path
 from types import ModuleType
@@ -17,6 +18,7 @@ import pytest
 from fsw.codegen.deployment import fpp_files
 from fsw.codegen.fpp_model import read
 from fsw.mock import MOCK
+from fsw.mock.actuator.actuator import Actuator
 from ground.fprime_station import FprimeStation
 from lab import Adapter
 
@@ -25,6 +27,20 @@ NS = 1_000_000_000
 
 MARKS = 8
 """The marks `TestOneStepOfSeveralPackets` uplinks before its step."""
+
+INSTANCES = Path(__file__).resolve().parents[1] / "fsw" / "fprime" / "deployment" / "instances.fpp"
+"""The deployment's instances, where `cmdDisp`'s queue size is set."""
+
+
+def _dispatcher_queue() -> int:
+    """The command dispatcher's queue size, as the deployment's instances give it.
+
+    Returns:
+        Commands the dispatcher's queue holds.
+    """
+    match = re.search(r"instance cmdDisp:.*?queue size (\d+)", INSTANCES.read_text())
+    assert match, f"{INSTANCES} sets no queue size for cmdDisp"
+    return int(match.group(1))
 
 
 def _health(writes: list[tuple[str, int, Any]], rate_groups: list[str]) -> list[tuple[str, int, Any]]:
@@ -189,8 +205,37 @@ class TestOneStepOfSeveralPackets:
         assert len(np.frombuffer(sizes, np.uint32)) >= 3, "the step fills several packets"
         writes = self.station.decode([downlink], ["actuator.tally", "actuator.wide"])
         wide, tally = writes["actuator.wide"], writes["actuator.tally"]
-        assert wide.values.tolist() == [(1000.0 * mark + np.arange(50)).tolist() for mark in range(1, MARKS + 1)], (
-            "each mark's wide value comes down once, in order"
-        )
+        mock = Actuator(None)
+        written = [mock.mark().wide.tolist() for _ in range(MARKS)]
+        assert wide.values.tolist() == written, "each mark's wide value comes down once, in order"
         assert tally.values.tolist() == list(range(1, MARKS + 2)), "the marks' tallies and the step's keep their order"
         assert wide.times.tolist() == [NS] * MARKS, "each wide write carries the step's time"
+
+    def test_a_full_dispatcher_queue_of_commands_is_answered_whole(self):
+        """As many commands as the dispatcher queues are each answered once, in order, in the step.
+
+        The responses GroundLink holds between drains cover the queue: a command past the queue is
+        refused by the queue before it can answer, so a response past GroundLink's room cannot be reached.
+        """
+        queued = _dispatcher_queue()
+        for context in range(1, queued + 1):
+            self.station.uplink("cmdDisp.CMD_NO_OP", {}, context)
+
+        self.adapter.tick(NS, {})
+        responses = _responses(self.station)
+
+        assert responses == [(context, "OK") for context in range(1, queued + 1)], (
+            f"{queued} queued commands answered {len(responses)} times"
+        )
+
+    def test_a_flood_of_marks_comes_down_without_the_link_overflowing(self):
+        """Marks past what the actuator queues do not overflow the link's packets, and the tallies keep order."""
+        for mark in range(1, 4 * MARKS + 1):
+            self.station.uplink("actuator.mark", {}, mark)
+
+        self.adapter.tick(NS, {})
+        writes = self.station.decode([self.adapter.telemetry()], ["actuator.tally"])
+
+        tallies = writes["actuator.tally"].values.tolist()
+        assert tallies == sorted(set(tallies)), f"tallies come down once each, in order: {tallies}"
+        assert len(tallies) >= MARKS, f"the step's {len(tallies)} tallies include at least the first {MARKS} marks'"
