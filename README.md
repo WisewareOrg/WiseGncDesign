@@ -31,12 +31,15 @@ docs/          requirements/ (Doorstop tree), decisions/ (ADRs)
 
 Tests sit beside the code they test. The suite needs the simulator installed, from `just pinned`
 (the WiseDynamics commit in `uv.lock`) or `just local` (an editable checkout at
-`$WISE_DYNAMICS_PATH`, default `../WiseDynamics`).
+`$WISE_DYNAMICS_PATH`, default `../WiseDynamics`). Python, uv, just and the compiler are the
+versions `mise.toml` pins: run `mise install` once, with mise activated or its shims on `PATH`, and
+delete a `.venv` built on another Python.
 
 ### The F´ build
 
-`just pinned` and `just local` also build the F´ deployment. Besides `uv.lock`, the build needs the
-system C++ compiler and git. The F´ framework and Eigen are fetched by tag into gitignored folders
+`just pinned` and `just local` also build the F´ deployment, with `mise.toml`'s gcc; the configure
+step refuses any other. Besides the pins in `uv.lock` and `mise.toml`, the build needs git. The F´
+framework and Eigen are fetched by tag into gitignored folders
 under `fsw/fprime/lib/`, outside the build cache, so a sync needs network access to GitHub and
 GitLab only the first time, or when a tag changes. A lock check or sync also needs GitHub whenever
 uv rebuilds the F´ toolchain's metadata: with a fresh uv cache or a changed tag. Each sync rebuilds

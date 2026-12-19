@@ -26,6 +26,11 @@
         "fileFilters": ["uv.lock"],
         "executionMode": "branch"
       }
+    },
+    {
+      "matchManagers": ["mise"],
+      "matchDatasources": ["conda"],
+      "overridePackageName": "conda-forge/{{packageName}}"
     }
   ]
 }

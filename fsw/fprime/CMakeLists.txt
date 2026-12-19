@@ -6,6 +6,14 @@ cmake_minimum_required(VERSION 3.24)
 project(WiseFsw C CXX)
 
 include("${CMAKE_CURRENT_LIST_DIR}/lib/fprime/cmake/FPrime.cmake")
+# The compiler mise.toml pins builds it, or nothing does.
+file(STRINGS "${FPRIME_PROJECT_ROOT}/mise.toml" WISE_GXX REGEX "^\"conda:gxx\" = ")
+string(REGEX MATCH "[0-9]+\\.[0-9]+\\.[0-9]+" WISE_GXX "${WISE_GXX}")
+if (NOT (CMAKE_C_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU"
+        AND CMAKE_C_COMPILER_VERSION VERSION_EQUAL WISE_GXX AND CMAKE_CXX_COMPILER_VERSION VERSION_EQUAL WISE_GXX))
+    message(FATAL_ERROR "mise.toml pins gcc ${WISE_GXX}; this is ${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION} "
+        "and ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}. Build with `just fsw`.")
+endif ()
 # Every module links into one Python extension, so all of it is position independent.
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 fprime_setup_included_code()
