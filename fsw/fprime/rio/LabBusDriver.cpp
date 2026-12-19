@@ -30,9 +30,9 @@ bool LabBusDriver::hasTransmitBuffer(FwIndexType port) const {
 
 U8* LabBusDriver::make(Buffer& buffer, FwSizeType size) {
     FW_ASSERT(size <= CAPACITY, static_cast<FwAssertArgType>(size));
-    (void)std::memset(buffer.bytes, 0, size);
+    (void)std::memset(buffer.bytes.getElements(), 0, size);
     buffer.size = size;
-    return buffer.bytes;
+    return buffer.bytes.getElements();
 }
 
 void LabBusDriver::push() {
@@ -41,7 +41,7 @@ void LabBusDriver::push() {
         if (receive.size == 0) {
             continue;
         }
-        Fw::ExternalSerializeBuffer wrapper(receive.bytes, receive.size);
+        Fw::ExternalSerializeBuffer wrapper(receive.bytes.getElements(), receive.size);
         Fw::SerializeStatus status = wrapper.setBuffLen(receive.size);
         FW_ASSERT(status == Fw::FW_SERIALIZE_OK, static_cast<FwAssertArgType>(status));
         status = this->busOut_out(port, wrapper);
@@ -61,7 +61,7 @@ void LabBusDriver::busIn_handler(FwIndexType portNum, Fw::LinearBufferBase& buff
     Buffer& transmit = this->m_transmit[portNum];
     FW_ASSERT(buffer.getSize() == transmit.size, static_cast<FwAssertArgType>(portNum),
               static_cast<FwAssertArgType>(buffer.getSize()), static_cast<FwAssertArgType>(transmit.size));
-    (void)std::memcpy(transmit.bytes, buffer.getBuffAddr(), transmit.size);
+    (void)std::memcpy(transmit.bytes.getElements(), buffer.getBuffAddr(), transmit.size);
     this->m_written |= 1U << portNum;
 }
 

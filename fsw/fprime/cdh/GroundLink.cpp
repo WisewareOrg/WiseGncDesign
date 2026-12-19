@@ -18,11 +18,11 @@ void GroundLink::flush() {
     if (this->m_packet.getNumEntries() == 0) {
         return;
     }
-    FW_ASSERT(this->m_packetCount < PACKETS, static_cast<FwAssertArgType>(this->m_packetCount));
     const Fw::ComBuffer& buffer = this->m_packet.getBuffer();
-    (void)std::memcpy(&this->m_downlink[this->m_bytes], buffer.getBuffAddr(), buffer.getSize());
+    const Fw::Success queued = this->m_sizes.enqueue(static_cast<U32>(buffer.getSize()));
+    FW_ASSERT(queued == Fw::Success::SUCCESS, static_cast<FwAssertArgType>(this->m_sizes.getSize()));
+    (void)std::memcpy(&this->m_downlink.getElements()[this->m_bytes], buffer.getBuffAddr(), buffer.getSize());
     this->m_bytes += buffer.getSize();
-    this->m_sizes[this->m_packetCount++] = static_cast<U32>(buffer.getSize());
     this->resetPacket();
 }
 
@@ -33,9 +33,9 @@ void GroundLink::resetPacket() {
 
 void GroundLink::cmdResponseIn_handler(FwIndexType, FwOpcodeType, U32 cmdSeq,
                                        const Fw::CmdResponse& response) {
-    FW_ASSERT(this->m_responseCount < RESPONSES, static_cast<FwAssertArgType>(cmdSeq));
     // The dispatcher returns the uplink's context in place of its own sequence number.
-    this->m_responses[this->m_responseCount++] = {cmdSeq, static_cast<I32>(response.e)};
+    const Fw::Success queued = this->m_responses.enqueue({cmdSeq, static_cast<I32>(response.e)});
+    FW_ASSERT(queued == Fw::Success::SUCCESS, static_cast<FwAssertArgType>(cmdSeq));
 }
 
 void GroundLink::tlmIn_handler(FwIndexType, FwChanIdType id, Fw::Time& timeTag, Fw::TlmBuffer& val) {

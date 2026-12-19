@@ -3,7 +3,10 @@
 #ifndef CDH_GROUNDLINK_HPP
 #define CDH_GROUNDLINK_HPP
 
+#include "Fw/DataStructures/Array.hpp"
+#include "Fw/DataStructures/FifoQueue.hpp"
 #include "Fw/Tlm/TlmPacket.hpp"
+#include "Fw/Types/ConstByteArray.hpp"
 #include "fsw/fprime/cdh/GroundLinkComponentAc.hpp"
 
 namespace Cdh {
@@ -14,7 +17,9 @@ class GroundLink final : public GroundLinkComponentBase {
     //! holds the commands. One more asserts.
     static constexpr FwSizeType RESPONSES = 10;
 
-    //! Room for the telemetry packets of a step, between drains, the drain's own included. One more asserts.
+    //! Room for the telemetry packets of a step, between drains, the drain's own included. One more asserts. Today's
+    //! worst case is about one packet per step, under 512 bytes by the channel types; 32 is a round bound above it,
+    //! about 16 KiB.
     static constexpr FwSizeType PACKETS = 32;
 
     //! One command's response: the ground's context and the Fw::CmdResponse value.
@@ -31,26 +36,21 @@ class GroundLink final : public GroundLinkComponentBase {
     //! Closes the packet being filled, so the downlink holds every write so far.
     void flush();
 
-    //! The packets downlinked since the last drain, back to back, oldest first, and their bytes.
-    const U8* downlinked() const { return this->m_downlink; }
-    FwSizeType downlinkedSize() const { return this->m_bytes; }
+    //! The bytes of the packets downlinked since the last clear, back to back, oldest first.
+    Fw::ConstByteArray downlinked() const { return Fw::ConstByteArray(this->m_downlink.getElements(), this->m_bytes); }
 
-    //! Each downlinked packet's size in bytes, in the order of `downlinked`, and their count.
-    const U32* packetSizes() const { return this->m_sizes; }
-    FwSizeType packetCount() const { return this->m_packetCount; }
+    //! Takes the size in bytes of the oldest downlinked packet whose size has not been taken, in the order of
+    //! `downlinked`; FAILURE when none is left.
+    Fw::Success dequeuePacketSize(U32& size) { return this->m_sizes.dequeue(size); }
 
-    //! Empties the downlink.
+    //! Empties the downlink, its bytes and the sizes not yet taken.
     void clearDownlink() {
         this->m_bytes = 0;
-        this->m_packetCount = 0;
+        this->m_sizes.clear();
     }
 
-    //! The responses since the last clear, oldest first, and their count.
-    const Response* responses() const { return this->m_responses; }
-    FwSizeType responseCount() const { return this->m_responseCount; }
-
-    //! Empties the responses.
-    void clearResponses() { this->m_responseCount = 0; }
+    //! Takes the oldest response not yet taken; FAILURE when none is left.
+    Fw::Success dequeueResponse(Response& response) { return this->m_responses.dequeue(response); }
 
   private:
     void cmdResponseIn_handler(FwIndexType portNum, FwOpcodeType opCode, U32 cmdSeq,
@@ -60,12 +60,10 @@ class GroundLink final : public GroundLinkComponentBase {
     void resetPacket();
 
     Fw::TlmPacket m_packet{};
-    U8 m_downlink[PACKETS * FW_COM_BUFFER_MAX_SIZE]{};
+    Fw::Array<U8, PACKETS * FW_COM_BUFFER_MAX_SIZE> m_downlink{};
     FwSizeType m_bytes = 0;
-    U32 m_sizes[PACKETS]{};
-    FwSizeType m_packetCount = 0;
-    Response m_responses[RESPONSES]{};
-    FwSizeType m_responseCount = 0;
+    Fw::FifoQueue<U32, PACKETS> m_sizes{};
+    Fw::FifoQueue<Response, RESPONSES> m_responses{};
 };
 
 }  // namespace Cdh

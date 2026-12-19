@@ -20,14 +20,15 @@ void Cooperative::removeTask(Os::Task* task) {
 }
 
 void Cooperative::registerQueue(Os::Queue* queue) {
-    FW_ASSERT(this->m_queueCount < CAPACITY);
-    this->m_queues[this->m_queueCount++] = queue;
+    const Fw::Success queued = this->m_queues.enqueue(queue);
+    FW_ASSERT(queued == Fw::Success::SUCCESS, static_cast<FwAssertArgType>(this->m_queues.getSize()));
 }
 
 const Os::Queue* Cooperative::pending() const {
-    for (FwSizeType i = 0; i < this->m_queueCount; i++) {
-        if (this->m_queues[i]->getMessagesAvailable() > 0) {
-            return this->m_queues[i];
+    for (FwSizeType i = 0; i < this->m_queues.getSize(); i++) {
+        Os::Queue* const queue = this->m_queues.at(i);
+        if (queue->getMessagesAvailable() > 0) {
+            return queue;
         }
     }
     return nullptr;

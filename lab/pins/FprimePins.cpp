@@ -25,13 +25,17 @@ std::vector<Response> g_responses;
 //! Copies GroundLink's closed packets and responses out and empties it.
 void drain() {
     Cdh::GroundLink& link = WiseFsw::groundLink;
-    g_downlink.insert(g_downlink.end(), link.downlinked(), link.downlinked() + link.downlinkedSize());
-    g_packetSizes.insert(g_packetSizes.end(), link.packetSizes(), link.packetSizes() + link.packetCount());
-    link.clearDownlink();
-    for (FwSizeType i = 0; i < link.responseCount(); i++) {
-        g_responses.push_back({link.responses()[i].context, link.responses()[i].response});
+    const Fw::ConstByteArray bytes = link.downlinked();
+    g_downlink.insert(g_downlink.end(), bytes.bytes, bytes.bytes + bytes.size);
+    U32 size = 0;
+    while (link.dequeuePacketSize(size) == Fw::Success::SUCCESS) {
+        g_packetSizes.push_back(size);
     }
-    link.clearResponses();
+    link.clearDownlink();
+    Cdh::GroundLink::Response response{};
+    while (link.dequeueResponse(response) == Fw::Success::SUCCESS) {
+        g_responses.push_back({response.context, response.response});
+    }
 }
 
 //! Refuses a buffer on a port LabBusDriver lacks, on one that has one, or after the first step; the
