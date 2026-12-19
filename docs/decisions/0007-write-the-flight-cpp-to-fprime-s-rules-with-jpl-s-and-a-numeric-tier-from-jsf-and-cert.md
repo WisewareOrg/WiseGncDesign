@@ -23,13 +23,16 @@ C++ standards against what this code needs.
 
 1. **F´'s C++ rules, CPP-1 to CPP-37.**
 2. **The JPL Institutional Coding Standard for C (D-60411, levels 1 to 4) and the Power of Ten**,
-   where F´'s rules are silent, as F´ adopts them (CPP-27).
-3. **From JSF AV C++:** its numeric rules and its complexity limit.
-4. **From SEI CERT C, which CERT C++ applies to C++:** its rules on integer division by zero and on
-   maths-function domain and range errors.
+   where F´'s rules are silent, as F´ adopts JPL's (CPP-27). JPL's levels 1 to 4 carry the Power of
+   Ten's ten rules.
+3. **From JSF AV C++:** four of its numeric rules and its complexity limit, named in the development
+   plan.
+4. **From SEI CERT C, which CERT C++ applies to C++:** its rule on integer division by zero and its rule
+   on preventing or detecting maths-function domain and range errors.
 
-Tiers 3 and 4 exist because tiers 1 and 2 have no numeric rule: JPL's numerics are in the MISRA C
-levels its public edition leaves out. The rules, and the build settings and checks that hold them,
+Tiers 3 and 4 exist because tiers 1 and 2 have no numeric rule (JPL's numerics are in the MISRA C
+levels its public edition leaves out) and no complexity limit: JPL rule 25 bounds a function's
+length, not its decisions. The rules, and the build settings and checks that hold them,
 are in the [development plan](../development-plan.md).
 
 ## Alternatives considered
@@ -43,6 +46,8 @@ integer division by zero, and a domain error in a maths function.
 
 **Two criteria are gates.** An option that does not fit F´, or whose text cannot be read without
 buying it, cannot be followed by agents writing F´ code, nor cited by the review that checks them.
+"No" fails a gate; "in part" passes it, with the conflict named below. The rows are in no order of
+merit.
 
 | Option | Fits F´ | Free text | Numeric hazards |
 |---|---|---|---|
@@ -64,9 +69,10 @@ buying it, cannot be followed by agents writing F´ code, nor cited by the revie
   requires `nullptr` (AV 175 against CPP-6); bars unsigned arithmetic where F´'s sizes are unsigned
   (AV 163); and allows only certifiable libraries (AV 16), which excludes Eigen. Rejected.
 - **MISRA C++:2023.** Its text is sold, licensed to one named reader, so agents cannot work from it
-  and the repository cannot cite it. It presumes exceptions and discourages the C arrays and
-  `const char*` F´'s own interfaces use, so every F´ call would carry a deviation. Rejected.
-- **AUTOSAR C++14.** Superseded by MISRA C++:2023 by its own statement; its numeric rules that matter
+  and the repository cannot cite it. It presumes exceptions, and F´, its autocode and Eigen would be
+  adopted code, every violation in which needs a reviewed deviation (MISRA Compliance:2020 §6.4).
+  Rejected.
+- **AUTOSAR C++14.** Obsolete by its own statement, its work handed to MISRA; its numeric rules that matter
   most here are titles pointing into the sold MISRA C++:2008; and it shares MISRA's conflicts with
   F´. Rejected, and its numeric tier with it.
 - **SEI CERT C++.** A security standard: no rule on allocation, determinism or floating-point
@@ -83,6 +89,8 @@ buying it, cannot be followed by agents writing F´ code, nor cited by the revie
 - **CERT's numeric rules in place of JSF's.** They miss floating-point equality, the hazard most
   particular to GNC code; and CERT INT31-C in place of AV 162 permits the signed and unsigned mix
   that AV 162 makes visible where F´'s sizes meet its indices. Rejected.
+- **No complexity limit**, leaving JPL rule 25's function length to do the work. Length does not
+  bound a function's decisions, and readability is the first goal. Rejected.
 - **NPR 7150.2D SWE-220's complexity limit of 15** in place of AV 3's 20. Written for components
   classed safety-critical, which this software is not. Rejected.
 
