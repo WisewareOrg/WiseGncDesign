@@ -1,0 +1,8 @@
+# The Python uv builds the environment on: a prebuilt interpreter, which loads prebuilt wheels
+# through nix-ld where the host's own Python does not.
+[tools]
+python = "3.13.18"
+
+[settings]
+lockfile = true
+python.compile = false
