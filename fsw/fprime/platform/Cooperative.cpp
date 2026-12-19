@@ -22,10 +22,12 @@ void Cooperative::registerQueue(Os::Queue* queue) {
 }
 
 const Os::Queue* Cooperative::pending() const {
-    const auto end = this->m_queues.begin() + this->m_queueCount;
-    const auto queue =
-        std::find_if(this->m_queues.begin(), end, [](const Os::Queue* q) { return q->getMessagesAvailable() > 0; });
-    return queue == end ? nullptr : *queue;
+    for (FwSizeType i = 0; i < this->m_queueCount; i++) {
+        if (this->m_queues[i]->getMessagesAvailable() > 0) {
+            return this->m_queues[i];
+        }
+    }
+    return nullptr;
 }
 
 const Os::Queue* Cooperative::pump(int rounds) {

@@ -4,8 +4,6 @@
 #ifndef BUS_LABBUSDRIVER_HPP
 #define BUS_LABBUSDRIVER_HPP
 
-#include <vector>
-
 #include "fsw/fprime/rio/LabBusDriverComponentAc.hpp"
 
 namespace Bus {
@@ -16,6 +14,9 @@ class LabBusDriver final : public LabBusDriverComponentBase {
     static constexpr FwIndexType PORTS = NUM_BUSOUT_OUTPUT_PORTS;
     static_assert(PORTS == FwIndexType{NUM_BUSIN_INPUT_PORTS}, "a port number names both directions");
     static_assert(PORTS <= 32, "takeWritten gives each port a bit of a U32");
+
+    //! The bytes a port's buffer holds; a larger one asserts.
+    static constexpr FwSizeType CAPACITY = FW_COM_BUFFER_MAX_SIZE;
 
     explicit LabBusDriver(const char* compName);
 
@@ -39,12 +40,21 @@ class LabBusDriver final : public LabBusDriverComponentBase {
     U32 takeWritten();
 
   private:
+    //! A port's buffer; no buffer until the lab makes it.
+    struct Buffer {
+        U8 bytes[CAPACITY]{};
+        FwSizeType size = 0;
+    };
+
+    //! Gives buffer size bytes, zeroed; returns them.
+    static U8* make(Buffer& buffer, FwSizeType size);
+
     //! Copies the bus struct sent to busIn[portNum] into its transmit buffer, asserting its size.
     void busIn_handler(FwIndexType portNum, Fw::LinearBufferBase& buffer) override;
 
-    std::vector<U8> m_receive[PORTS];
-    std::vector<U8> m_transmit[PORTS];
-    U64 m_written = 0;
+    Buffer m_receive[PORTS]{};
+    Buffer m_transmit[PORTS]{};
+    U32 m_written = 0;
 };
 
 }  // namespace Bus

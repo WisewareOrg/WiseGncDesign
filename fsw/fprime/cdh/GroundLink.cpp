@@ -31,14 +31,14 @@ void GroundLink::resetPacket() {
     FW_ASSERT(status == Fw::FW_SERIALIZE_OK, static_cast<FwAssertArgType>(status));
 }
 
-void GroundLink::cmdResponseIn_handler(FwIndexType /*portNum*/, FwOpcodeType /*opCode*/, U32 cmdSeq,
+void GroundLink::cmdResponseIn_handler(FwIndexType, FwOpcodeType, U32 cmdSeq,
                                        const Fw::CmdResponse& response) {
     FW_ASSERT(this->m_responseCount < RESPONSES, static_cast<FwAssertArgType>(cmdSeq));
     // The dispatcher returns the uplink's context in place of its own sequence number.
     this->m_responses[this->m_responseCount++] = {cmdSeq, static_cast<I32>(response.e)};
 }
 
-void GroundLink::tlmIn_handler(FwIndexType /*portNum*/, FwChanIdType id, Fw::Time& timeTag, Fw::TlmBuffer& val) {
+void GroundLink::tlmIn_handler(FwIndexType, FwChanIdType id, Fw::Time& timeTag, Fw::TlmBuffer& val) {
     Fw::SerializeStatus status = this->m_packet.addValue(id, timeTag, val);
     if (status == Fw::FW_SERIALIZE_NO_ROOM_LEFT) {
         this->flush();
