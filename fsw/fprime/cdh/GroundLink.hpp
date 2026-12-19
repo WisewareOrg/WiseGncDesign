@@ -13,11 +13,12 @@ namespace Cdh {
 
 class GroundLink final : public GroundLinkComponentBase {
   public:
-    //! The command responses one step can give, between drains: each is a command's, and the dispatcher's queue
-    //! holds the commands. One more asserts.
+    //! The command responses one step can give, between drains: each is a command's. The worst case is the
+    //! dispatcher's queue depth, since a command past it is dropped at the queue; a static_assert in the topology
+    //! holds this at or above that depth, so the margin is none. One more asserts.
     static constexpr FwSizeType RESPONSES = 10;
 
-    //! Room for the telemetry packets of a step, between drains, the drain's own included. One more asserts. Today's
+    //! Room for the telemetry packets of a step, between drains, the drain's own included. One more asserts. The
     //! worst case is about one packet per step, under 512 bytes by the channel types; 32 is a round bound above it,
     //! about 16 KiB.
     static constexpr FwSizeType PACKETS = 32;

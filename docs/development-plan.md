@@ -18,7 +18,8 @@ this document holds the rules and settings that follow from it, and changes with
 
 ## Code standards
 
-**The flight C++ is written to three standards, and where they disagree the earlier one wins:**
+The flight C++ follows the standards [ADR 0007 rev 1](decisions/0007-write-the-flight-cpp-to-fprime-s-rules-and-build-it-with-fprime-s-warnings.md) chose, in its order of precedence. The rules from
+them it is held to:
 
 1. **F´'s C++ rules, CPP-1 to CPP-37**
    (`fsw/fprime/lib/fprime/.github/skills/fprime-cpp-design/SKILL.md`). Among them: no dynamic
@@ -33,8 +34,8 @@ this document holds the rules and settings that follow from it, and changes with
 **Rules of this repository's own:**
 
 - Eigen in flight code uses fixed-size types only; its run-time-sized types allocate (CPP-1).
-- A fixed capacity states today's worst case and its margin beside it, and one more than it holds
-  asserts.
+- A fixed capacity's comment states the worst case it is sized against and the margin above it, and
+  one more than it holds asserts.
 
 ## How each rule is held
 

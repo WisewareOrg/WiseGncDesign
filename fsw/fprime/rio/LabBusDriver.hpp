@@ -17,7 +17,7 @@ class LabBusDriver final : public LabBusDriverComponentBase {
     static_assert(PORTS <= 32, "takeWritten gives each port a bit of a U32");
 
     //! The bytes a port's buffer holds; a larger one asserts. A bus struct is a serialized F´ port payload, which F´'s
-    //! com buffer bounds; the largest today is 288 bytes.
+    //! com buffer bounds; the largest bus struct is 288 bytes.
     static constexpr FwSizeType CAPACITY = FW_COM_BUFFER_MAX_SIZE;
 
     explicit LabBusDriver(const char* compName);
