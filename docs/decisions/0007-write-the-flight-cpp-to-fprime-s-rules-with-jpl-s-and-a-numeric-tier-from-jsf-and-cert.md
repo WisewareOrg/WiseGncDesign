@@ -27,8 +27,8 @@ C++ standards against what this code needs.
    Ten's ten rules.
 3. **From JSF AV C++:** four of its numeric rules and its complexity limit, named in the development
    plan.
-4. **From SEI CERT C, which CERT C++ applies to C++:** its rule on integer division by zero and its rule
-   on preventing or detecting maths-function domain and range errors.
+4. **From SEI CERT C, which CERT C++ applies to C++:** its two rules on integer division by zero and on
+   preventing or detecting maths-function domain and range errors.
 
 Tiers 3 and 4 exist because tiers 1 and 2 have no numeric rule (JPL's numerics are in the MISRA C
 levels its public edition leaves out) and no complexity limit: JPL rule 25 bounds a function's

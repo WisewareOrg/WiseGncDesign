@@ -26,14 +26,22 @@ them it is held to:
    memory after initialization (CPP-1), F´'s own containers and arrays over raw storage (CPP-21,
    CPP-22), no exceptions, RTTI, STL or `std::string` (CPP-25).
 2. **The JPL Institutional Coding Standard for C, levels 1 to 4, and the Power of Ten**, where F´'s
-   rules are silent (CPP-27).
+   rules are silent (CPP-27, which adopts JPL's; JPL's levels 1 to 4 carry the Power of Ten's ten
+   rules).
 3. **From JSF AV C++:** no mixing of signed and unsigned (AV 162), no implicit conversion that loses
    information (AV 180), no exact comparison of floating-point values (AV 202), no overflow in an
-   expression (AV 203), and a cyclomatic complexity of 20 or less per function, a function made long
-   by one `switch` excepted (AV 3).
+   expression (AV 203), and a cyclomatic complexity of 20 or less per function, a function whose complexity comes from a `switch` with many case labels excepted (AV 3).
 4. **From SEI CERT C, which CERT C++ applies to C++:** no integer division or remainder by zero
-   (INT33-C), and no maths function called outside its domain or range, such as `acos` of a dot
-   product that rounds above 1 (FLP32-C).
+   (INT33-C), and maths-function domain and pole errors prevented by checking the arguments, such as
+   `acos` of a dot product that rounds above 1, and range errors detected (FLP32-C).
+
+Editions: JSF AV C++ 2RDU00001 Rev C, December 2005 (<https://stroustrup.com/JSF-AV-rules.pdf>);
+JPL D-60411 v1.0 external edition (<https://yurichev.com/mirrors/C/JPL_Coding_Standard_C.pdf>);
+Holzmann, The Power of Ten, IEEE Computer 2006 (<https://spinroot.com/gerard/pdf/P10.pdf>); SEI CERT C
+Coding Standard, 2016 Edition, rules
+[INT33-C](https://wiki.sei.cmu.edu/confluence/display/c/INT33-C.+Ensure+that+division+and+remainder+operations+do+not+result+in+divide-by-zero+errors)
+and
+[FLP32-C](https://wiki.sei.cmu.edu/confluence/display/c/FLP32-C.+Prevent+or+detect+domain+and+range+errors+in+math+functions).
 
 **Rules of this repository's own:**
 
@@ -65,6 +73,7 @@ The flags are set in `fsw/fprime/CMakeLists.txt`.
 - **A compiler warning for allocation** (`-Walloc-size-larger-than=0`). It sees only an allocation
   whose size it can bound in one file, missing `new` reached through another and a container's
   growth.
+- **A static analyzer for allocation.** None of the free ones separates startup from a step.
 - **Locking the allocator after startup and trapping `malloc`.** It replaces the allocator of a
   process Python shares; the test sees the same allocations in the steps it flies.
 - **Run-time hardening** (stack protector, fortified libc, control-flow protection). It defends
