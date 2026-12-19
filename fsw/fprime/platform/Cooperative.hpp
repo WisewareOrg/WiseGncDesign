@@ -2,8 +2,6 @@
 #ifndef SIM_COOPERATIVE_HPP
 #define SIM_COOPERATIVE_HPP
 
-#include <array>
-
 #include "Os/Queue.hpp"
 #include "Os/Task.hpp"
 
@@ -30,8 +28,8 @@ class Cooperative final : public Os::TaskRegistry, public Os::QueueRegistry {
   private:
     const Os::Queue* pending() const;
 
-    std::array<Os::Task*, CAPACITY> m_tasks{};
-    std::array<Os::Queue*, CAPACITY> m_queues{};
+    Os::Task* m_tasks[CAPACITY]{};
+    Os::Queue* m_queues[CAPACITY]{};
     FwSizeType m_taskCount = 0;
     FwSizeType m_queueCount = 0;
 };

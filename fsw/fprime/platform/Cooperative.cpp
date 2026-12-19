@@ -1,7 +1,5 @@
 #include "fsw/fprime/platform/Cooperative.hpp"
 
-#include <algorithm>
-
 #include "Fw/Types/Assert.hpp"
 
 namespace Sim {
@@ -12,8 +10,13 @@ void Cooperative::addTask(Os::Task* task) {
 }
 
 void Cooperative::removeTask(Os::Task* task) {
-    const auto end = this->m_tasks.begin() + this->m_taskCount;
-    this->m_taskCount = static_cast<FwSizeType>(std::remove(this->m_tasks.begin(), end, task) - this->m_tasks.begin());
+    FwSizeType kept = 0;
+    for (FwSizeType i = 0; i < this->m_taskCount; i++) {
+        if (this->m_tasks[i] != task) {
+            this->m_tasks[kept++] = this->m_tasks[i];
+        }
+    }
+    this->m_taskCount = kept;
 }
 
 void Cooperative::registerQueue(Os::Queue* queue) {

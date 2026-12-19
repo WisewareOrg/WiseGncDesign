@@ -50,3 +50,25 @@ def test_no_step_after_the_first_allocates(
 
     assert flight_allocations(steps) == []
     assert responses == ["OK"] * STEPS, "every step's command ran"
+
+
+def test_boot_s_allocations_are_seen_as_the_flight_software_s(
+    fsw: ModuleType,
+    prm: str,
+    parameter_ids: list[int],
+    flight_allocations: Callable[[Callable[[], object]], list[str]],
+):
+    """Boot allocates F´'s queues, and the trace names F´'s frames for them.
+
+    The control on the test above: there, no allocation means a step allocated nothing, not that
+    the trace read no native frame.
+
+    Args:
+        fsw: the test's copy of the deployment, not yet booted.
+        prm: the case's parameter file.
+        parameter_ids: every parameter's ID, which boot holds valid.
+        flight_allocations: the flight software's allocations while a function runs.
+    """
+    allocations = flight_allocations(lambda: fsw.boot(prm, parameter_ids))
+
+    assert any(" by Fw::" in a or " by Os::" in a for a in allocations), allocations
