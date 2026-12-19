@@ -36,8 +36,25 @@ class TestCompilerGuard:
     def _setup(self, tmp_path):
         self.tmp_path = tmp_path
 
-    def configure(self, mise_toml: str) -> Configured:
-        """Configure the flight software against a project root holding only this `mise.toml`."""
+    def pinned(self, name: str) -> Path:
+        """The pinned install's `name` compiler, the one `mise.toml` pins."""
+        install = subprocess.run(["mise", "where", "conda:gxx"], capture_output=True, text=True, check=True)
+        return Path(install.stdout.strip()) / "bin" / name
+
+    def stub(self, name: str, real: Path, first_line: str) -> Path:
+        """A compiler that runs `real` and says `first_line` first when asked its version."""
+        script = self.tmp_path / name
+        script.write_text(
+            f'#!/bin/sh\nif [ "$1" = "--version" ]; then echo "{first_line}"; exit 0; fi\nexec {real} "$@"\n'
+        )
+        script.chmod(0o755)
+        return script
+
+    def configure(self, mise_toml: str, *compilers: Path) -> Configured:
+        """Configure the flight software against a project root holding only this `mise.toml`.
+
+        `compilers` are the C and C++ compilers to build with, the default ones when none.
+        """
         root = self.tmp_path / "root"
         root.mkdir()
         (root / "mise.toml").write_text(mise_toml)
@@ -50,6 +67,10 @@ class TestCompilerGuard:
                 str(self.tmp_path / "build"),
                 f"-DFPRIME_PROJECT_ROOT={root}",
                 f"-DFPRIME_FRAMEWORK_PATH={FPRIME_FRAMEWORK}",
+                *(
+                    f"-DCMAKE_{language}_COMPILER={path}"
+                    for language, path in zip(("C", "CXX"), compilers, strict=False)
+                ),
             ],
             capture_output=True,
             text=True,
@@ -69,6 +90,33 @@ class TestCompilerGuard:
         assert "mise.toml pins gcc 0.0.1" in configured.output, f"the refusal did not name the pin: {configured.output}"
         assert "has no line of the form" not in configured.output, (
             f"a met-pin refusal read as an unreadable pin: {configured.output}"
+        )
+
+    @pytest.mark.parametrize("foreign_language", ["C", "C++"])
+    def test_a_compiler_of_the_pinned_version_from_another_install_is_refused(self, foreign_language):
+        """A compiler at the pin's version that is not conda-forge's stops the configure, printing its version line."""
+        pinned_c, pinned_cxx = self.pinned("gcc"), self.pinned("g++")
+        version = subprocess.run(
+            [pinned_c, "-dumpfullversion"], capture_output=True, text=True, check=True
+        ).stdout.strip()
+        conda_line = subprocess.run(
+            [pinned_c, "--version"], capture_output=True, text=True, check=True
+        ).stdout.splitlines()[0]
+        foreign_line = f"gcc (Ubuntu 15.2.0-4ubuntu1) {version}"
+        c_line, cxx_line = (foreign_line, conda_line) if foreign_language == "C" else (conda_line, foreign_line)
+        c = self.stub("cc", pinned_c, c_line)
+        cxx = self.stub("c++", pinned_cxx, cxx_line)
+
+        configured = self.configure(f'[tools]\n"conda:gxx" = "{version}"\n', c, cxx)
+
+        assert configured.returncode != 0, (
+            f"the configure succeeded with a foreign {foreign_language} compiler: {configured.output}"
+        )
+        assert f"mise.toml pins gcc {version}" in configured.output, (
+            f"the refusal did not name the pin: {configured.output}"
+        )
+        assert foreign_line in configured.output, (
+            f"the refusal did not print the foreign version line: {configured.output}"
         )
 
     @pytest.mark.parametrize(
