@@ -21,7 +21,7 @@ STEPS = 20
 """The steps traced after the first."""
 
 
-FLIGHT = "Gnc::ImuDeadReckoner::step(double)"
+FLIGHT = "Gnc::Algorithm::step(double)"
 """A frame of this repository's flight code, as the trace names it."""
 
 FRAMES = [
