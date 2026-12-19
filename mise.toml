@@ -1,9 +1,10 @@
 # The toolchain every host and CI builds with. uv locks the Python packages.
+# The compiler comes from conda-forge, as no upstream ships one prebuilt for every host.
 [tools]
 python = "3.12.16"
 uv = "0.13.16"
 just = "1.59.0"
-"conda:gxx" = "15.2.0"   # gcc and g++ from one install, so they link one libm
+"conda:gxx" = "15.2.0"   # one install for gcc and g++: separate installs failed to link (ld found no libm)
 
 [env]
 UV_PYTHON = { value = "{{ tools.python.version }}", tools = true }
