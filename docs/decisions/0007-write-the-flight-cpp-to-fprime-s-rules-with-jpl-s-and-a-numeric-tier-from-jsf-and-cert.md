@@ -29,7 +29,8 @@ C++ standards against what this code needs.
 4. **From SEI CERT C, which CERT C++ applies to C++:** INT33-C (integer division by zero) and FLP32-C
    (maths-function domain and range errors).
 
-This is option M below, with JSF AV 3 added. The development plan states each rule as the code is held to it.
+This is option M below, with JSF AV 3 added. The development plan states each rule as the code is
+held to it.
 
 Tiers 3 and 4 exist because tiers 1 and 2 have no numeric rule (JPL's numerics are in the MISRA C
 levels its public edition leaves out) and no complexity limit: JPL rule 25 bounds a function's
@@ -66,8 +67,8 @@ maintainable and fast.
 
 **Scores.** 3 = meets the criterion well; 2 = meets it with a named gap; 1 = weak; 0 = fails it or
 contradicts it. For C5c the score counts hazards covered: 5 or 6 scores 3, 4 scores 2, 2 or 3 scores
-1, and 0 or 1 scores 0. The scores are unweighted.
-The decision turns on C5c among the options that pass them.
+1, and 0 or 1 scores 0. The scores are unweighted. The
+decision turns on C5c among the options that pass the two gates below.
 
 **Two criteria are gates.** An option that fails C1 or C3 cannot be followed by agents writing F´
 code, nor cited by the review that checks them. That removes D, E, H, I and K whatever their scores.
@@ -112,7 +113,8 @@ C5c numerics, C6 heritage, C7 readability, C8 currency, C9 review load, C10 run-
 | **M C + INT33-C, FLP32-C (chosen)** | 3 | 2 | 3 | 2 | 3 | 3 | 3 | 3 | 2 | 2 | 2 | 3 | **31** |
 
 The sums are a guide only; the gates and C5c decide it. M was scored without JSF AV 3, whose
-complexity limit was a separate choice (below); Adding it would raise M's C7 at most, so the choice stands [I].
+complexity limit was a separate choice (below); adding it would raise M's C7 at
+most, so the choice stands [I].
 
 ### Evidence, criterion by criterion
 
