@@ -2,7 +2,7 @@
 #ifndef SIM_COOPERATIVE_HPP
 #define SIM_COOPERATIVE_HPP
 
-#include "Fw/DataStructures/FifoQueue.hpp"
+#include "Fw/DataStructures/Array.hpp"
 #include "Os/Queue.hpp"
 #include "Os/Task.hpp"
 
@@ -30,11 +30,10 @@ class Cooperative final : public Os::TaskRegistry, public Os::QueueRegistry {
   private:
     const Os::Queue* pending() const;
 
-    //! A plain array, which CPP-22 asks Fw/DataStructures containers to replace: removeTask keeps start() order, and
-    //! no container offers an ordered remove.
-    Os::Task* m_tasks[CAPACITY]{};
+    Fw::Array<Os::Task*, CAPACITY> m_tasks{};
     FwSizeType m_taskCount = 0;
-    Fw::FifoQueue<Os::Queue*, CAPACITY> m_queues{};
+    Fw::Array<Os::Queue*, CAPACITY> m_queues{};
+    FwSizeType m_queueCount = 0;
 };
 
 }  // namespace Sim

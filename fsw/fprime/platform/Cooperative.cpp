@@ -10,8 +10,9 @@ void Cooperative::addTask(Os::Task* task) {
 }
 
 void Cooperative::removeTask(Os::Task* task) {
+    // The bound on i lets gcc 15's -Warray-bounds see the subscript stays inside the array.
     FwSizeType kept = 0;
-    for (FwSizeType i = 0; i < this->m_taskCount; i++) {
+    for (FwSizeType i = 0; i < this->m_taskCount && i < CAPACITY; i++) {
         if (this->m_tasks[i] != task) {
             this->m_tasks[kept++] = this->m_tasks[i];
         }
@@ -20,13 +21,13 @@ void Cooperative::removeTask(Os::Task* task) {
 }
 
 void Cooperative::registerQueue(Os::Queue* queue) {
-    const Fw::Success queued = this->m_queues.enqueue(queue);
-    FW_ASSERT(queued == Fw::Success::SUCCESS, static_cast<FwAssertArgType>(this->m_queues.getSize()));
+    FW_ASSERT(this->m_queueCount < CAPACITY, static_cast<FwAssertArgType>(this->m_queueCount));
+    this->m_queues[this->m_queueCount++] = queue;
 }
 
 const Os::Queue* Cooperative::pending() const {
-    for (FwSizeType i = 0; i < this->m_queues.getSize(); i++) {
-        Os::Queue* const queue = this->m_queues.at(i);
+    for (FwSizeType i = 0; i < this->m_queueCount; i++) {
+        Os::Queue* const queue = this->m_queues[i];
         if (queue->getMessagesAvailable() > 0) {
             return queue;
         }
