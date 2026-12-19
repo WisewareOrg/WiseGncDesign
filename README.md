@@ -31,7 +31,8 @@ docs/          requirements/ (Doorstop tree), decisions/ (ADRs)
 
 Tests sit beside the code they test. The suite needs the simulator installed, from `just pinned`
 (the WiseDynamics commit in `uv.lock`) or `just local` (an editable checkout at
-`$WISE_DYNAMICS_PATH`, default `../WiseDynamics`).
+`$WISE_DYNAMICS_PATH`, default `../WiseDynamics`). Both build the environment on the Python
+`mise.toml` pins; run `mise install` once first.
 
 ### The F´ build
 
