@@ -3,7 +3,7 @@ min_version = "2026.12.5"
 # The toolchain every host and CI builds with. uv locks the Python packages.
 [tools]
 python = "3.12.16"
-uv = "0.13.16"
+uv = "0.13.17"
 just = "1.59.0"
 # The compiler comes from conda-forge, as no upstream ships one prebuilt for every host. gcc and g++
 # come from this one install: separate installs fail to link (ld finds no libm), or on an Ubuntu
