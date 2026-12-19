@@ -29,7 +29,7 @@ C++ standards against what this code needs.
 4. **From SEI CERT C, which CERT C++ applies to C++:** INT33-C (integer division by zero) and FLP32-C
    (maths-function domain and range errors).
 
-This is option M below. The development plan states each rule as the code is held to it.
+This is option M below, with JSF AV 3 added. The development plan states each rule as the code is held to it.
 
 Tiers 3 and 4 exist because tiers 1 and 2 have no numeric rule (JPL's numerics are in the MISRA C
 levels its public edition leaves out) and no complexity limit: JPL rule 25 bounds a function's
@@ -57,16 +57,17 @@ maintainable and fast.
 | C4 | **A free tool checks it, and how much** | One reviewer cannot hold a hundred rules by eye. Whatever a tool decides, the reviewer does not have to | NPR SWE-185, SWE-135; ECSS-Q-ST-80C 6.3.4.3, 6.3.4.6; MISRA Compliance:2020 2.6, 3.5; DO-178C Table A-5 |
 | C5a | **No allocation after initialization** | A hard constraint, for performance | Power of Ten rule 3; JPL rule 5 |
 | C5b | **Determinism**: bounded loops, no recursion, no exceptions or RTTI | *Performant*: a frame of bounded, predictable time | JPL rules 3, 4; Power of Ten rules 1, 2; JSF AV 208 |
-| C5c | **Numerics**: six hazards of GNC code | GNC is floating-point arithmetic indexed by integers. The six hazards scored: (1) exact floating-point comparison, (2) lossy implicit conversion, (3) signed and unsigned mixed, (4) overflow, (5) integer division by zero, (6) domain errors in maths functions (`acos` of a dot product above 1, `sqrt` of a negative) | ECSS-E-ST-40C Rev.1 5.8.3.5 and Annex U (overflow, division by zero) [S, research]; JSF AV 202, 203 |
+| C5c | **Numerics**: six hazards of GNC code | GNC is floating-point arithmetic indexed by integers. The six hazards scored: (1) exact floating-point comparison, (2) lossy implicit conversion, (3) signed and unsigned mixed, (4) overflow, (5) integer division by zero, (6) domain errors in maths functions (`acos` of a dot product above 1, `sqrt` of a negative) | ECSS-E-ST-40C Rev.1 5.8.3.5 and Annex U (overflow, division by zero) [S]; JSF AV 202, 203 |
 | C6 | **Flight or safety-critical heritage** | A rule set that has flown has already met reviewers like this one | NASA handbook SWE-185 examples |
-| C7 | **Readability provisions** *(added)* | *Readable* is the first goal, and here the standards differ most. Some set naming, size and complexity rules; others leave style to a separate guide | DO-178C 11.8; ECSS-Q-ST-80C 6.3.4.1; MISRA Compliance:2020 2.4 |
-| C8 | **Currency** *(added)* | *Maintainable*: a frozen or superseded standard, or one pinned to an older C++, ages with the code. A living document with no versions cannot be cited at a revision | Goal; this repo's rule that a citation pins a revision (`docs/decisions/README.md`) |
-| C9 | **Review load** *(added)* | One engineer reviews agent output. Whether review against the standard actually happens depends on how many rules it holds, and how many of them F´ already settles or makes moot | MISRA Compliance:2020 3.5; JPL's choice of rules a tool can check (Holzmann 2011, in the research) [S] |
-| C10 | **Run-time cost of compliance** *(added)* | *Performant*: some standards expect exceptions, bounds-checked access or checks on every operation, and these cost time in a frame | Goal |
+| C7 | **Readability provisions** | *Readable* is the first goal, and here the standards differ most. Some set naming, size and complexity rules; others leave style to a separate guide | DO-178C 11.8; ECSS-Q-ST-80C 6.3.4.1; MISRA Compliance:2020 2.4 |
+| C8 | **Currency** | *Maintainable*: a frozen or superseded standard, or one pinned to an older C++, ages with the code. A living document with no versions cannot be cited at a revision | Goal; this repo's rule that a citation pins a revision (`docs/decisions/README.md`) |
+| C9 | **Review load** | One engineer reviews agent output. Whether review against the standard actually happens depends on how many rules it holds, and how many of them F´ already settles or makes moot | MISRA Compliance:2020 3.5; JPL's choice of rules a tool can check [S] |
+| C10 | **Run-time cost of compliance** | *Performant*: some standards expect exceptions, bounds-checked access or checks on every operation, and these cost time in a frame | Goal |
 
 **Scores.** 3 = meets the criterion well; 2 = meets it with a named gap; 1 = weak; 0 = fails it or
 contradicts it. For C5c the score counts hazards covered: 5 or 6 scores 3, 4 scores 2, 2 or 3 scores
-1, and 0 or 1 scores 0. The scores are unweighted. C1 and C3 are gates, and the decision turns on C5c among the options that pass them.
+1, and 0 or 1 scores 0. The scores are unweighted.
+The decision turns on C5c among the options that pass them.
 
 **Two criteria are gates.** An option that fails C1 or C3 cannot be followed by agents writing F´
 code, nor cited by the review that checks them. That removes D, E, H, I and K whatever their scores.
@@ -76,7 +77,7 @@ code, nor cited by the review that checks them. That removes D, E, H, I and K wh
 | | Option | What it is |
 |---|---|---|
 | A | **F´'s rules alone** | CPP-1 to CPP-37 (F´ v4.4.2 `.github/skills/fprime-cpp-design/SKILL.md`) and F´'s style guide (CPP-26). JPL C applies only where a CPP rule cites it (CPP-27, CPP-34) |
-| B | **F´ + JPL C + Power of Ten, as F´ adopts them** | A, plus JPL D-60411 v1.0 LOC-1 to LOC-4 (rules 1 to 31) and the Power of Ten, binding where F´ is silent. F´'s CI checks the JPL rules with CodeQL's `JPL_C` pack and F´'s own refinements (`.github/actions/codeql/jpl-standard-pack-*.yml`, `.github/codeql/fprime-queries/`) [R] |
+| B | **F´ + JPL C + Power of Ten, as F´ adopts JPL** | A, plus JPL D-60411 v1.0 LOC-1 to LOC-4 (rules 1 to 31) and the Power of Ten, binding where F´ is silent. F´'s CI checks the JPL rules with CodeQL's `JPL_C` pack and F´'s own refinements (`.github/actions/codeql/jpl-standard-pack-*.yml`, `.github/codeql/fprime-queries/`) [R] |
 | C | **B + JSF AV 162, 180, 202, 203** | B, with its numeric tier from JSF |
 | D | **JSF AV C++ in full** | Lockheed Martin 2RDU00001 Rev C, December 2005, AV rules 1 to 221 |
 | E | **MISRA C++:2023** | MISRA, October 2023, sold as "TC1:2026" (corrigenda only, no new guidelines). 179 guidelines, C++17 |
@@ -84,9 +85,9 @@ code, nor cited by the review that checks them. That removes D, E, H, I and K wh
 | G | **SEI CERT C++ (2016)** | 83 rules, plus the CERT C rules it says apply to C++ |
 | H | **C++ Core Guidelines** | Stroustrup and Sutter, a living document of about 477 rule IDs, with the GSL |
 | I | **High Integrity C++ 4.0** | PRQA (Perforce), 3 October 2013. 155 rules, C++11 |
-| J | **B + CERT's numeric rules** *(added)* | B, with its numeric tier from CERT instead of JSF: INT30-C to INT34-C, FLP32-C, FLP34-C and FLP36-C, which CERT C++ says apply to C++ |
-| K | **B + MISRA C++:2023's numeric rules** *(added)* | B, with its numeric tier from MISRA C++:2023: 7.0.5 and 7.0.6 (signedness and narrowing), 4.1.3 (undefined behaviour, signed overflow among it) |
-| L | **B + AUTOSAR's numeric rules** *(added)* | B, with its numeric tier from AUTOSAR: M6-2-2 (floating-point equality), M5-0-3 to M5-0-9 (conversions and signedness), A4-7-1 (no data loss: overflow, wrap), A5-6-1 (division by zero), A0-4-4 (maths function domain errors) |
+| J | **B + CERT's numeric rules** | B, with its numeric tier from CERT instead of JSF: INT30-C to INT34-C, FLP32-C, FLP34-C and FLP36-C, which CERT C++ says apply to C++ |
+| K | **B + MISRA C++:2023's numeric rules** | B, with its numeric tier from MISRA C++:2023: 7.0.5 and 7.0.6 (signedness and narrowing), 4.1.3 (undefined behaviour, signed overflow among it) |
+| L | **B + AUTOSAR's numeric rules** | B, with its numeric tier from AUTOSAR: M6-2-2 (floating-point equality), M5-0-3 to M5-0-9 (conversions and signedness), A4-7-1 (no data loss: overflow, wrap), A5-6-1 (division by zero), A0-4-4 (maths function domain errors) |
 | M | **C + CERT INT33-C and FLP32-C** *(chosen, with JSF AV 3)* | C plus the two rules that close its numeric gaps: integer division by zero and maths function domain and range errors |
 
 ### Scores
@@ -111,7 +112,7 @@ C5c numerics, C6 heritage, C7 readability, C8 currency, C9 review load, C10 run-
 | **M C + INT33-C, FLP32-C (chosen)** | 3 | 2 | 3 | 2 | 3 | 3 | 3 | 3 | 2 | 2 | 2 | 3 | **31** |
 
 The sums are a guide only; the gates and C5c decide it. M was scored without JSF AV 3, whose
-complexity limit was a separate choice (below); adding it raises M's C7 and only widens its lead.
+complexity limit was a separate choice (below); Adding it would raise M's C7 at most, so the choice stands [I].
 
 ### Evidence, criterion by criterion
 
@@ -138,7 +139,7 @@ complexity limit was a separate choice (below); adding it raises M's C7 and only
 | Opt | Score | Evidence | Mark |
 |---|---|---|---|
 | A | 3 | C++14 (CPP-5) | R |
-| B | 2 | JPL D-60411 and the Power of Ten are written for C (JPL rule 1: ISO/IEC 9899:1999). F´ carries them across "where applicable" (CPP-27), and the reader has to translate | R |
+| B | 2 | JPL D-60411 and the Power of Ten are written for C (JPL rule 1: ISO/IEC 9899:1999). F´ carries JPL across "where applicable" (CPP-27); JPL's levels 1 to 4 carry the Power of Ten, and the reader has to translate | R |
 | C | 2 | As B. The four JSF rules are C++03-era but do not depend on the language version | R |
 | D | 1 | C++03 (AV 8). It predates `nullptr`, `constexpr`, `override` and `= delete`, which F´ requires (CPP-6, CPP-11, CPP-15, CPP-17) | R |
 | E | 1 | C++17. Rule 4.1.1 requires conformance to ISO/IEC 14882:2017, so a C++14 build is a deviation from a required rule. No MISRA text on applying the standard to C++14 was found | S (CodeQL rule title; MISRA announcement read) |
@@ -349,10 +350,11 @@ BSSC(2000)1 were found but not scored: their text could not be read.
 - **HIC++ 4.0's PDF was not obtained**; it is form-gated. Its rule pages were read only partly, from
   2018 archive copies, so its RTTI rule, complexity thresholds and terms of use are unread. No later
   version was found, but none was proved not to exist.
-- **DO-178C 11.8 and Table A-5 were not read**; they are paywalled. They are described from secondary summaries.
-- **The CodeQL CLI licence** came through a summarising tool. Its terms (free for OSI-licensed code on
-  GitHub) apply to this repository, which is public and MIT-licensed. Read the licence before relying
-  on it.
+- **DO-178C 11.8 and Table A-5 were not read**; they are paywalled. They are described from
+  secondary summaries.
+- **The CodeQL CLI licence** came through a summarising tool. Its terms (free for OSI-licensed code
+  on GitHub) apply to this repository, which is public and MIT-licensed. Read the licence before
+  relying on it.
 - **No flight mission was found** that cites MISRA C++ (any edition), AUTOSAR C++14, HIC++, CERT C++
   or the Core Guidelines. No source was found naming the C++ standard used for Orion, Mars 2020,
   Ingenuity's flight build, CADRE or SpaceX.
@@ -402,6 +404,7 @@ F´ v4.4.2: `.github/skills/fprime-cpp-design/SKILL.md`, `.github/actions/codeql
 - [AUTOSAR C++14 Guidelines, R19-03](https://www.autosar.org/fileadmin/standards/R19-03_R1.0.0/AP/AUTOSAR_RS_CPP14Guidelines.pdf):
   sections 3, 5.1, A1-1-1, A1-4-1, A4-7-1, A5-6-1, A0-4-4, A15-0-7, A18-1-1, A18-5-5, A18-5-7,
   A27-0-4, M6-2-2, M5-0-x
+- [SEI CERT C Coding Standard, 2016 Edition: INT33-C](https://cmu-sei.github.io/secure-coding-standards/sei-cert-c-coding-standard/rules/integers-int/int33-c/) and [FLP32-C](https://cmu-sei.github.io/secure-coding-standards/sei-cert-c-coding-standard/rules/floating-point-flp/flp32-c/)
 - [SEI CERT C++, wiki source](https://github.com/cmu-sei/secure-coding-standards): scope page, MEM,
   ERR, INT and MSC indexes, DCL54-CPP
 - [C++ Core Guidelines](https://github.com/isocpp/CppCoreGuidelines): E.25 to E.27, NR.3, R.5, F.2,
