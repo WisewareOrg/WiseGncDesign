@@ -30,7 +30,8 @@ them it is held to:
    rules).
 3. **From JSF AV C++:** no mixing of signed and unsigned (AV 162), no implicit conversion that loses
    information (AV 180), no exact comparison of floating-point values (AV 202), no overflow in an
-   expression (AV 203), and a cyclomatic complexity of 20 or less per function, a function whose complexity comes from a `switch` with many case labels excepted (AV 3).
+   expression (AV 203), and a cyclomatic complexity of 20 or less per function, a function whose complexity comes from a
+   `switch` with many case labels excepted (AV 3).
 4. **From SEI CERT C, which CERT C++ applies to C++:** no integer division or remainder by zero
    (INT33-C), and maths-function domain and pole errors prevented by checking the arguments, such as
    `acos` of a dot product that rounds above 1, and range errors detected (FLP32-C).
@@ -39,9 +40,9 @@ Editions: JSF AV C++ 2RDU00001 Rev C, December 2005 (<https://stroustrup.com/JSF
 JPL D-60411 v1.0 external edition (<https://yurichev.com/mirrors/C/JPL_Coding_Standard_C.pdf>);
 Holzmann, The Power of Ten, IEEE Computer 2006 (<https://spinroot.com/gerard/pdf/P10.pdf>); SEI CERT C
 Coding Standard, 2016 Edition, rules
-[INT33-C](https://wiki.sei.cmu.edu/confluence/display/c/INT33-C.+Ensure+that+division+and+remainder+operations+do+not+result+in+divide-by-zero+errors)
+[INT33-C](https://cmu-sei.github.io/secure-coding-standards/sei-cert-c-coding-standard/rules/integers-int/int33-c/)
 and
-[FLP32-C](https://wiki.sei.cmu.edu/confluence/display/c/FLP32-C.+Prevent+or+detect+domain+and+range+errors+in+math+functions).
+[FLP32-C](https://cmu-sei.github.io/secure-coding-standards/sei-cert-c-coding-standard/rules/floating-point-flp/flp32-c/).
 
 **Rules of this repository's own:**
 

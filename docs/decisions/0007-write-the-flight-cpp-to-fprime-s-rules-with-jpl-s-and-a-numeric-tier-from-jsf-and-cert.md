@@ -27,8 +27,8 @@ C++ standards against what this code needs.
    Ten's ten rules.
 3. **From JSF AV C++:** four of its numeric rules and its complexity limit, named in the development
    plan.
-4. **From SEI CERT C, which CERT C++ applies to C++:** its two rules on integer division by zero and on
-   preventing or detecting maths-function domain and range errors.
+4. **From SEI CERT C, which CERT C++ applies to C++:** its two rules on integer division by zero
+   and on preventing or detecting maths-function domain and range errors.
 
 Tiers 3 and 4 exist because tiers 1 and 2 have no numeric rule (JPL's numerics are in the MISRA C
 levels its public edition leaves out) and no complexity limit: JPL rule 25 bounds a function's
@@ -46,8 +46,8 @@ integer division by zero, and a domain error in a maths function.
 
 **Two criteria are gates.** An option that does not fit F´, or whose text cannot be read without
 buying it, cannot be followed by agents writing F´ code, nor cited by the review that checks them.
-"No" fails a gate; "in part" passes it, with the conflict named below. The rows are in no order of
-merit.
+"No" fails a gate; "in part" passes it, with the conflict named below. The rows run from the chosen
+option, through the options that pass both gates, to those that fail one.
 
 | Option | Fits F´ | Free text | Numeric hazards |
 |---|---|---|---|
@@ -57,10 +57,10 @@ merit.
 | F´ + JPL + Power of Ten + AUTOSAR's numeric rules | yes | in part | 6 of 6 |
 | F´ + JPL + Power of Ten | yes | yes | 0 |
 | F´'s rules alone | yes | yes | 0 |
-| F´ + JPL + Power of Ten + MISRA C++:2023's numeric rules | yes | no | 3 of 6 |
-| JSF AV C++ in full | no | yes | 4 of 6 |
 | SEI CERT C++ | in part | yes | 5 of 6 |
 | AUTOSAR C++14 | in part | in part | 6 of 6 |
+| F´ + JPL + Power of Ten + MISRA C++:2023's numeric rules | yes | no | 3 of 6 |
+| JSF AV C++ in full | no | yes | 4 of 6 |
 | MISRA C++:2023 | in part | no | 3 of 6 |
 | C++ Core Guidelines | no | yes | 4 of 6 |
 | High Integrity C++ 4.0 | no | in part | 3 of 6 |
@@ -72,9 +72,9 @@ merit.
   and the repository cannot cite it. It presumes exceptions, and F´, its autocode and Eigen would be
   adopted code, every violation in which needs a reviewed deviation (MISRA Compliance:2020 §6.4).
   Rejected.
-- **AUTOSAR C++14.** Obsolete by its own statement, its work handed to MISRA; its numeric rules that matter
-  most here are titles pointing into the sold MISRA C++:2008; and it shares MISRA's conflicts with
-  F´. Rejected, and its numeric tier with it.
+- **AUTOSAR C++14.** Obsolete by its own statement, its work handed to MISRA; its numeric rules that
+  matter most here are titles pointing into the sold MISRA C++:2008; and it shares MISRA's
+  conflicts with F´. Rejected, and its numeric tier with it.
 - **SEI CERT C++.** A security standard: no rule on allocation, determinism or floating-point
   equality, and nothing on readability. Its two rules that close the gaps the JSF tier leaves are
   taken; the rest is not.
