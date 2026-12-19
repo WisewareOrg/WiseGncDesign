@@ -60,7 +60,10 @@ class GroundLink final : public GroundLinkComponentBase {
     void resetPacket();
 
     Fw::TlmPacket m_packet{};
-    Fw::Array<U8, PACKETS * FW_COM_BUFFER_MAX_SIZE> m_downlink{};
+    //! The bytes of PACKETS packets, each at most a com buffer.
+    static constexpr FwSizeType BYTES = PACKETS * FW_COM_BUFFER_MAX_SIZE;
+
+    Fw::Array<U8, BYTES> m_downlink{};
     FwSizeType m_bytes = 0;
     Fw::FifoQueue<U32, PACKETS> m_sizes{};
     Fw::FifoQueue<Response, RESPONSES> m_responses{};

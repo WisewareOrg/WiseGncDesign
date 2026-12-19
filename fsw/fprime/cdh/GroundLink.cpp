@@ -21,6 +21,7 @@ void GroundLink::flush() {
     const Fw::ComBuffer& buffer = this->m_packet.getBuffer();
     const Fw::Success queued = this->m_sizes.enqueue(static_cast<U32>(buffer.getSize()));
     FW_ASSERT(queued == Fw::Success::SUCCESS, static_cast<FwAssertArgType>(this->m_sizes.getSize()));
+    FW_ASSERT(this->m_bytes + buffer.getSize() <= BYTES, static_cast<FwAssertArgType>(this->m_bytes));
     (void)std::memcpy(&this->m_downlink.getElements()[this->m_bytes], buffer.getBuffAddr(), buffer.getSize());
     this->m_bytes += buffer.getSize();
     this->resetPacket();

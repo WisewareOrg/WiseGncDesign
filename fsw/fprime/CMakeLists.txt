@@ -115,8 +115,8 @@ if (NOT DEFINED FPRIME_SUB_BUILD_TARGETS)
 endif()
 add_fprime_subdirectory("${CMAKE_CURRENT_LIST_DIR}/deployment")
 
-# Every C++ source but F´'s own, its autocoder's `*Ac.cpp` and the F´ sources the build fetches, so a new generator's
-# output included, is held to more than F´'s set, and takes back the -Wvla F´ turns off for everyone.
+# Every C++ source but F´'s own, its autocoder's `*Ac.cpp` and the F´ sources the build fetches is held to more than
+# F´'s set, a new generator's output included, and takes back the -Wvla F´ turns off for everyone.
 set(WISE_WRITTEN_OPTIONS -Wfloat-equal -Wduplicated-cond -Wduplicated-branches -Wlogical-op -Wvla)
 function(wise_written_options DIRECTORY)
     get_property(TARGETS DIRECTORY "${DIRECTORY}" PROPERTY BUILDSYSTEM_TARGETS)
