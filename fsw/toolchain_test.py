@@ -1,7 +1,8 @@
-"""The compiler guard in `fsw/fprime/CMakeLists.txt`, refusing in the two ways it can.
+"""The toolchain pins in `mise.toml` and what holds them.
 
-Configuring stops at the guard, so no build and no pinned compiler is needed. The pin is varied through a
-scratch `mise.toml`, so the cases hold whichever gcc the host has.
+The compiler guard in `fsw/fprime/CMakeLists.txt` refuses in the two ways it can; configuring stops at the guard,
+so no build and no pinned compiler is needed. The pin is varied through a scratch `mise.toml`, so those cases hold
+whichever gcc the host has. The python pin must be the floor of `requires-python`.
 """
 
 import re
