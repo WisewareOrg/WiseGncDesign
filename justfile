@@ -20,6 +20,9 @@ fsw:
     #!/usr/bin/env bash
     set -euo pipefail
     build=fsw/fprime/build-fprime-automatic-native
+    # C and C++ from mise.toml's `conda:gxx`.
+    gxx_bin="$(mise where conda:gxx)/bin"
+    export CC="$gxx_bin/gcc" CXX="$gxx_bin/g++"
     if [ ! -f "$build/CMakeCache.txt" ]; then
         (cd fsw/fprime && uv run --no-sync fprime-util generate --force -DCMAKE_BUILD_TYPE=Release -DPython_EXECUTABLE="$(uv run --no-sync python -c 'import sys; print(sys.executable)')")
     fi

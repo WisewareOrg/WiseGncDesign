@@ -4,6 +4,15 @@
   "customManagers": [
     {
       "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/.*\\.ya?ml$/"],
+      "matchStrings": ["uses: jdx/mise-action@[0-9a-f]{40}[^\\n]*\\n\\s+with:\\n\\s+version: (?<currentValue>[0-9.]+)"],
+      "depNameTemplate": "jdx/mise",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.+)$",
+      "versioningTemplate": "semver"
+    },
+    {
+      "customType": "regex",
       "managerFilePatterns": ["/^fsw/fprime/fprime-tag$/"],
       "matchStrings": ["^(?<currentValue>v[0-9.]+)"],
       "depNameTemplate": "nasa/fprime",
@@ -26,6 +35,17 @@
         "fileFilters": ["uv.lock"],
         "executionMode": "branch"
       }
+    },
+    {
+      "matchManagers": ["mise"],
+      "matchDatasources": ["conda"],
+      "overridePackageName": "conda-forge/{{packageName}}"
+    },
+    {
+      "matchManagers": ["mise"],
+      "matchPackageNames": ["python/cpython"],
+      "matchUpdateTypes": ["minor", "major"],
+      "enabled": false
     }
   ]
 }
