@@ -74,6 +74,6 @@ any allocation by the flight software after its first step (CPP-1, JPL rule 5, P
 ## Consequences
 
 - A new component meets the settings without listing them, and a warning fails the build.
-- F´'s and FPP's generated code is held to F´'s set only.
+- F´'s source and FPP's generated `.cpp` files are held to F´'s set only. FPP's generated headers for this repository's components are not system headers, so every file here that includes them meets the stricter set too.
 - An allocation in a path the test does not fly is not seen; review holds the rest.
 - Which static analyzer the flight C++ adopts is a separate decision.

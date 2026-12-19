@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#include "BusConverterPins.hpp"
+#include "fsw/fprime/cdh/BusConverterPins.hpp"
 #include "lab/pins/FprimePins.hpp"
 
 namespace py = pybind11;
@@ -72,14 +72,11 @@ PYBIND11_MODULE(WISE_FSW_MODULE, m) {
     m.def(
         "telemetry",
         []() {
-            Pins::closePacket();
-            const std::vector<U8>& downlink = Pins::downlink();
-            const std::vector<U32>& sizes = Pins::packetSizes();
-            py::tuple drained = py::make_tuple(
-                py::bytes(reinterpret_cast<const char*>(downlink.data()), downlink.size()),
-                py::bytes(reinterpret_cast<const char*>(sizes.data()), sizes.size() * sizeof(U32)));
-            Pins::clearDownlink();
-            return drained;
+            const Pins::Telemetry taken = Pins::takeTelemetry();
+            return py::make_tuple(
+                py::bytes(reinterpret_cast<const char*>(taken.downlink.data()), taken.downlink.size()),
+                py::bytes(reinterpret_cast<const char*>(taken.packetSizes.data()),
+                          taken.packetSizes.size() * sizeof(U32)));
         },
         "Every telemetry packet downlinked since the last call, oldest first: (the packets back to back, each "
         "packet's size as native U32).");
@@ -88,10 +85,9 @@ PYBIND11_MODULE(WISE_FSW_MODULE, m) {
         "responses",
         []() {
             py::list responses;
-            for (const auto& response : Pins::responses()) {
+            for (const auto& response : Pins::takeResponses()) {
                 responses.append(py::make_tuple(response.context, response.response));
             }
-            Pins::clearResponses();
             return responses;
         },
         "Every command response since the last call, oldest first: (context, Fw.CmdResponse value).");

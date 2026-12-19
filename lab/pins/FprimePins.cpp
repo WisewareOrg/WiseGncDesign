@@ -1,6 +1,7 @@
 #include "lab/pins/FprimePins.hpp"
 
 #include <stdexcept>
+#include <utility>
 
 #include "Fw/Types/Assert.hpp"
 #include "Os/Os.hpp"
@@ -61,6 +62,9 @@ void pumpOrRaise(int rounds = Sim::Cooperative::MAX_ROUNDS) {
     }
 }
 
+//! doAssert throws through F´'s and the flight code's frames, which are compiled with -fno-exceptions. That unwinds
+//! because gcc emits unwind tables by default (-fasynchronous-unwind-tables); a flag that drops them makes an assert
+//! std::terminate. Destructors in the skipped frames do not run, so a copy that asserted is never used again.
 class RaisingAssertHook final : public Fw::AssertHook {
   public:
     void printAssert(const CHAR* msg) override { this->m_text = msg; }
@@ -152,33 +156,22 @@ void pump(int rounds) {
     drain();
 }
 
-void closePacket() {
+Telemetry takeTelemetry() {
     // A step that threw left its packets in GroundLink; they come out first, so the flush has room.
     drain();
     WiseFsw::groundLink.flush();
     drain();
-}
-
-const std::vector<U8>& downlink() {
-    return g_downlink;
-}
-
-const std::vector<U32>& packetSizes() {
-    return g_packetSizes;
-}
-
-void clearDownlink() {
+    Telemetry taken{std::move(g_downlink), std::move(g_packetSizes)};
     g_downlink.clear();
     g_packetSizes.clear();
+    return taken;
 }
 
-const std::vector<Response>& responses() {
+std::vector<Response> takeResponses() {
     drain();
-    return g_responses;
-}
-
-void clearResponses() {
+    std::vector<Response> taken = std::move(g_responses);
     g_responses.clear();
+    return taken;
 }
 
 }  // namespace Pins

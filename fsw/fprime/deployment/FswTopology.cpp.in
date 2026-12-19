@@ -1,4 +1,4 @@
-#include "@CONFIGURATION@FswTopology.hpp"
+#include "fsw/fprime/deployment/@CONFIGURATION@/@CONFIGURATION@FswTopology.hpp"
 
 namespace WiseFsw {
 

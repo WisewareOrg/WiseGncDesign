@@ -30,16 +30,17 @@ const U8* transmitBuffer(FwIndexType port, FwSizeType size);
 U32 step(U64 t_ns);
 void pump(int rounds);
 
-//! Closes the packet being filled, so the downlink holds every write so far.
-void closePacket();
+//! The packets downlinked since the last take, oldest first: back to back, and each one's size.
+struct Telemetry {
+    std::vector<U8> downlink;
+    std::vector<U32> packetSizes;
+};
 
-//! What the flight downlinked and answered since the last clear, oldest first: the packets back to back, each one's
-//! size, and the responses.
-const std::vector<U8>& downlink();
-const std::vector<U32>& packetSizes();
-void clearDownlink();
-const std::vector<Response>& responses();
-void clearResponses();
+//! Closes the packet being filled and takes every packet downlinked since the last take.
+Telemetry takeTelemetry();
+
+//! Takes the command responses since the last take, oldest first.
+std::vector<Response> takeResponses();
 
 }  // namespace Pins
 
