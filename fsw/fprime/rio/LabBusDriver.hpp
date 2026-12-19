@@ -4,9 +4,7 @@
 #ifndef BUS_LABBUSDRIVER_HPP
 #define BUS_LABBUSDRIVER_HPP
 
-#include <array>
-#include <vector>
-
+#include "Fw/DataStructures/Array.hpp"
 #include "fsw/fprime/rio/LabBusDriverComponentAc.hpp"
 
 namespace Bus {
@@ -15,8 +13,12 @@ class LabBusDriver final : public LabBusDriverComponentBase {
   public:
     //! The serial ports each way, as LabBusDriver.fpp declares them.
     static constexpr FwIndexType PORTS = NUM_BUSOUT_OUTPUT_PORTS;
-    static_assert(NUM_BUSOUT_OUTPUT_PORTS == NUM_BUSIN_INPUT_PORTS, "a port number names both directions");
+    static_assert(PORTS == FwIndexType{NUM_BUSIN_INPUT_PORTS}, "a port number names both directions");
     static_assert(PORTS <= 32, "takeWritten gives each port a bit of a U32");
+
+    //! The bytes a port's buffer holds; a larger one asserts. The largest bus struct is 288 bytes;
+    //! F´'s com-buffer size is a round bound above it.
+    static constexpr FwSizeType CAPACITY = FW_COM_BUFFER_MAX_SIZE;
 
     explicit LabBusDriver(const char* compName);
 
@@ -40,11 +42,30 @@ class LabBusDriver final : public LabBusDriverComponentBase {
     U32 takeWritten();
 
   private:
+    //! A port's buffer; no buffer until the lab makes it.
+    struct Buffer {
+        //! Written without default member initializers because Fw::Array<Buffer, PORTS> needs Buffer default
+        //! constructible before this class is complete, which a nested struct's member initializers are not
+        //! until then.
+        Buffer() : size(0) {}
+        Fw::Array<U8, CAPACITY> bytes;
+        FwSizeType size;
+    };
+
+    //! A port's buffers, asserting the port is in range.
+    Buffer& receive(FwIndexType port);
+    const Buffer& receive(FwIndexType port) const;
+    Buffer& transmit(FwIndexType port);
+    const Buffer& transmit(FwIndexType port) const;
+
+    //! Gives buffer size bytes, zeroed; returns them.
+    static U8* make(Buffer& buffer, FwSizeType size);
+
     //! Copies the bus struct sent to busIn[portNum] into its transmit buffer, asserting its size.
     void busIn_handler(FwIndexType portNum, Fw::LinearBufferBase& buffer) override;
 
-    std::array<std::vector<U8>, PORTS> m_receive;
-    std::array<std::vector<U8>, PORTS> m_transmit;
+    Fw::Array<Buffer, PORTS> m_receive{};
+    Fw::Array<Buffer, PORTS> m_transmit{};
     U32 m_written = 0;
 };
 

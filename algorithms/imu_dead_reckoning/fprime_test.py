@@ -18,6 +18,9 @@ from fsw.codegen.fpp_types import Gnc
 from ground.fprime_station import FprimeStation
 from lab.bus_emulator import serialize
 
+STEPS = 20
+"""The steps `test_a_navigating_step_allocates_nothing` traces after the first."""
+
 MU = 3.986004360e14
 """m^3/s^2, Earth's gravitational parameter, as the scenarios set it."""
 
@@ -157,6 +160,41 @@ def test_initialization_writes_the_initial_quaternion_with_w_nonnegative(
 
     attitude = _latest(decoded(station))["nav.bodyEciAttitude"]
     np.testing.assert_allclose(attitude, Q0, rtol=0, atol=1e-15)
+
+
+def test_a_navigating_step_allocates_nothing(
+    boot: Callable[..., tuple[ModuleType, FprimeStation]],
+    decoded: Callable[[Any], list[tuple[str, int, Any]]],
+    imu_bus: Callable[[Any, Any], list[tuple[int, bytes]]],
+    wire: Callable[..., Callable[..., int]],
+    flight_allocations: Callable[[Callable[[], object]], list[str]],
+):
+    """Commanded a state, nav propagates each step on its reading without allocating (docs/development-plan.md).
+
+    Args:
+        boot: boots the configuration on the parameters given.
+        decoded: drains the station's telemetry as values.
+        imu_bus: the IMU message's bus for a reading.
+        wire: wires the copy to the bus.
+        flight_allocations: the flight software's allocations while a function runs.
+    """
+    fsw, station = boot(CONFIGURATION, {NAV_INSTANCE: NAV})
+    step = wire(fsw, CONFIGURATION, imu_bus(np.zeros(3), np.zeros(3)))
+    station.uplink("nav.initNavState", _state(0.0), 1)
+    step(NS)
+    rng = np.random.default_rng(3)
+    readings = [imu_bus(0.02 * rng.normal(size=3), 1e-3 * rng.normal(size=3)) for _ in range(STEPS)]
+
+    def navigate() -> None:
+        """Steps nav on each reading."""
+        for k, bus in enumerate(readings, start=2):
+            step(k * NS, bus)
+
+    allocations = flight_allocations(navigate)
+
+    assert allocations == [], f"{len(allocations)} flight allocations while nav propagated: {allocations}"
+    assert station.responses() == [(1, "OK", None)], "the initNavState command ran"
+    assert _latest(decoded(station))["nav.navState"] != "idle", "nav propagated"
 
 
 @pytest.mark.parametrize(

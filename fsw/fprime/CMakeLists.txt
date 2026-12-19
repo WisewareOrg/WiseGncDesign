@@ -28,7 +28,12 @@ if (NOT (CMAKE_C_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_ID STREQUAL "
 endif ()
 # Every module links into one Python extension, so all of it is position independent.
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+# F´'s own warning set, as errors, over everything compiled; the flight C++ has no exceptions and no RTTI.
+fprime_add_validation_flags()
+add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions;-fno-rtti>")
 fprime_setup_included_code()
+# F´'s headers are system headers to what is written and generated here.
+include_directories(SYSTEM "${CMAKE_CURRENT_LIST_DIR}/lib/fprime" "${CMAKE_BINARY_DIR}/F-Prime")
 
 # Eigen, header-only, fetched by git tag into lib/, outside the build cache, so a regenerated cache keeps it.
 include(FetchContent)
@@ -76,6 +81,8 @@ if (NOT DEFINED FPRIME_SUB_BUILD_TARGETS)
     execute_process(COMMAND "${Python_EXECUTABLE}" -m pybind11 --cmakedir
         OUTPUT_VARIABLE WISE_PYBIND11_CMAKEDIR OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
     find_package(pybind11 CONFIG REQUIRED PATHS "${WISE_PYBIND11_CMAKEDIR}")
+    # pybind11 needs both.
+    set_property(TARGET pybind11::pybind11 APPEND PROPERTY INTERFACE_COMPILE_OPTIONS -fexceptions -frtti)
     add_custom_target(_wise_fsw)
     # Every algorithm utility with C++: the directories under algorithms/utils/ with a CMakeLists.txt,
     # each building `_<name>`, the extension its tests reach the C++ through.
@@ -107,3 +114,32 @@ if (NOT DEFINED FPRIME_SUB_BUILD_TARGETS)
     add_dependencies(_wise_fsw wise_fpp_types_stub)
 endif()
 add_fprime_subdirectory("${CMAKE_CURRENT_LIST_DIR}/deployment")
+
+# Every C++ source but F´'s own, its autocoder's `*Ac.cpp` and the F´ sources the build fetches is held to more than
+# F´'s set, a new generator's output included, and takes back the -Wvla F´ turns off for everyone.
+set(WISE_WRITTEN_OPTIONS -Wfloat-equal -Wduplicated-cond -Wduplicated-branches -Wlogical-op -Wvla)
+function(wise_written_options DIRECTORY)
+    get_property(TARGETS DIRECTORY "${DIRECTORY}" PROPERTY BUILDSYSTEM_TARGETS)
+    foreach (TARGET IN LISTS TARGETS)
+        get_target_property(SOURCES "${TARGET}" SOURCES)
+        foreach (SOURCE IN LISTS SOURCES)
+            cmake_path(ABSOLUTE_PATH SOURCE BASE_DIRECTORY "${DIRECTORY}")
+            set(FRAMEWORK FALSE)
+            foreach (ROOT IN ITEMS "${FPRIME_FRAMEWORK_PATH}" "${CMAKE_BINARY_DIR}/F-Prime" "${CMAKE_BINARY_DIR}/versions")
+                cmake_path(IS_PREFIX ROOT "${SOURCE}" UNDER_ROOT)
+                if (UNDER_ROOT)
+                    set(FRAMEWORK TRUE)
+                endif ()
+            endforeach ()
+            if (SOURCE MATCHES "\\.cpp$" AND NOT SOURCE MATCHES "Ac\\.cpp$" AND NOT FRAMEWORK)
+                set_source_files_properties("${SOURCE}" TARGET_DIRECTORY "${TARGET}"
+                    PROPERTIES COMPILE_OPTIONS "${WISE_WRITTEN_OPTIONS}")
+            endif ()
+        endforeach ()
+    endforeach ()
+    get_property(CHILDREN DIRECTORY "${DIRECTORY}" PROPERTY SUBDIRECTORIES)
+    foreach (CHILD IN LISTS CHILDREN)
+        wise_written_options("${CHILD}")
+    endforeach ()
+endfunction()
+wise_written_options("${CMAKE_CURRENT_SOURCE_DIR}")

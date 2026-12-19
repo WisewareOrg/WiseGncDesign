@@ -8,38 +8,60 @@ namespace Bus {
 
 LabBusDriver::LabBusDriver(const char* compName) : LabBusDriverComponentBase(compName) {}
 
-U8* LabBusDriver::makeReceiveBuffer(FwIndexType port, FwSizeType size) {
+LabBusDriver::Buffer& LabBusDriver::receive(FwIndexType port) {
     FW_ASSERT(port >= 0 && port < PORTS, static_cast<FwAssertArgType>(port));
-    this->m_receive[port].assign(size, 0);
-    return this->m_receive[port].data();
+    return this->m_receive[static_cast<FwSizeType>(port)];
+}
+
+const LabBusDriver::Buffer& LabBusDriver::receive(FwIndexType port) const {
+    FW_ASSERT(port >= 0 && port < PORTS, static_cast<FwAssertArgType>(port));
+    return this->m_receive[static_cast<FwSizeType>(port)];
+}
+
+LabBusDriver::Buffer& LabBusDriver::transmit(FwIndexType port) {
+    FW_ASSERT(port >= 0 && port < PORTS, static_cast<FwAssertArgType>(port));
+    return this->m_transmit[static_cast<FwSizeType>(port)];
+}
+
+const LabBusDriver::Buffer& LabBusDriver::transmit(FwIndexType port) const {
+    FW_ASSERT(port >= 0 && port < PORTS, static_cast<FwAssertArgType>(port));
+    return this->m_transmit[static_cast<FwSizeType>(port)];
+}
+
+U8* LabBusDriver::makeReceiveBuffer(FwIndexType port, FwSizeType size) {
+    return this->make(this->receive(port), size);
 }
 
 const U8* LabBusDriver::makeTransmitBuffer(FwIndexType port, FwSizeType size) {
-    FW_ASSERT(port >= 0 && port < PORTS, static_cast<FwAssertArgType>(port));
-    this->m_transmit[port].assign(size, 0);
-    return this->m_transmit[port].data();
+    return this->make(this->transmit(port), size);
 }
 
 bool LabBusDriver::hasReceiveBuffer(FwIndexType port) const {
-    FW_ASSERT(port >= 0 && port < PORTS, static_cast<FwAssertArgType>(port));
-    return !this->m_receive[port].empty();
+    return this->receive(port).size > 0;
 }
 
 bool LabBusDriver::hasTransmitBuffer(FwIndexType port) const {
-    FW_ASSERT(port >= 0 && port < PORTS, static_cast<FwAssertArgType>(port));
-    return !this->m_transmit[port].empty();
+    return this->transmit(port).size > 0;
+}
+
+U8* LabBusDriver::make(Buffer& buffer, FwSizeType size) {
+    FW_ASSERT(size <= CAPACITY, static_cast<FwAssertArgType>(size));
+    (void)std::memset(buffer.bytes.getElements(), 0, size);
+    buffer.size = size;
+    return buffer.bytes.getElements();
 }
 
 void LabBusDriver::push() {
     for (FwIndexType port = 0; port < PORTS; port++) {
-        std::vector<U8>& receive = this->m_receive[port];
-        if (receive.empty()) {
+        Buffer& receive = this->receive(port);
+        if (receive.size == 0) {
             continue;
         }
-        Fw::ExternalSerializeBuffer wrapper(receive.data(), receive.size());
-        const Fw::SerializeStatus status = wrapper.setBuffLen(receive.size());
+        Fw::ExternalSerializeBuffer wrapper(receive.bytes.getElements(), receive.size);
+        Fw::SerializeStatus status = wrapper.setBuffLen(receive.size);
         FW_ASSERT(status == Fw::FW_SERIALIZE_OK, static_cast<FwAssertArgType>(status));
-        this->busOut_out(port, wrapper);
+        status = this->busOut_out(port, wrapper);
+        FW_ASSERT(status == Fw::FW_SERIALIZE_OK, static_cast<FwAssertArgType>(port), static_cast<FwAssertArgType>(status));
         FW_ASSERT(wrapper.getDeserializeSizeLeft() == 0, static_cast<FwAssertArgType>(port),
                   static_cast<FwAssertArgType>(wrapper.getDeserializeSizeLeft()));
     }
@@ -52,10 +74,10 @@ U32 LabBusDriver::takeWritten() {
 }
 
 void LabBusDriver::busIn_handler(FwIndexType portNum, Fw::LinearBufferBase& buffer) {
-    std::vector<U8>& transmit = this->m_transmit[portNum];
-    FW_ASSERT(buffer.getSize() == transmit.size(), static_cast<FwAssertArgType>(portNum),
-              static_cast<FwAssertArgType>(buffer.getSize()), static_cast<FwAssertArgType>(transmit.size()));
-    std::memcpy(transmit.data(), buffer.getBuffAddr(), transmit.size());
+    Buffer& transmit = this->transmit(portNum);
+    FW_ASSERT(buffer.getSize() == transmit.size, static_cast<FwAssertArgType>(portNum),
+              static_cast<FwAssertArgType>(buffer.getSize()), static_cast<FwAssertArgType>(transmit.size));
+    (void)std::memcpy(transmit.bytes.getElements(), buffer.getBuffAddr(), transmit.size);
     this->m_written |= 1U << portNum;
 }
 

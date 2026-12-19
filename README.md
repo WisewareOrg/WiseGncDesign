@@ -26,7 +26,7 @@ fsw/           the flight software: python/, the Python build's partitions; fpri
 ground/        the ground: dictionary, radio edge, F´ ground station and procedures
 lab/           the lab adapter hosting each configuration's F´ build in the simulation, and its
                pybind11 module
-docs/          requirements/ (Doorstop tree), decisions/ (ADRs)
+docs/          requirements/ (Doorstop tree), decisions/ (ADRs), development-plan.md
 ```
 
 Tests sit beside the code they test. The suite needs the simulator installed, from `just pinned`
@@ -37,15 +37,14 @@ pins: run `mise install` once, with mise activated or its shims on `PATH`, then 
 
 ### The F´ build
 
-`just pinned` and `just local` also build the F´ deployment, with `mise.toml`'s gcc; the configure
-step refuses any other. Besides the pins in `uv.lock` and `mise.toml`, the build needs git. The F´
-framework and Eigen are fetched by tag into gitignored folders
-under `fsw/fprime/lib/`, outside the build cache, so a sync needs network access to GitHub and
-GitLab only the first time, or when a tag changes. A lock check or sync also needs GitHub whenever
-uv rebuilds the F´ toolchain's metadata: with a fresh uv cache or a changed tag. Each sync rebuilds
-the F´ build cache from scratch, which needs no network. The build also writes the gitignored type
-stubs ty reads. The lock takes the F´ toolchain's versions
-from the `requirements.txt` at the F´ tag over the network. Why by tag, and why one pin, is in
+`just pinned` and `just local` also build the F´ deployment. The toolchain and the compiler check
+are in [`docs/development-plan.md`](docs/development-plan.md#development-environment), which also
+says where F´ and Eigen are fetched; the build also needs git. Fetching them needs network access
+to GitHub and GitLab only the first time, or when a tag changes. A lock check or sync also needs
+GitHub whenever uv rebuilds the F´ toolchain's metadata: with a fresh uv cache or a changed tag.
+Each sync rebuilds the F´ build cache from scratch, which needs no network. The build also writes
+the gitignored type stubs ty reads. The lock takes the F´ toolchain's versions from the
+`requirements.txt` at the F´ tag over the network. Why by tag, and why one pin, is in
 [ADR 0003 rev 4](docs/decisions/0003-fly-the-fprime-flight-software-inside-the-basilisk-process.md).
 
 `just test`, `just fly` and `just lab` rebuild the F´ extension first, so an edit to C++ or FPP is

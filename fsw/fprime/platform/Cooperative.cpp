@@ -1,44 +1,50 @@
 #include "fsw/fprime/platform/Cooperative.hpp"
 
-#include <algorithm>
-#include <stdexcept>
-#include <string>
+#include "Fw/Types/Assert.hpp"
 
 namespace Sim {
 
 void Cooperative::addTask(Os::Task* task) {
-    this->m_tasks.push_back(task);
+    FW_ASSERT(this->m_taskCount < CAPACITY);
+    this->m_tasks[this->m_taskCount++] = task;
 }
 
 void Cooperative::removeTask(Os::Task* task) {
-    this->m_tasks.erase(std::remove(this->m_tasks.begin(), this->m_tasks.end(), task), this->m_tasks.end());
+    // The bound on i lets -Warray-bounds see the subscript stays inside the array.
+    FwSizeType kept = 0;
+    for (FwSizeType i = 0; i < this->m_taskCount && i < CAPACITY; i++) {
+        if (this->m_tasks[i] != task) {
+            this->m_tasks[kept++] = this->m_tasks[i];
+        }
+    }
+    this->m_taskCount = kept;
 }
 
 void Cooperative::registerQueue(Os::Queue* queue) {
-    this->m_queues.push_back(queue);
+    FW_ASSERT(this->m_queueCount < CAPACITY, static_cast<FwAssertArgType>(this->m_queueCount));
+    this->m_queues[this->m_queueCount++] = queue;
 }
 
 const Os::Queue* Cooperative::pending() const {
-    const auto queue = std::find_if(this->m_queues.begin(), this->m_queues.end(),
-                                    [](const Os::Queue* q) { return q->getMessagesAvailable() > 0; });
-    return queue == this->m_queues.end() ? nullptr : *queue;
+    for (FwSizeType i = 0; i < this->m_queueCount; i++) {
+        Os::Queue* const queue = this->m_queues[i];
+        if (queue->getMessagesAvailable() > 0) {
+            return queue;
+        }
+    }
+    return nullptr;
 }
 
-void Cooperative::pump(int rounds) {
+const Os::Queue* Cooperative::pump(int rounds) {
     for (int round = 0; round < rounds; round++) {
         if (this->pending() == nullptr) {
-            return;
+            return nullptr;
         }
-        for (Os::Task* task : this->m_tasks) {
-            task->invokeRoutine();
+        for (FwSizeType i = 0; i < this->m_taskCount; i++) {
+            this->m_tasks[i]->invokeRoutine();
         }
     }
-    const Os::Queue* stuck = this->pending();
-    if (stuck != nullptr) {
-        throw std::runtime_error("queue " + std::string(stuck->getName().toChar()) + " did not drain: messages left " +
-                                 std::to_string(stuck->getMessagesAvailable()) + ", rounds " +
-                                 std::to_string(rounds));
-    }
+    return this->pending();
 }
 
 }  // namespace Sim

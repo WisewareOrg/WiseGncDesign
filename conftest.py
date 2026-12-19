@@ -328,6 +328,66 @@ def decoded() -> Callable[[Any], list[tuple[str, int, Any]]]:
     return drain
 
 
+_LIBRARY_FRAMES = ("std::", "__gnu_cxx::", "Eigen::", "operator new")
+"""Frames of library code that allocates for its caller; the allocation is attributed to the caller's frame."""
+
+_TEST_EQUIPMENT_FRAMES = ("Pins::", "pybind11")
+"""The pins' and pybind11's frames: test equipment, which may allocate."""
+
+
+def flight_frames(frames: list[str]) -> list[str]:
+    """An allocation's C++ frames when the flight software made it, innermost first; else none.
+
+    Args:
+        frames: the allocation's native stack, innermost first, each frame its function.
+
+    Returns:
+        Its C++ frames past the libraries', when the first is not test equipment. Python's own
+        allocations have no C++ frame.
+    """
+    code = [f for f in frames if "::" in f and not f.startswith(_LIBRARY_FRAMES)]
+    return [] if not code or code[0].startswith(_TEST_EQUIPMENT_FRAMES) else code
+
+
+@pytest.fixture
+def flight_allocations(tmp_path: Path) -> Callable[[Callable[[], object]], list[str]]:
+    """Each allocation the flight software makes while a function runs, traced by memray.
+
+    Args:
+        tmp_path: where each trace is written.
+
+    Returns:
+        A function taking a function of no arguments, running it, and giving each allocation the
+        flight software made in it as `<count> by <frame> < <caller> ...`, its innermost frames.
+    """
+    import memray
+
+    captures = itertools.count()
+
+    def traced(run: Callable[[], object]) -> list[str]:
+        """Runs the function with native stacks traced.
+
+        Args:
+            run: the function.
+
+        Returns:
+            The flight software's allocations in it.
+        """
+        capture = tmp_path / f"allocations_{next(captures)}.bin"
+        with memray.Tracker(capture, native_traces=True):
+            run()
+        found = []
+        with memray.FileReader(capture) as reader:
+            for record in reader.get_allocation_records():
+                if memray.AllocatorType(record.allocator).name in ("FREE", "MUNMAP", "PYMALLOC_FREE"):
+                    continue
+                if frames := flight_frames([frame[0] for frame in record.native_stack_trace()]):
+                    found.append(f"{record.n_allocations} by " + " < ".join(frames[:4]))
+        return found
+
+    return traced
+
+
 @pytest.fixture
 def holds() -> Callable[[Any, Mapping[str, Any]], None]:
     """An assertion that a tuple or a Basilisk payload holds values, its fields matched by name.
