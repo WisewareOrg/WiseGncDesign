@@ -377,11 +377,12 @@ def flight_allocations(tmp_path: Path) -> Callable[[Callable[[], object]], list[
         with memray.Tracker(capture, native_traces=True):
             run()
         found = []
-        for record in memray.FileReader(capture).get_allocation_records():
-            if memray.AllocatorType(record.allocator).name in ("FREE", "MUNMAP", "PYMALLOC_FREE"):
-                continue
-            if frames := flight_frames([frame[0] for frame in record.native_stack_trace()]):
-                found.append(f"{record.n_allocations} by " + " < ".join(frames[:4]))
+        with memray.FileReader(capture) as reader:
+            for record in reader.get_allocation_records():
+                if memray.AllocatorType(record.allocator).name in ("FREE", "MUNMAP", "PYMALLOC_FREE"):
+                    continue
+                if frames := flight_frames([frame[0] for frame in record.native_stack_trace()]):
+                    found.append(f"{record.n_allocations} by " + " < ".join(frames[:4]))
         return found
 
     return traced
