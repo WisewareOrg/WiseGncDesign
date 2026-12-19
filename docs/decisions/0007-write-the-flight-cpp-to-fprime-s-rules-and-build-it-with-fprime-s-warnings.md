@@ -1,12 +1,12 @@
 # 0007 — Write the flight C++ to F´'s rules, and build it with F´'s warnings
 
 **Status:** accepted
-**Decided:** 2026-12-19 (issue 125 Build the F´ flight software to flight standards)
+**Decided:** 2026-12-19 (issue 125 Build the F´ flight software to F´'s rules and warnings, with no allocation after the first step)
 **Rev:** 1
 
 ## Revisions
 
-- **rev 1** — 2026-12-19 — first written (issue 125 Build the F´ flight software to flight standards).
+- **rev 1** — 2026-12-19 — first written (issue 125 Build the F´ flight software to F´'s rules and warnings, with no allocation after the first step).
 
 ## Context
 

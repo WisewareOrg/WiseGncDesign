@@ -1,5 +1,5 @@
-// The pins' half that meets the flight software, in plain types. It is compiled as flight code is, with the exceptions
-// the assert hook raises in Python; the pybind11 half includes no F´ class.
+// The pins' half that meets the flight software, in plain types. Unlike flight code, which builds with -fno-exceptions,
+// it builds with -fexceptions, so the assert hook can raise in Python.
 #ifndef LAB_PINS_FPRIMEPINS_HPP
 #define LAB_PINS_FPRIMEPINS_HPP
 

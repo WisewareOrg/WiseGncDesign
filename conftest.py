@@ -329,7 +329,7 @@ def decoded() -> Callable[[Any], list[tuple[str, int, Any]]]:
 
 
 _LIBRARY_FRAMES = ("std::", "__gnu_cxx::", "Eigen::", "operator new")
-"""C++ frames that allocate for their caller, which is the frame an allocation is the code of."""
+"""Frames of library code that allocates for its caller; the allocation is attributed to the caller's frame."""
 
 _TEST_EQUIPMENT_FRAMES = ("Pins::", "pybind11")
 """The pins' and pybind11's frames: test equipment, which may allocate."""
