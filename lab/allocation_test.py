@@ -1,6 +1,6 @@
 """The flight software allocates nothing once its first step has run.
 
-ADR 0007 rev 1 holds F´'s rule CPP-1 with this test: each configuration steps with a command
+The development plan holds F´'s rule CPP-1 with this test: each configuration steps with a command
 uplinked and its responses and telemetry drained, and nothing the flight software runs in those
 steps may allocate. An algorithm's own test holds the steps only its commands reach. Skipped
 without the deployment `just fsw` builds.

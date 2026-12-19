@@ -169,7 +169,7 @@ def test_a_navigating_step_allocates_nothing(
     wire: Callable[..., Callable[..., int]],
     flight_allocations: Callable[[Callable[[], object]], list[str]],
 ):
-    """Commanded a state, nav propagates each step on its reading without allocating (ADR 0007 rev 1).
+    """Commanded a state, nav propagates each step on its reading without allocating (docs/development-plan.md).
 
     Args:
         boot: boots the configuration on the parameters given.
