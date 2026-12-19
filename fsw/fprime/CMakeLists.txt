@@ -115,8 +115,8 @@ if (NOT DEFINED FPRIME_SUB_BUILD_TARGETS)
 endif()
 add_fprime_subdirectory("${CMAKE_CURRENT_LIST_DIR}/deployment")
 
-# The C++ written here, our generators' output included, is held to more than F´'s set, and takes back the -Wvla
-# F´ turns off for everyone.
+# Every C++ source but F´'s own, its autocoder's `*Ac.cpp` and the F´ sources the build fetches, so a new generator's
+# output included, is held to more than F´'s set, and takes back the -Wvla F´ turns off for everyone.
 set(WISE_WRITTEN_OPTIONS -Wfloat-equal -Wduplicated-cond -Wduplicated-branches -Wlogical-op -Wvla)
 function(wise_written_options DIRECTORY)
     get_property(TARGETS DIRECTORY "${DIRECTORY}" PROPERTY BUILDSYSTEM_TARGETS)
@@ -124,11 +124,14 @@ function(wise_written_options DIRECTORY)
         get_target_property(SOURCES "${TARGET}" SOURCES)
         foreach (SOURCE IN LISTS SOURCES)
             cmake_path(ABSOLUTE_PATH SOURCE BASE_DIRECTORY "${DIRECTORY}")
-            cmake_path(IS_PREFIX FPRIME_PROJECT_ROOT "${SOURCE}" OURS)
-            cmake_path(IS_PREFIX CMAKE_BINARY_DIR "${SOURCE}" BUILT)
-            cmake_path(IS_PREFIX FPRIME_FRAMEWORK_PATH "${SOURCE}" FRAMEWORK)
-            if (SOURCE MATCHES "\\.cpp$" AND ((OURS AND NOT BUILT AND NOT FRAMEWORK)
-                    OR SOURCE MATCHES "(FswTopology|/BusConverter|/BusConverterPins)\\.cpp$"))
+            set(FRAMEWORK FALSE)
+            foreach (ROOT IN ITEMS "${FPRIME_FRAMEWORK_PATH}" "${CMAKE_BINARY_DIR}/F-Prime" "${CMAKE_BINARY_DIR}/versions")
+                cmake_path(IS_PREFIX ROOT "${SOURCE}" UNDER_ROOT)
+                if (UNDER_ROOT)
+                    set(FRAMEWORK TRUE)
+                endif ()
+            endforeach ()
+            if (SOURCE MATCHES "\\.cpp$" AND NOT SOURCE MATCHES "Ac\\.cpp$" AND NOT FRAMEWORK)
                 set_source_files_properties("${SOURCE}" TARGET_DIRECTORY "${TARGET}"
                     PROPERTIES COMPILE_OPTIONS "${WISE_WRITTEN_OPTIONS}")
             endif ()
