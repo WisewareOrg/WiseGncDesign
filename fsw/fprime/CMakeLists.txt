@@ -13,10 +13,18 @@ string(REGEX MATCH "[0-9]+\\.[0-9]+\\.[0-9]+" WISE_GXX "${WISE_GXX}")
 if (NOT WISE_GXX)
     message(FATAL_ERROR "mise.toml has no line of the form `\"conda:gxx\" = \"X.Y.Z\"`, which this check reads the pinned gcc from.")
 endif ()
+foreach (WISE_LANGUAGE C CXX)
+    execute_process(COMMAND "${CMAKE_${WISE_LANGUAGE}_COMPILER}" --version
+        OUTPUT_VARIABLE WISE_${WISE_LANGUAGE}_VERSION_OUTPUT ERROR_QUIET)
+    string(REGEX MATCH "^[^\n]*" WISE_${WISE_LANGUAGE}_VERSION_LINE "${WISE_${WISE_LANGUAGE}_VERSION_OUTPUT}")
+endforeach ()
 if (NOT (CMAKE_C_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU"
-        AND CMAKE_C_COMPILER_VERSION VERSION_EQUAL WISE_GXX AND CMAKE_CXX_COMPILER_VERSION VERSION_EQUAL WISE_GXX))
-    message(FATAL_ERROR "mise.toml pins gcc ${WISE_GXX}; C is ${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION}, "
-        "C++ is ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}. Build from scratch with `just pinned` or `just local`.")
+        AND CMAKE_C_COMPILER_VERSION VERSION_EQUAL WISE_GXX AND CMAKE_CXX_COMPILER_VERSION VERSION_EQUAL WISE_GXX
+        AND WISE_C_VERSION_LINE MATCHES "conda-forge gcc ${WISE_GXX}" AND WISE_CXX_VERSION_LINE MATCHES "conda-forge gcc ${WISE_GXX}"))
+    message(FATAL_ERROR "mise.toml pins gcc ${WISE_GXX} from conda-forge; "
+        "C is ${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION} (${WISE_C_VERSION_LINE}), "
+        "C++ is ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION} (${WISE_CXX_VERSION_LINE}). "
+        "Build from scratch with `just pinned` or `just local`.")
 endif ()
 # Every module links into one Python extension, so all of it is position independent.
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
