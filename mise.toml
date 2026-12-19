@@ -7,7 +7,7 @@ just = "1.59.0"
 "conda:gxx" = "15.2.0"   # gcc and g++ from one install, so they link one libm
 
 [env]
-UV_PYTHON = "3.12.16"
+UV_PYTHON = { value = "{{ tools.python.version }}", tools = true }
 UV_PYTHON_PREFERENCE = "only-system"
 
 [settings]
