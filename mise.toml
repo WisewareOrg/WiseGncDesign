@@ -1,0 +1,21 @@
+min_version = "2026.12.5"
+
+# The toolchain every host and CI builds with. uv locks the Python packages.
+[tools]
+python = "3.12.16"
+uv = "0.13.16"
+just = "1.59.0"
+# The compiler comes from conda-forge, as no upstream ships one prebuilt for every host. gcc and g++
+# come from this one install: separate installs fail to link (ld finds no libm), or on an Ubuntu
+# runner link the system's libm without error. The interpreter loads the host's libstdc++ before the
+# extension, so this version must not outrun the oldest host's or runner's libstdc++, or the extension
+# import fails with GLIBCXX not found.
+"conda:gxx" = "15.2.0"
+
+[env]
+UV_PYTHON = { value = "{{ tools.python.version }}", tools = true }
+UV_PYTHON_PREFERENCE = "only-system"
+
+[settings]
+lockfile = true
+python.compile = false

@@ -6,6 +6,26 @@ cmake_minimum_required(VERSION 3.24)
 project(WiseFsw C CXX)
 
 include("${CMAKE_CURRENT_LIST_DIR}/lib/fprime/cmake/FPrime.cmake")
+# The compiler is the gcc mise.toml pins, read from it; a change to mise.toml reconfigures.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${FPRIME_PROJECT_ROOT}/mise.toml")
+file(STRINGS "${FPRIME_PROJECT_ROOT}/mise.toml" WISE_GXX REGEX "^\"conda:gxx\" = ")
+string(REGEX MATCH "[0-9]+\\.[0-9]+\\.[0-9]+" WISE_GXX "${WISE_GXX}")
+if (NOT WISE_GXX)
+    message(FATAL_ERROR "mise.toml has no line of the form `\"conda:gxx\" = \"X.Y.Z\"`, which this check reads the pinned gcc from.")
+endif ()
+foreach (WISE_LANGUAGE C CXX)
+    execute_process(COMMAND "${CMAKE_${WISE_LANGUAGE}_COMPILER}" --version
+        OUTPUT_VARIABLE WISE_${WISE_LANGUAGE}_VERSION_OUTPUT ERROR_QUIET)
+    string(REGEX MATCH "^[^\n]*" WISE_${WISE_LANGUAGE}_VERSION_LINE "${WISE_${WISE_LANGUAGE}_VERSION_OUTPUT}")
+endforeach ()
+if (NOT (CMAKE_C_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU"
+        AND CMAKE_C_COMPILER_VERSION VERSION_EQUAL WISE_GXX AND CMAKE_CXX_COMPILER_VERSION VERSION_EQUAL WISE_GXX
+        AND WISE_C_VERSION_LINE MATCHES "conda-forge gcc ${WISE_GXX}" AND WISE_CXX_VERSION_LINE MATCHES "conda-forge gcc ${WISE_GXX}"))
+    message(FATAL_ERROR "mise.toml pins gcc ${WISE_GXX} from conda-forge; "
+        "C is ${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION} (${WISE_C_VERSION_LINE}), "
+        "C++ is ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION} (${WISE_CXX_VERSION_LINE}). "
+        "Build from scratch with `just pinned` or `just local`.")
+endif ()
 # Every module links into one Python extension, so all of it is position independent.
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 fprime_setup_included_code()
