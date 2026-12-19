@@ -9,6 +9,9 @@ without the deployment `just fsw` builds.
 from collections.abc import Callable
 from types import ModuleType
 
+import pytest
+
+from conftest import flight_frames
 from ground.fprime_station import FprimeStation
 
 NS = 1_000_000_000
@@ -18,41 +21,101 @@ STEPS = 20
 """The steps traced after the first."""
 
 
-def test_no_step_after_the_first_allocates(
-    booted: ModuleType,
-    station: FprimeStation,
-    configuration: str,
-    bus: list[tuple[int, bytes]],
-    wire: Callable[..., Callable[..., int]],
-    flight_allocations: Callable[[Callable[[], object]], list[str]],
+FLIGHT = "Gnc::ImuDeadReckoner::step(double)"
+"""A frame of this repository's flight code, as the trace names it."""
+
+FRAMES = [
+    pytest.param(
+        ["operator new", "std::vector<int>::push_back", FLIGHT, "Pins::step"],
+        [FLIGHT, "Pins::step"],
+        id="flight_code_under_the_library",
+    ),
+    pytest.param(
+        ["Fw::MallocAllocator::allocate", "Os::Generic::PriorityQueue::create"],
+        ["Fw::MallocAllocator::allocate", "Os::Generic::PriorityQueue::create"],
+        id="f_prime_code",
+    ),
+    pytest.param(["Pins::step", FLIGHT], [], id="the_pins_own_allocation_is_test_equipment"),
+    pytest.param(["pybind11::cpp_function::initialize", FLIGHT], [], id="pybind11_own_allocation_is_test_equipment"),
+    pytest.param(
+        [FLIGHT, "Pins::step", "pybind11::cpp_function::dispatcher"],
+        [FLIGHT, "Pins::step", "pybind11::cpp_function::dispatcher"],
+        id="flight_code_called_by_the_pins",
+    ),
+    pytest.param(["PyObject_Malloc", "_PyEval_EvalFrameDefault"], [], id="python_only"),
+    pytest.param(["operator new", "std::allocator<int>::allocate"], [], id="library_only"),
+    pytest.param([], [], id="no_frames"),
+]
+
+
+@pytest.mark.parametrize(("frames", "reported"), FRAMES)
+def test_an_allocation_is_the_flight_software_s_when_its_innermost_code_is_not_test_equipment(
+    frames: list[str], reported: list[str]
 ):
-    """Each step after the first, with a command up and its response and telemetry down, allocates nothing.
+    """The trace's classifier reports this repository's and F´'s frames, and drops the test equipment's.
+
+    The permanent proof that the checks below can fail on a flight allocation: a `new` in this
+    repository's code survives the classifier, and one the pins or Python make does not.
 
     Args:
-        booted: the test's copy of the deployment, booted idle on the case's parameters.
-        station: the station on it.
-        configuration: the copy's configuration.
-        bus: every role's bus message on its LabBusDriver port.
-        wire: wires the copy to the bus.
-        flight_allocations: the flight software's allocations while a function runs.
+        frames: an allocation's native stack, innermost first.
+        reported: the frames reported, none when the allocation is not the flight software's.
     """
-    step = wire(booted, configuration, bus)
-    step(NS)
-    responses: list[str] = []
+    found = flight_frames(frames)
 
-    def steps() -> None:
+    assert found == reported, f"{frames} reported as {found}, expected {reported}"
+
+
+class TestTheDeploymentAllocatesNothingAfterItsFirstStep:
+    """Each configuration, stepped under memray."""
+
+    @pytest.fixture(autouse=True)
+    def _wired(
+        self,
+        booted: ModuleType,
+        station: FprimeStation,
+        configuration: str,
+        bus: list[tuple[int, bytes]],
+        wire: Callable[..., Callable[..., int]],
+    ) -> None:
+        """Wires the booted copy to the bus.
+
+        Args:
+            booted: the test's copy of the deployment, booted idle on the case's parameters.
+            station: the station on it.
+            configuration: the copy's configuration.
+            bus: every role's bus message on its LabBusDriver port.
+            wire: wires the copy to the bus.
+        """
+        self.station = station
+        self.step = wire(booted, configuration, bus)
+        self.responses: list[str] = []
+
+    def uplink_and_step(self) -> None:
         """Uplinks a command each step, then steps and drains the ground's side."""
         for tick in range(2, STEPS + 2):
-            station.uplink("cmdDisp.CMD_NO_OP", {}, tick)
-            step(tick * NS)
-            responses.extend(response for _, response, _ in station.responses())
-            station.telemetry()
+            self.station.uplink("cmdDisp.CMD_NO_OP", {}, tick)
+            self.step(tick * NS)
+            self.responses.extend(response for _, response, _ in self.station.responses())
+            self.station.telemetry()
 
-    assert flight_allocations(steps) == []
-    assert responses == ["OK"] * STEPS, "every step's command ran"
+    def test_each_step_after_the_first_with_a_command_up_and_its_response_and_telemetry_down(
+        self, flight_allocations: Callable[[Callable[[], object]], list[str]]
+    ):
+        """Each step after the first, with a command up and its response and telemetry down, allocates nothing.
+
+        Args:
+            flight_allocations: the flight software's allocations while a function runs.
+        """
+        self.step(NS)
+
+        allocations = flight_allocations(self.uplink_and_step)
+
+        assert allocations == [], f"{len(allocations)} flight allocations after the first step: {allocations}"
+        assert self.responses == ["OK"] * STEPS, "every step's command ran"
 
 
-def test_boot_s_allocations_are_seen_as_the_flight_software_s(
+def test_boot_allocations_are_attributed_to_the_flight_software(
     fsw: ModuleType,
     prm: str,
     parameter_ids: list[int],
@@ -61,7 +124,8 @@ def test_boot_s_allocations_are_seen_as_the_flight_software_s(
     """Boot allocates F´'s queues, and the trace names F´'s frames for them.
 
     The control on the test above: there, no allocation means a step allocated nothing, not that
-    the trace read no native frame.
+    the trace read no native frame. Boot makes no allocation under this repository's own frames,
+    so the table above holds that class.
 
     Args:
         fsw: the test's copy of the deployment, not yet booted.
@@ -71,4 +135,6 @@ def test_boot_s_allocations_are_seen_as_the_flight_software_s(
     """
     allocations = flight_allocations(lambda: fsw.boot(prm, parameter_ids))
 
-    assert any(" by Fw::" in a or " by Os::" in a for a in allocations), allocations
+    assert any(" by Fw::" in a or " by Os::" in a for a in allocations), (
+        f"boot's {len(allocations)} allocations name no F´ frame, so the trace reads no native frame: {allocations}"
+    )

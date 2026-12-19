@@ -335,7 +335,7 @@ _TEST_EQUIPMENT_FRAMES = ("Pins::", "pybind11")
 """The pins' and pybind11's frames: test equipment, which may allocate."""
 
 
-def _flight_frames(frames: list[str]) -> list[str]:
+def flight_frames(frames: list[str]) -> list[str]:
     """An allocation's C++ frames when the flight software made it, innermost first; else none.
 
     Args:
@@ -380,7 +380,7 @@ def flight_allocations(tmp_path: Path) -> Callable[[Callable[[], object]], list[
         for record in memray.FileReader(capture).get_allocation_records():
             if memray.AllocatorType(record.allocator).name in ("FREE", "MUNMAP", "PYMALLOC_FREE"):
                 continue
-            if frames := _flight_frames([frame[0] for frame in record.native_stack_trace()]):
+            if frames := flight_frames([frame[0] for frame in record.native_stack_trace()]):
                 found.append(f"{record.n_allocations} by " + " < ".join(frames[:4]))
         return found
 

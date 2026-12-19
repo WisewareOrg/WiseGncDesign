@@ -18,6 +18,9 @@ from fsw.codegen.fpp_types import Gnc
 from ground.fprime_station import FprimeStation
 from lab.bus_emulator import serialize
 
+STEPS = 20
+"""The steps `test_a_navigating_step_allocates_nothing` traces after the first."""
+
 MU = 3.986004360e14
 """m^3/s^2, Earth's gravitational parameter, as the scenarios set it."""
 
@@ -180,15 +183,17 @@ def test_a_navigating_step_allocates_nothing(
     station.uplink("nav.initNavState", _state(0.0), 1)
     step(NS)
     rng = np.random.default_rng(3)
-    readings = [imu_bus(0.02 * rng.normal(size=3), 1e-3 * rng.normal(size=3)) for _ in range(20)]
+    readings = [imu_bus(0.02 * rng.normal(size=3), 1e-3 * rng.normal(size=3)) for _ in range(STEPS)]
 
     def navigate() -> None:
         """Steps nav on each reading."""
         for k, bus in enumerate(readings, start=2):
             step(k * NS, bus)
 
-    assert flight_allocations(navigate) == []
-    assert station.responses() == [(1, "OK", None)]
+    allocations = flight_allocations(navigate)
+
+    assert allocations == [], f"{len(allocations)} flight allocations while nav propagated: {allocations}"
+    assert station.responses() == [(1, "OK", None)], "the initNavState command ran"
     assert _latest(decoded(station))["nav.navState"] != "idle", "nav propagated"
 
 
