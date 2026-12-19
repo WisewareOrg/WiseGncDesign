@@ -4,13 +4,16 @@ Configuring stops at the guard, so no build and no pinned compiler is needed. Th
 scratch `mise.toml`, so the cases hold whichever gcc the host has.
 """
 
+import re
 import subprocess
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
 
 FSW = Path(__file__).parent
+REPO = FSW.parent
 FPRIME_FRAMEWORK = FSW / "fprime" / "lib" / "fprime"
 
 pytestmark = pytest.mark.skipif(not FPRIME_FRAMEWORK.is_dir(), reason="the F´ framework is not cloned")
@@ -85,3 +88,17 @@ class TestCompilerGuard:
         assert "pins gcc" not in configured.output, (
             f"an unreadable pin was reported as a compiler mismatch: {configured.output}"
         )
+
+
+def test_the_python_pin_is_the_floor_of_requires_python():
+    """`mise.toml` pins the Python that `requires-python` names as its lowest, so CI tests on the floor."""
+    pin = tomllib.loads((REPO / "mise.toml").read_text())["tools"]["python"]
+    requires = tomllib.loads((REPO / "pyproject.toml").read_text())["project"]["requires-python"]
+    floor = re.fullmatch(r">=\s*(\d+\.\d+)(?:\.\d+)?", requires)
+    assert floor, f"requires-python {requires!r} is not a plain `>=X.Y` floor"
+
+    pinned_minor = ".".join(pin.split(".")[:2])
+
+    assert pinned_minor == floor.group(1), (
+        f"mise.toml pins python {pin}, but requires-python {requires!r} has its floor at {floor.group(1)}"
+    )
