@@ -44,10 +44,18 @@ class LabBusDriver final : public LabBusDriverComponentBase {
   private:
     //! A port's buffer; no buffer until the lab makes it.
     struct Buffer {
+        //! Not default member initializers: Fw::Array<Buffer, PORTS> needs Buffer default constructible before this
+        //! class is complete, which a nested struct's member initializers are not until then.
         Buffer() : size(0) {}
         Fw::Array<U8, CAPACITY> bytes;
         FwSizeType size;
     };
+
+    //! A port's buffers, asserting the port is in range.
+    Buffer& receive(FwIndexType port);
+    const Buffer& receive(FwIndexType port) const;
+    Buffer& transmit(FwIndexType port);
+    const Buffer& transmit(FwIndexType port) const;
 
     //! Gives buffer size bytes, zeroed; returns them.
     static U8* make(Buffer& buffer, FwSizeType size);

@@ -156,7 +156,8 @@ void pump(int rounds) {
 }
 
 Telemetry takeTelemetry() {
-    // A step whose pump raised on a stuck queue left its packets in GroundLink; they come out first, so the flush has room.
+    // A step whose pump raised on a stuck queue left its packets in GroundLink; they come out first, so the flush
+    // has room.
     drain();
     WiseFsw::groundLink.flush();
     drain();
