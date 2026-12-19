@@ -16,7 +16,7 @@ FSW = Path(__file__).parent
 REPO = FSW.parent
 FPRIME_FRAMEWORK = FSW / "fprime" / "lib" / "fprime"
 
-pytestmark = pytest.mark.skipif(not FPRIME_FRAMEWORK.is_dir(), reason="the F´ framework is not cloned")
+needs_fprime = pytest.mark.skipif(not FPRIME_FRAMEWORK.is_dir(), reason="the F´ framework is not cloned")
 
 
 @dataclass(frozen=True)
@@ -27,6 +27,7 @@ class Configured:
     output: str
 
 
+@needs_fprime
 class TestCompilerGuard:
     """Configuring the flight software against a scratch `mise.toml`."""
 
