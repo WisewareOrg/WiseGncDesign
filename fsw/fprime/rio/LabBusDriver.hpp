@@ -16,8 +16,8 @@ class LabBusDriver final : public LabBusDriverComponentBase {
     static_assert(PORTS == FwIndexType{NUM_BUSIN_INPUT_PORTS}, "a port number names both directions");
     static_assert(PORTS <= 32, "takeWritten gives each port a bit of a U32");
 
-    //! The bytes a port's buffer holds; a larger one asserts. A bus struct is a serialized F´ port payload, which F´'s
-    //! com buffer bounds; the largest bus struct is 288 bytes.
+    //! The bytes a port's buffer holds; a larger one asserts. The largest bus struct is 288 bytes;
+    //! F´'s com-buffer size is a round bound above it.
     static constexpr FwSizeType CAPACITY = FW_COM_BUFFER_MAX_SIZE;
 
     explicit LabBusDriver(const char* compName);
@@ -44,8 +44,9 @@ class LabBusDriver final : public LabBusDriverComponentBase {
   private:
     //! A port's buffer; no buffer until the lab makes it.
     struct Buffer {
-        Fw::Array<U8, CAPACITY> bytes{};
-        FwSizeType size = 0;
+        Buffer() : size(0) {}
+        Fw::Array<U8, CAPACITY> bytes;
+        FwSizeType size;
     };
 
     //! Gives buffer size bytes, zeroed; returns them.
@@ -54,8 +55,8 @@ class LabBusDriver final : public LabBusDriverComponentBase {
     //! Copies the bus struct sent to busIn[portNum] into its transmit buffer, asserting its size.
     void busIn_handler(FwIndexType portNum, Fw::LinearBufferBase& buffer) override;
 
-    Buffer m_receive[PORTS]{};
-    Buffer m_transmit[PORTS]{};
+    Fw::Array<Buffer, PORTS> m_receive{};
+    Fw::Array<Buffer, PORTS> m_transmit{};
     U32 m_written = 0;
 };
 
