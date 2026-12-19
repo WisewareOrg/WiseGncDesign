@@ -32,8 +32,8 @@ docs/          requirements/ (Doorstop tree), decisions/ (ADRs)
 Tests sit beside the code they test. The suite needs the simulator installed, from `just pinned`
 (the WiseDynamics commit in `uv.lock`) or `just local` (an editable checkout at
 `$WISE_DYNAMICS_PATH`, default `../WiseDynamics`). The tools are the versions `mise.toml`
-pins, the compiler (gcc and g++, from one install) from conda-forge: run `mise install` once, with mise activated or its shims on `PATH`, and
-delete a `.venv` built on another Python.
+pins: run `mise install` once, with mise activated or its shims on `PATH`, then `just pinned` or
+`just local`, which replaces a `.venv` built on another Python.
 
 ### The F´ build
 

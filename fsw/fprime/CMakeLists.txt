@@ -6,7 +6,7 @@ cmake_minimum_required(VERSION 3.24)
 project(WiseFsw C CXX)
 
 include("${CMAKE_CURRENT_LIST_DIR}/lib/fprime/cmake/FPrime.cmake")
-# A change to the pin reconfigures.
+# The compiler is the gcc mise.toml pins, read from it; a change to mise.toml reconfigures.
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${FPRIME_PROJECT_ROOT}/mise.toml")
 file(STRINGS "${FPRIME_PROJECT_ROOT}/mise.toml" WISE_GXX REGEX "^\"conda:gxx\" = ")
 string(REGEX MATCH "[0-9]+\\.[0-9]+\\.[0-9]+" WISE_GXX "${WISE_GXX}")
@@ -16,7 +16,7 @@ endif ()
 if (NOT (CMAKE_C_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU"
         AND CMAKE_C_COMPILER_VERSION VERSION_EQUAL WISE_GXX AND CMAKE_CXX_COMPILER_VERSION VERSION_EQUAL WISE_GXX))
     message(FATAL_ERROR "mise.toml pins gcc ${WISE_GXX}; C is ${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION}, "
-        "C++ is ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}. Build from scratch with `just pinned`.")
+        "C++ is ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}. Build from scratch with `just pinned` or `just local`.")
 endif ()
 # Every module links into one Python extension, so all of it is position independent.
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
