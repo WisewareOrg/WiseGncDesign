@@ -217,12 +217,10 @@ The reasoning is in
 
 ## Warnings and flags
 
-The flight C++ is written to the standards adopted in
-[ADR 0007 rev 1](../docs/decisions/0007-compile-the-fprime-flight-software-with-the-settings-flight-standards-ask-for.md);
-[ADR 0008 rev 1](../docs/decisions/0008-check-the-flight-cpp-with-one-free-analyzer-of-each-kind.md)
-chooses its analyzers. Every compiler, linker and CMake-deprecation warning fails the build; the flags,
-and the suppressions with their reasons, are in `fsw/fprime/CMakeLists.txt`. An allocation whose size
-gcc can see is an error; one of run-time size, as `new U8[n]` is, compiles.
+The flight C++ is written to the standards in
+[ADR 0007 rev 1](../docs/decisions/0007-write-the-flight-cpp-to-fprime-s-rules-and-build-it-with-fprime-s-warnings.md).
+A warning fails the build; the flags are in `fsw/fprime/CMakeLists.txt`. Use Eigen's fixed-size types
+in flight code. `lab/allocation_test.py` fails if the flight software allocates after its first step.
 
 ## The lab adapter
 
