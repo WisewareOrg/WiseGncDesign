@@ -1,5 +1,4 @@
-# The toolchain every host and CI builds with: prebuilt from upstream, the compiler from
-# conda-forge, which alone ships one prebuilt for every host. uv locks the Python packages.
+# The toolchain every host and CI builds with. uv locks the Python packages.
 [tools]
 python = "3.12.16"
 uv = "0.13.16"

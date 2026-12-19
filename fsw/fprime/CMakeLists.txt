@@ -6,10 +6,13 @@ cmake_minimum_required(VERSION 3.24)
 project(WiseFsw C CXX)
 
 include("${CMAKE_CURRENT_LIST_DIR}/lib/fprime/cmake/FPrime.cmake")
-# The compiler mise.toml pins builds it, or nothing does; a change to the pin reconfigures.
+# A change to the pin reconfigures.
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${FPRIME_PROJECT_ROOT}/mise.toml")
 file(STRINGS "${FPRIME_PROJECT_ROOT}/mise.toml" WISE_GXX REGEX "^\"conda:gxx\" = ")
 string(REGEX MATCH "[0-9]+\\.[0-9]+\\.[0-9]+" WISE_GXX "${WISE_GXX}")
+if (NOT WISE_GXX)
+    message(FATAL_ERROR "mise.toml has no line of the form `\"conda:gxx\" = \"X.Y.Z\"`, which this check reads the pinned gcc from.")
+endif ()
 if (NOT (CMAKE_C_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU"
         AND CMAKE_C_COMPILER_VERSION VERSION_EQUAL WISE_GXX AND CMAKE_CXX_COMPILER_VERSION VERSION_EQUAL WISE_GXX))
     message(FATAL_ERROR "mise.toml pins gcc ${WISE_GXX}; C is ${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION}, "
