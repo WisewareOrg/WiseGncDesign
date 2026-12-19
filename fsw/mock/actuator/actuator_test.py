@@ -2,7 +2,7 @@
 
 from fsw.codegen import fpp_types
 from fsw.codegen.deployment import contract_files
-from fsw.codegen.fpp_model import read
+from fsw.codegen.fpp_model import Array, read
 from fsw.mock import MOCK
 from fsw.mock.actuator.actuator import Actuator
 
@@ -12,7 +12,9 @@ def test_the_wide_value_is_the_size_the_fpp_model_declares():
     fpp_types.load(MOCK)
     model = read(contract_files(contract=MOCK))
     [channel] = [c for c in model.components["MockGnc.Actuator"].channels if c.name == "wide"]
-    declared = model.types[channel.type].size
+    array = model.types[channel.type]
+    assert isinstance(array, Array), f"{channel.type} is {type(array).__name__}, not an array"
+    declared = array.size
 
     wide = Actuator(None).mark().wide
 

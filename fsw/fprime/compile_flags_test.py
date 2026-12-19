@@ -75,7 +75,7 @@ def _flight(*flags: str, name: str = "Flight.cpp") -> dict[str, str]:
     """A compile command of a source written here.
 
     Args:
-        flags: its flags.
+        *flags: its flags.
         name: its file.
 
     Returns:
