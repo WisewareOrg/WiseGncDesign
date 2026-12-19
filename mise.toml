@@ -10,7 +10,7 @@ just = "1.59.0"
 # runner link the system's libm without error. The interpreter loads the host's libstdc++ before the
 # extension, so this version must not outrun the oldest host's or runner's libstdc++, or the extension
 # import fails with GLIBCXX not found.
-"conda:gxx" = "15.2.0"
+"conda:gxx" = "15.3.0"
 
 [env]
 UV_PYTHON = { value = "{{ tools.python.version }}", tools = true }
