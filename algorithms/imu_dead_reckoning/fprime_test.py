@@ -159,6 +159,39 @@ def test_initialization_writes_the_initial_quaternion_with_w_nonnegative(
     np.testing.assert_allclose(attitude, Q0, rtol=0, atol=1e-15)
 
 
+def test_a_navigating_step_allocates_nothing(
+    boot: Callable[..., tuple[ModuleType, FprimeStation]],
+    decoded: Callable[[Any], list[tuple[str, int, Any]]],
+    imu_bus: Callable[[Any, Any], list[tuple[int, bytes]]],
+    wire: Callable[..., Callable[..., int]],
+    flight_allocations: Callable[[Callable[[], object]], list[str]],
+):
+    """Commanded a state, nav propagates each step on its reading without allocating (ADR 0007 rev 1).
+
+    Args:
+        boot: boots the configuration on the parameters given.
+        decoded: drains the station's telemetry as values.
+        imu_bus: the IMU message's bus for a reading.
+        wire: wires the copy to the bus.
+        flight_allocations: the flight software's allocations while a function runs.
+    """
+    fsw, station = boot(CONFIGURATION, {NAV_INSTANCE: NAV})
+    step = wire(fsw, CONFIGURATION, imu_bus(np.zeros(3), np.zeros(3)))
+    station.uplink("nav.initNavState", _state(0.0), 1)
+    step(NS)
+    rng = np.random.default_rng(3)
+    readings = [imu_bus(0.02 * rng.normal(size=3), 1e-3 * rng.normal(size=3)) for _ in range(20)]
+
+    def navigate() -> None:
+        """Steps nav on each reading."""
+        for k, bus in enumerate(readings, start=2):
+            step(k * NS, bus)
+
+    assert flight_allocations(navigate) == []
+    assert station.responses() == [(1, "OK", None)]
+    assert _latest(decoded(station))["nav.navState"] != "idle", "nav propagated"
+
+
 @pytest.mark.parametrize(
     ("rate_rad_s", "step_ns", "epoch_s", "count", "seed", "nav_parameters"),
     [

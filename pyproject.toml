@@ -22,6 +22,7 @@ dev = [
     "check-python",
     "check-reqs",
     "hatchling",
+    "memray>=1.21.0",
     "pytest-xdist>=3.6",
 ]
 sim = ["wise-dynamics[notebook]"]

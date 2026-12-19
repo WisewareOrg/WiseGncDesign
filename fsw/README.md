@@ -220,7 +220,9 @@ The reasoning is in
 The flight C++ is written to the standards in
 [ADR 0007 rev 1](../docs/decisions/0007-write-the-flight-cpp-to-fprime-s-rules-and-build-it-with-fprime-s-warnings.md).
 A warning fails the build; the flags are in `fsw/fprime/CMakeLists.txt`. Use Eigen's fixed-size types
-in flight code. `lab/allocation_test.py` fails if the flight software allocates after its first step.
+in flight code. `lab/allocation_test.py` fails if the flight software allocates after its first step;
+an algorithm's `fprime_test.py` holds the steps only its own commands reach, with the
+`flight_allocations` fixture.
 
 ## The lab adapter
 
