@@ -22,9 +22,6 @@ std::vector<U8> g_downlink;
 std::vector<U32> g_packetSizes;
 std::vector<Response> g_responses;
 
-//! The packets boot reserves room for; more grow it.
-constexpr std::size_t PACKETS_RESERVE = 4096;
-
 //! Copies GroundLink's closed packets and responses out and empties it.
 void drain() {
     Cdh::GroundLink& link = WiseFsw::groundLink;
@@ -103,8 +100,6 @@ void boot(const std::string& prm_path, const std::vector<FwPrmIdType>& parameter
                                     " (FileNameStringSize less its terminator)");
     }
     g_booted = true;
-    g_downlink.reserve(PACKETS_RESERVE * FW_COM_BUFFER_MAX_SIZE);
-    g_packetSizes.reserve(PACKETS_RESERVE);
     Os::init();
     Os::Task::registerTaskRegistry(&g_cooperative);
     Os::Queue::setRegistry(&g_cooperative);

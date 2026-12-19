@@ -39,7 +39,7 @@ Eigen is used in flight code with fixed-size types only, since its run-time-size
 | F´'s validation set (`-Wall -Wextra -pedantic -Wconversion -Wdouble-promotion -Wshadow -Wold-style-cast`) as errors, over everything compiled | JPL rule 2, no warnings left; AV 180, AV 162 in part |
 | `-Wfloat-equal`, `-Wvla`, `-Wduplicated-cond`, `-Wduplicated-branches` and `-Wlogical-op` on the C++ written here, our generators' output included | AV 202; a stack sized at run time, which F´ allows only so its generated ports compile; a condition or branch copied without its edit |
 | `-fno-exceptions` and `-fno-rtti` | CPP-25; AV 208 |
-| F´'s and Eigen's headers are system headers | The stricter warnings bind the code written here, not code this repository does not edit |
+| F´'s and Eigen's headers are system headers | The stricter warnings do not reach F´'s or Eigen's own code |
 
 The Python bindings that host the flight software are test equipment: they may throw, use RTTI and
 allocate.
