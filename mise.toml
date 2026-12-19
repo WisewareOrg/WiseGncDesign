@@ -1,3 +1,5 @@
+min_version = "2026.12.5"
+
 # The toolchain every host and CI builds with. uv locks the Python packages.
 # The compiler comes from conda-forge, as no upstream ships one prebuilt for every host.
 [tools]
