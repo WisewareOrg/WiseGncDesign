@@ -26,7 +26,7 @@ fsw/           the flight software: python/, the Python build's partitions; fpri
 ground/        the ground: dictionary, radio edge, F´ ground station and procedures
 lab/           the lab adapter hosting each configuration's F´ build in the simulation, and its
                pybind11 module
-docs/          requirements/ (Doorstop tree), decisions/ (ADRs)
+docs/          requirements/ (Doorstop tree), decisions/ (ADRs), development-plan.md
 ```
 
 Tests sit beside the code they test. The suite needs the simulator installed, from `just pinned`

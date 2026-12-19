@@ -1,4 +1,4 @@
-"""Each C++ source of the F´ build is compiled with the flags of its kind (ADR 0007 rev 1).
+"""Each C++ source of the F´ build is compiled with the flags of its kind (docs/development-plan.md).
 
 The C++ written here, with our generators' output, carries the stricter warnings and the flight rules'
 `-fno-exceptions -fno-rtti`; F´'s framework and its `*Ac.cpp` carry the stricter warnings never; the

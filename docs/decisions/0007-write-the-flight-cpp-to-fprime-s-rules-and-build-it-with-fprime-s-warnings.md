@@ -18,34 +18,20 @@ because an allocation costs unbounded time.
 
 ## Decision
 
-**The flight C++ is written to three standards, and where they disagree the earlier one wins:**
+**The flight C++ is written to three standards, and where they disagree the earlier one wins:** F´'s
+C++ rules (CPP-1 to CPP-37); the JPL Institutional Coding Standard for C where F´'s rules are
+silent, as F´ itself adopts it (CPP-27); and, from JSF AV C++, the numeric rules neither has
+(AV 162, 180, 202, 203).
 
-1. **F´'s C++ rules, CPP-1 to CPP-37**: the framework's own rules for its flight C++. Among them: no
-   dynamic memory after initialization (CPP-1), no exceptions, RTTI, STL or `std::string`
-   (CPP-25).
-2. **The JPL Institutional Coding Standard for C**, where F´'s rules are silent. F´ adopts it where
-   applicable (CPP-27), and the Power of 10 is within it.
-3. **From JSF AV C++, the numeric rules neither has:** no mixing of signed and unsigned (AV 162), no
-   implicit conversion that loses information (AV 180), no exact comparison of floating-point values
-   (AV 202), no overflow in an expression (AV 203).
+**The compiler holds what it can, at F´'s own warning level.** F´'s validation set fails the build
+on any warning over everything compiled, the C++ written here takes a few more warnings those
+standards name, and it builds without exceptions or RTTI.
 
-Eigen is used in flight code with fixed-size types only, since its run-time-sized types allocate
-(CPP-1).
+**No allocation after startup is held by a test**, which flies the deployment and fails on any
+allocation by the flight software after its first step.
 
-**The build holds what a compiler can:**
-
-| Setting | Holds |
-|---|---|
-| F´'s validation set (`-Wall -Wextra -pedantic -Wconversion -Wdouble-promotion -Wshadow -Wold-style-cast`) as errors, over everything compiled | JPL rule 2, no warnings left; AV 180, AV 162 in part |
-| `-Wfloat-equal`, `-Wvla`, `-Wduplicated-cond`, `-Wduplicated-branches` and `-Wlogical-op` on the C++ written here, our generators' output included | AV 202; a stack sized at run time, which F´ allows only so its generated ports compile; a condition or branch copied without its edit |
-| `-fno-exceptions` and `-fno-rtti` | CPP-25; AV 208 |
-| F´'s and Eigen's headers are system headers | The stricter warnings do not reach F´'s or Eigen's own code |
-
-The Python bindings that host the flight software are test equipment: they may throw, use RTTI and
-allocate.
-
-**No allocation after startup is held by a test.** It flies the deployment under memray and fails on
-any allocation by the flight software after its first step (CPP-1, JPL rule 5, Power of 10 rule 3).
+The rules, the settings and the check holding each are in the
+[development plan](../development-plan.md).
 
 ## Alternatives considered
 
@@ -73,7 +59,8 @@ any allocation by the flight software after its first step (CPP-1, JPL rule 5, P
 
 ## Consequences
 
+- The development plan's rules and settings change without a rev here; a rev here is a change of
+  standard, or of how the rules are held.
 - A new component meets the settings without listing them, and a warning fails the build.
-- F´'s source and FPP's generated `.cpp` files are held to F´'s set only. FPP's generated headers for this repository's components are not system headers, so every file here that includes them meets the stricter set too.
 - An allocation in a path the test does not fly is not seen; review holds the rest.
 - Which static analyzer the flight C++ adopts is a separate decision.
