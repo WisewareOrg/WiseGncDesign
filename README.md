@@ -47,6 +47,9 @@ the gitignored type stubs ty reads. The lock takes the F´ toolchain's versions 
 `requirements.txt` at the F´ tag over the network. Why by tag, and why one pin, is in
 [ADR 0003 rev 4](docs/decisions/0003-fly-the-fprime-flight-software-inside-the-basilisk-process.md).
 
+Test runs queue on one lock through `.claude/hooks/guard-tests.sh`. A queued run that gives up exits 75
+with the reason; retry it, never work around the lock.
+
 `just test`, `just fly` and `just lab` rebuild the F´ extension first, so an edit to C++ or FPP is
 picked up. That rebuild reuses the existing cache, so after switching branches run `just pinned` or
 `just local` to rebuild it from scratch. A process cannot reload the extension, so a notebook
