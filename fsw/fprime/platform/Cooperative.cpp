@@ -35,8 +35,9 @@ const Os::Queue* Cooperative::pending() const {
     return nullptr;
 }
 
-const Os::Queue* Cooperative::pump(int rounds) {
-    for (int round = 0; round < rounds; round++) {
+const Os::Queue* Cooperative::pump(FwSignedSizeType rounds) {
+    FW_ASSERT(this->m_taskCount <= CAPACITY);
+    for (FwSignedSizeType round = 0; round < rounds; round++) {
         if (this->pending() == nullptr) {
             return nullptr;
         }

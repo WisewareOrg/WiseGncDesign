@@ -12,7 +12,7 @@ namespace Sim {
 class Cooperative final : public Os::TaskRegistry, public Os::QueueRegistry {
   public:
     //! The rounds pump() runs by default before it gives up on a queue.
-    static constexpr int MAX_ROUNDS = 1000;
+    static constexpr FwSignedSizeType MAX_ROUNDS = 1000;
 
     //! The tasks and the queues a deployment may have; one more asserts, at boot. The deployment has 2 tasks and 2
     //! queues (cmdDisp, prmDb) at most; 64 is a round bound above it.
@@ -25,7 +25,7 @@ class Cooperative final : public Os::TaskRegistry, public Os::QueueRegistry {
 
     //! Runs every task's routine, round by round, until no registered queue holds a message.
     //! Returns a queue that still holds messages after `rounds` rounds, else nullptr.
-    const Os::Queue* pump(int rounds = MAX_ROUNDS);
+    const Os::Queue* pump(FwSignedSizeType rounds = MAX_ROUNDS);
 
   private:
     const Os::Queue* pending() const;
