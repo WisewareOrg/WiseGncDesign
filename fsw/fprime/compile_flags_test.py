@@ -9,6 +9,7 @@ runs, so a source a new generator adds is held to them. Skipped without the buil
 from pathlib import Path
 
 import pytest
+
 from fsw.fprime.code_standard import BUILD, FPRIME, NINJA, classify, compiles
 
 STRICT = {"-Wfloat-equal", "-Wvla", "-Wduplicated-cond", "-Wduplicated-branches", "-Wlogical-op"}
