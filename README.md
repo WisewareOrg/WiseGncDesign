@@ -60,6 +60,12 @@ and how it meets the sim in
 how it is commanded, how its telemetry is recorded and where the dictionary comes from are in
 [ADR 0004 rev 3](docs/decisions/0004-hold-both-builds-to-one-fpp-contract-spoken-in-fprime-s-names.md).
 
+Generated code is never committed. Only hand-written sources are tracked: FPP, `.in` templates,
+CMake, Python, C++ and docs. Anything rendered or generated (rendered templates, F´ autocoder
+output, generated converters, dictionaries, built extensions, type stubs) is produced at build or
+import time into a build or temp directory and stays untracked. A Python build's dictionary is one
+case, generated into a temp dir as ADR 0004 rev 3 records.
+
 ### Requirements and missions
 
 `docs/requirements/` is a Doorstop tree: SYS items are capabilities, SRS items are rungs of
@@ -124,6 +130,8 @@ at `report/matrix.md`. How a verdict is reached is in
 [ADR 0001 rev 2](docs/decisions/0001-judge-monte-carlo-sessions-with-requirement-analyzers.md).
 
 ### Recipes and CI
+
+How to take part is the [organization contributing guide](https://github.com/WisewareOrg/.github/blob/main/CONTRIBUTING.md).
 
 `just --list` shows every recipe with its description. `.github/workflows/checks.yml` is the
 authority on what CI runs: `just reqs`, the suite, wise-ci's `check-python` (ruff, docstring
