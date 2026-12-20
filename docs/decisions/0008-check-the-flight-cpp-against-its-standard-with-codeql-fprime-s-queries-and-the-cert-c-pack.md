@@ -38,11 +38,14 @@ plan's *Rules CodeQL holds* table says for each:
 
 Every other rule of ADR 0007 rev 1 stays with review, as the review-held table below lists. The
 per-query list is the development plan's *Rules CodeQL holds* table, which this ADR cites and does not
-repeat. No suppression is used: every finding is fixed in code.
+repeat. The flight C++ is changed to meet every rule the run holds, and no suppression is used: a
+suppression would leave a rule the plan holds unmet, and the check cannot tell a sound one from an
+unsound one.
 
 ## Alternatives considered
 
-"Today's" flight C++ is the tree at commit ab11eff. Evidence marks, as ADR 0007 rev 1 uses them, with one added: **M**, measured in a scratch run; **R**,
+"Today's" flight C++ is the tree at commit ab11eff. Evidence marks, as ADR 0007 rev 1 uses them,
+with one added: **M**, measured in a scratch run; **R**,
 the source's own text was read; **S**, read through a summary; **I**, inferred. K1 and K2 were
 measured on small probe functions written for the study and not kept in the repository. Confinement
 to the flight C++ is not a criterion: every candidate's output can be filtered by file.
@@ -121,13 +124,15 @@ the same database (M):
 | Option | Holds AV 3 as written | Evidence |
 |---|---|---|
 | **Exception not taken: a function over 20 fails whatever its complexity comes from** | stricter than the rule as written | M: the query flags a 24-case `switch` on a probe |
-| A reasoned suppression before a function whose complexity is one `switch` | yes, but no suppression is used | rejected |
+| A reasoned suppression before a function whose complexity is one `switch` | yes | rejected: the code is changed to meet every rule the run holds, so no suppression is used |
 | lizard `-m` (modified CCN) | no: does not exempt a switch whose cases return distinct values | M |
 | clang-tidy cognitive complexity | a different metric | M |
 | A custom query subtracting `case` edges | yes, if written; nothing else covers it | I |
 | Raise the threshold | no | n/a |
 
-**Chosen:** the exception is not taken.
+**Chosen:** the exception is not taken, because each option that holds it is ruled out: a suppression
+is not used, no custom query is written, and `-m` does not exempt a switch whose cases return distinct
+values (M).
 
 ### Licence
 
@@ -139,7 +144,7 @@ and generating databases "for or during automated analysis, CI, or CD" is permit
 
 | Rule | Why review holds it | How a tool could take it |
 |---|---|---|
-| FLP32-C beyond the reach the plan's table states | the stock query tests only a provably negative upper bound for them (R, M) | a custom query requiring a guard before each maths call, as F´'s division guard does for `/` (not written: stock coverage is accepted); trapping `FE_INVALID`/`FE_DIVBYZERO` in the test process (`feenableexcept`), which holds flown paths only |
+| FLP32-C beyond the reach the plan's table states | the stock query tests only a provably negative upper bound for `sqrt`, `log` and `pow` (R, M) | a custom query requiring a guard before each maths call, as F´'s division guard does for `/` (not written: stock coverage is accepted); trapping `FE_INVALID`/`FE_DIVBYZERO` in the test process (`feenableexcept`), which holds flown paths only |
 | AV 203 for unsigned wrap | every finding today is an intended counter wrap | CERT INT30-C, at the cost of a rewrite of each intended wrap |
 | AV 203 for floating point | no free static check found | UBSan `-fsanitize=float-cast-overflow` in a test build, flown paths only |
 | Allocation by `new`, a container, an allocator, or an Eigen dynamic type; any allocation on a path no test flies | the JPL rule 5 query sees `malloc`/`calloc` only (M) | a custom query on `new` expressions and on `Eigen::Dynamic` template arguments in flight files |
@@ -153,7 +158,8 @@ and generating databases "for or during automated analysis, CI, or CD" is permit
 - FLP32-C is held in part, as far as the plan's table says. A valid `||` early-return guard or an
   `fmin`/`fmax` clamp draws a false positive; the guard to write instead is an `&&` check of the
   argument before the call, which the query accepts (M).
-- No suppression is used: every finding, a false positive included, is fixed in code. A query is
+- No suppression is used: every finding, a false positive included, is fixed in code, because a
+  suppression would leave a rule the plan holds unmet. A query is
   excluded only where F´ replaces it or a rule of higher precedence in ADR 0007 rev 1 contradicts it.
 - Whether a query detects its rule rests on its authors' tests; a change to a pack or to F´ that stops
   one detecting passes unread.

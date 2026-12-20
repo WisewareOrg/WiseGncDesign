@@ -116,8 +116,11 @@ def coverage(database: Path) -> list[str]:
         extracted = set(archive.namelist())
     flight = [e["file"] for e in compiles() if classify(Path(e["file"])) == "flight"]
     missing = [file for file in flight if file.lstrip("/") not in extracted]
-    print(f"{len(flight)} flight sources, {len(missing) or 'each'} {'missing from' if missing else 'in'} the database")
-    return [f"{file} is not in the database" for file in missing] or ([] if flight else ["no flight source compiled"])
+    if missing:
+        print(f"{len(flight)} flight sources, {len(missing)} missing from the database")
+        return [f"{file} is not in the database" for file in missing]
+    print(f"{len(flight)} flight sources, each in the database")
+    return [] if flight else ["no flight source compiled"]
 
 
 if __name__ == "__main__":
