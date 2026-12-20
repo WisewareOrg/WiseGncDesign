@@ -116,3 +116,32 @@ jobs:
           persist-credentials: false
       # docs/decisions/ agrees with its index, and every ADR citation pins the ADR's current rev.
       - uses: WisewareOrg/wise-ci/check-adrs@524cece5f888d7b894442cf5ccbdf59f921db4d5
+
+  code-standard:
+    name: code-standard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.10
+          add_shims_to_path: false
+      # The sync, F´ configure and build traced into a CodeQL database: every compile they run.
+      - run: codeql database create codeql/database --language=cpp --threads=0 --command="just _sync"
+      # The queries fsw/fprime/code_standard.qls lists; CodeQL exits 0 whatever it finds, so the next step judges.
+      - run: codeql database analyze codeql/database fsw/fprime/code_standard.qls --additional-packs=fsw/fprime/lib/fprime/.github/codeql --download --threads=0 --format=sarif-latest --output=codeql/flight-cpp.sarif
+      # Each check its own step, each run after any earlier failure, so each is read on its own.
+      - name: findings
+        if: ${{ !cancelled() }}
+        # No unsuppressed finding in the flight C++.
+        run: uv run --no-sync python -m fsw.fprime.code_standard findings codeql/flight-cpp.sarif
+      - name: plan
+        if: ${{ !cancelled() }}
+        # The queries the run executed are exactly the ones docs/development-plan.md names.
+        run: uv run --no-sync python -m fsw.fprime.code_standard plan codeql/flight-cpp.sarif
+      - name: coverage
+        if: ${{ !cancelled() }}
+        # Every flight source the build compiles is in the database.
+        run: uv run --no-sync python -m fsw.fprime.code_standard coverage codeql/database
