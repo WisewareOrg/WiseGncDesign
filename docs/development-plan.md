@@ -9,8 +9,8 @@ this document holds the rules and settings that follow from it, and changes with
 ## Development environment
 
 - **One toolchain for every host and CI**, pinned in `mise.toml` with checksums in `mise.lock`:
-  Python, uv, just, and gcc and g++ from one conda-forge install. Python packages are pinned in
-  `uv.lock`. The README says how to install them.
+  Python, uv, just, gcc and g++ from one conda-forge install, and the CodeQL bundle that checks the
+  flight C++ against its code standard. Python packages are pinned in `uv.lock`. The README says how to install them.
 - **The F´ build refuses any other compiler.** `fsw/fprime/CMakeLists.txt` reads the gcc pin from
   `mise.toml` and stops the configure unless both compilers are conda-forge's gcc at that version.
 - **F´ and Eigen** are fetched by git tag into gitignored folders: F´'s tag is in
@@ -60,7 +60,50 @@ and
 | F´'s and Eigen's headers are system headers | The stricter warnings stay off F´'s and Eigen's own code |
 | `fsw/fprime/compile_flags_test.py` | Each source is compiled with the flags of its kind, read from the commands ninja runs |
 | `lab/allocation_test.py`, and each algorithm's `fprime_test.py` with the `flight_allocations` fixture | No allocation by the flight software after its first step (CPP-1, JPL rule 5, Power of 10 rule 3) |
-| Review | Everything else: among it AV 3, INT33-C, FLP32-C and an allocation on a path no test flies |
+| CodeQL over the F´ build, with the queries `fsw/fprime/code_standard.qls` lists, judged by `fsw/fprime/code_standard.py` in the `code-standard` job ([ADR 0008 rev 1](decisions/0008-check-the-flight-cpp-against-its-standard-with-codeql-fprime-s-queries-and-the-cert-c-pack.md)) | The rules in *Rules CodeQL holds* below, as far as it says |
+| Review | Everything else: among it FLP32-C for `sqrt`, `log` and `pow` of an unchecked argument and range errors; AV 203 for unsigned wrap and floating point; an allocation by `new`, a container or an Eigen dynamic type, or on a path no test flies; the repository's own Eigen and capacity rules; and the reason each suppression gives |
+
+**Rules CodeQL holds**, each with the queries that hold it ([ADR 0008 rev 1](decisions/0008-check-the-flight-cpp-against-its-standard-with-codeql-fprime-s-queries-and-the-cert-c-pack.md)):
+
+| Rule | Queries | How far |
+|---|---|---|
+| AV 3 | `cpp/jsf/av-rule-3` | a function whose complexity comes from one `switch` is excepted by a suppression that says so |
+| AV 162 | `cpp/jsf/av-rule-162` | signed and unsigned mixed in arithmetic or comparison |
+| AV 203 | `c/cert/signed-integer-overflow` | signed integers only; unsigned wrap and floating point are reviewed |
+| INT33-C | `cpp/fprime/division-guard` | a divisor checked by `if` or `FW_ASSERT` passes |
+| FLP32-C | `c/cert/unchecked-range-domain-pole-errors` | `acos` and `asin` of an unchecked argument, and a maths call on an argument provably outside its domain; not `sqrt`, `log` or `pow` of an unchecked argument, nor range errors |
+| JPL 3 | `cpp/jpl-c/exit-nonterminating-loop`, `cpp/fprime/jpl-c/loop-bounds` | |
+| JPL 4 | `cpp/jpl-c/recursion` | |
+| JPL 5 | `cpp/jpl-c/heap-memory` | `malloc` and `calloc` only; not `new`, containers or Eigen |
+| JPL 7 | `cpp/jpl-c/thread-safety` | |
+| JPL 9 | `cpp/jpl-c/avoid-nested-semaphores`, `cpp/jpl-c/avoid-semaphores`, `cpp/jpl-c/out-of-order-locks`, `cpp/jpl-c/release-locks-when-acquired` | |
+| JPL 11 | `cpp/jpl-c/simple-control-flow-goto`, `cpp/jpl-c/simple-control-flow-jmp` | |
+| JPL 12 | `cpp/jpl-c/enum-initialization` | |
+| JPL 13 | `cpp/jpl-c/extern-decls-in-header`, `cpp/jpl-c/limited-scope-file`, `cpp/jpl-c/limited-scope-function`, `cpp/jpl-c/limited-scope-local-hides-global` | |
+| JPL 14 | `cpp/fprime/jpl-c/checking-return-values` | assignment-style operators' returns are exempt |
+| CPP-32 | `cpp/fprime/jpl-c/checking-return-values` | every ignored return but an assignment-style operator's; CPP-32 asks it for I/O and serialization and leaves display to judgement, so the query holds more than the rule |
+| JPL 15 | `cpp/fprime/checking-parameter-values` | pointer dereferences and range-sensitive integer uses only |
+| JPL 16 | `cpp/fprime/jpl-c/use-of-assertions-constant`, `cpp/fprime/jpl-c/use-of-assertions-density`, `cpp/fprime/jpl-c/use-of-assertions-non-boolean`, `cpp/fprime/jpl-c/use-of-assertions-side-effect` | `FW_ASSERT` counts as an assertion |
+| CPP-29 | `cpp/fprime/jpl-c/use-of-assertions-side-effect` | an `FW_ASSERT` predicate with a side effect: the whole rule; the other three assertion queries hold JPL 16, not CPP-29 |
+| JPL 17 | `cpp/fprime/jpl-c/basic-int-types` | plain `char` for strings is exempt |
+| JPL 18 | `cpp/jpl-c/compound-expressions` | |
+| JPL 19 | `cpp/fprime/jpl-c/no-boolean-side-effects` | |
+| JPL 20 | `cpp/fprime/jpl-c/preprocessor-use-ifdef`, `cpp/jpl-c/preprocessor-use`, `cpp/jpl-c/preprocessor-use-partial`, `cpp/jpl-c/preprocessor-use-undisciplined` | |
+| JPL 21 | `cpp/jpl-c/macro-in-block` | |
+| JPL 22 | `cpp/jpl-c/use-of-undef` | |
+| JPL 23 | `cpp/jpl-c/mismatched-ifdefs` | |
+| JPL 24 | `cpp/fprime/jpl-c/multiple-stmts-per-line`, `cpp/fprime/jpl-c/multiple-var-decls-per-line` | |
+| JPL 25 | `cpp/jpl-c/function-size-limits` | |
+| JPL 26 | `cpp/jpl-c/declaration-pointer-nesting` | |
+| JPL 27 | `cpp/jpl-c/pointer-dereference-in-stmt` | |
+| JPL 28 | `cpp/jpl-c/hidden-pointer-dereference-macro`, `cpp/jpl-c/hidden-pointer-indirection-typedef` | |
+| JPL 29 | `cpp/fprime/jpl-c/non-const-function-pointer` | |
+| JPL 30 | `cpp/jpl-c/function-pointer-conversions` | |
+| JPL 31 | `cpp/jpl-c/includes-first` | |
+| CPP-30 | `cpp/fprime/magic-numbers` | more than the rule: the query flags every non-trivial literal, where CPP-30 forbids only one that replaces a named constant without a derivation beside it; a literal derived where it stands meets CPP-30 and is suppressed with that reason |
+| F´'s own checks, which no JPL or CPP rule numbers | `cpp/fprime/command-response`, `cpp/fprime/compound-statements`, `cpp/fprime/float-loop-control`, `cpp/fprime/for-header-flow-control`, `cpp/fprime/incomplete-code`, `cpp/fprime/internal-port-invoke`, `cpp/fprime/no-blocking-in-isr`, `cpp/fprime/no-blocking-in-sched-handler`, `cpp/fprime/no-file-access-in-critical`, `cpp/fprime/no-float-in-isr`, `cpp/fprime/no-function-decl-in-function`, `cpp/fprime/no-printf`, `cpp/fprime/public-data-member`, `cpp/fprime/switch-case-fallthrough`, `cpp/fprime/switch-default`, `cpp/fprime/unguarded-unsigned-subtraction`, `cpp/fprime/validation-failure-return` | |
+
+Each query id in this document is one the CodeQL run must execute, and every query it executes is named here; a rejected query is named in ADR 0008, not here.
 
 The flags are set in `fsw/fprime/CMakeLists.txt`.
 
@@ -74,7 +117,9 @@ The flags are set in `fsw/fprime/CMakeLists.txt`.
 - **A compiler warning for allocation** (`-Walloc-size-larger-than=0`). It sees only an allocation
   whose size it can bound in one file, missing `new` reached through another and a container's
   growth.
-- **A static analyzer for allocation.** None of the free ones separates startup from a step.
+- **A static analyzer for allocation.** CodeQL's JPL rule 5 query is run and holds a direct `malloc` or
+  `calloc`; no free analyzer separates startup from a step or sees allocation through `new`, a
+  container or Eigen ([ADR 0008 rev 1](decisions/0008-check-the-flight-cpp-against-its-standard-with-codeql-fprime-s-queries-and-the-cert-c-pack.md)).
 - **Locking the allocator after startup and trapping `malloc`.** It replaces the allocator of a
   process Python shares; the test sees the same allocations in the steps it flies.
 - **Run-time hardening** (stack protector, fortified libc, control-flow protection). It defends
