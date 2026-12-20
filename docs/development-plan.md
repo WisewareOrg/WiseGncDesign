@@ -61,13 +61,13 @@ and
 | `fsw/fprime/compile_flags_test.py` | Each source is compiled with the flags of its kind, read from the commands ninja runs |
 | `lab/allocation_test.py`, and each algorithm's `fprime_test.py` with the `flight_allocations` fixture | No allocation by the flight software after its first step (CPP-1, JPL rule 5, Power of 10 rule 3) |
 | CodeQL over the F´ build, with the queries `fsw/fprime/code_standard.qls` lists, judged by `fsw/fprime/code_standard.py` in the `code-standard` job ([ADR 0008 rev 1](decisions/0008-check-the-flight-cpp-against-its-standard-with-codeql-fprime-s-queries-and-the-cert-c-pack.md)) | The rules in *Rules CodeQL holds* below, as far as it says |
-| Review | Everything else: among it FLP32-C for `sqrt`, `log` and `pow` of an unchecked argument and range errors; AV 203 for unsigned wrap and floating point; an allocation by `new`, a container or an Eigen dynamic type, or on a path no test flies; the repository's own Eigen and capacity rules; and the reason each suppression gives |
+| Review | Everything else: among it FLP32-C for `sqrt`, `log` and `pow` of an unchecked argument and range errors; AV 203 for unsigned wrap and floating point; an allocation by `new`, a container or an Eigen dynamic type, or on a path no test flies; the repository's own Eigen and capacity rules |
 
 **Rules CodeQL holds**, each with the queries that hold it ([ADR 0008 rev 1](decisions/0008-check-the-flight-cpp-against-its-standard-with-codeql-fprime-s-queries-and-the-cert-c-pack.md)):
 
 | Rule | Queries | How far |
 |---|---|---|
-| AV 3 | `cpp/jsf/av-rule-3` | a function whose complexity comes from one `switch` is excepted by a suppression that says so |
+| AV 3 | `cpp/jsf/av-rule-3` | more than the rule: the `switch` exception is not taken, so a function over 20 fails whatever its complexity comes from |
 | AV 162 | `cpp/jsf/av-rule-162` | signed and unsigned mixed in arithmetic or comparison |
 | AV 203 | `c/cert/signed-integer-overflow` | signed integers only; unsigned wrap and floating point are reviewed |
 | INT33-C | `cpp/fprime/division-guard` | a divisor checked by `if` or `FW_ASSERT` passes |
@@ -100,7 +100,7 @@ and
 | JPL 29 | `cpp/fprime/jpl-c/non-const-function-pointer` | |
 | JPL 30 | `cpp/jpl-c/function-pointer-conversions` | |
 | JPL 31 | `cpp/jpl-c/includes-first` | |
-| CPP-30 | `cpp/fprime/magic-numbers` | more than the rule: the query flags every non-trivial literal, where CPP-30 forbids only one that replaces a named constant without a derivation beside it; a literal derived where it stands meets CPP-30 and is suppressed with that reason |
+| CPP-30 | `cpp/fprime/magic-numbers` | more than the rule: the query flags every non-trivial literal, where CPP-30 forbids only one that replaces a named constant without a derivation beside it; the code names every such literal as a constant |
 | F´'s own checks, which no JPL or CPP rule numbers | `cpp/fprime/command-response`, `cpp/fprime/compound-statements`, `cpp/fprime/float-loop-control`, `cpp/fprime/for-header-flow-control`, `cpp/fprime/incomplete-code`, `cpp/fprime/internal-port-invoke`, `cpp/fprime/no-blocking-in-isr`, `cpp/fprime/no-blocking-in-sched-handler`, `cpp/fprime/no-file-access-in-critical`, `cpp/fprime/no-float-in-isr`, `cpp/fprime/no-function-decl-in-function`, `cpp/fprime/no-printf`, `cpp/fprime/public-data-member`, `cpp/fprime/switch-case-fallthrough`, `cpp/fprime/switch-default`, `cpp/fprime/unguarded-unsigned-subtraction`, `cpp/fprime/validation-failure-return` | |
 
 Each query id in this document is one the CodeQL run must execute, and every query it executes is named here; a rejected query is named in ADR 0008 rev 1, not here.

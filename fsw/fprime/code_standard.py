@@ -64,7 +64,7 @@ def compiles() -> list[dict[str, str]]:
 
 
 def findings(sarif: Path) -> list[str]:
-    """The results not suppressed in source that lie in a flight file.
+    """The results that lie in a flight file.
 
     Args:
         sarif: CodeQL's SARIF output.
@@ -77,7 +77,7 @@ def findings(sarif: Path) -> list[str]:
         for result in run["results"]:
             physical = result["locations"][0]["physicalLocation"]
             path = REPO / physical["artifactLocation"]["uri"]
-            if not result.get("suppressions") and classify(path) == "flight":
+            if classify(path) == "flight":
                 lines.append(
                     f"{path.relative_to(REPO)}:{physical['region']['startLine']} "
                     f"{result['ruleId']}: {result['message']['text']}"

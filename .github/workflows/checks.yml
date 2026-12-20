@@ -135,7 +135,7 @@ jobs:
       # Each check its own step, each run after any earlier failure, so each is read on its own.
       - name: findings
         if: ${{ !cancelled() }}
-        # No unsuppressed finding in the flight C++.
+        # No finding in the flight C++.
         run: uv run --no-sync python -m fsw.fprime.code_standard findings codeql-flight-cpp.sarif
       - name: plan
         if: ${{ !cancelled() }}

@@ -32,6 +32,3 @@
 - query: rules/INT32-C/SignedIntegerOverflow.ql
   from: codeql/cert-c-coding-standards
   version: 2.63.0
-# Marks each result a `// codeql[<id>] <reason>` line above suppresses; without it every suppression is lost.
-- query: AlertSuppression.ql
-  from: codeql/cpp-queries

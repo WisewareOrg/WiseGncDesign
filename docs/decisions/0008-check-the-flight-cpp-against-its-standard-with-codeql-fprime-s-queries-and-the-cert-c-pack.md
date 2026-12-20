@@ -38,7 +38,7 @@ plan's *Rules CodeQL holds* table says for each:
 
 Every other rule of ADR 0007 rev 1 stays with review, as the review-held table below lists. The
 per-query list is the development plan's *Rules CodeQL holds* table, which this ADR cites and does not
-repeat. A false positive is suppressed in source with a reason, which review reads.
+repeat. No suppression is used: every finding is fixed in code.
 
 ## Alternatives considered
 
@@ -52,31 +52,30 @@ to the flight C++ is not a criterion: every candidate's output can be filtered b
 | # | Criterion | Source |
 |---|---|---|
 | K1 | Detects a violation of the rule | DO-178C Table A-5; DO-330 |
-| K2 | Quiet on valid variants of the same rule | precision: a false positive costs a suppression or a rewrite |
-| K3 | Quiet, or few findings, on today's flight C++ | cost of adoption: every finding is fixed or suppressed |
+| K2 | Quiet on valid variants of the same rule | precision: a false positive costs a rewrite |
+| K3 | Quiet, or few findings, on today's flight C++ | cost of adoption: every finding is fixed |
 | K4 | Can fail CI, through an exit code or an output that can be checked | the need: CI fails on a broken rule |
 | K5 | Free for this repository | ADR 0007 rev 1 C4 |
 | K6 | Pinned exactly and bumped by Renovate | the plan's *Development environment*: one toolchain, Renovate-managed |
-| K7 | A false positive can be suppressed in the source, reviewed in the diff | a check that cannot be silenced per line forces rewrites of correct code |
-| K8 | Things added (tools, configs, builds) | standing preference: fewer things |
-| K9 | Used on flight code elsewhere | ADR 0007 rev 1 C4 evidence |
+| K7 | Things added (tools, configs, builds) | standing preference: fewer things |
+| K8 | Used on flight code elsewhere | ADR 0007 rev 1 C4 evidence |
 
 ### Which analyzer holds AV 3, INT33-C and FLP32-C
 
 Options, against the probes this study ran: a function of cyclomatic complexity 23 to 25, one 24-case
 `switch`, `/` and `%` with an unknown divisor, `acos`, `asin`, `sqrt` and `log` of an unknown argument,
-and valid variants of each. K1 to K3 are scored in the rule columns, K4 to K9 in the others.
+and valid variants of each. K1 to K3 are scored in the rule columns, K4 to K8 in the others.
 
-| Tool | AV 3 | INT33-C | FLP32-C | K4 fails CI | K5 free | K6 pin | K7 per-line suppression | K8 things added | K9 flight use | Evidence |
-|---|---|---|---|---|---|---|---|---|---|---|
-| **CodeQL** (JSF AV 3 query; F´'s division-guard query; CERT C pack's div-or-rem-by-zero and unchecked-range-domain-pole-errors queries) | detects; counts each `case` (flags the 24-case switch); 0 on real code | both queries detect `/` and `%`, quiet on an `if` guard; 0 on real code | detects `acos`/`asin` of an unknown argument and any call on a provably out-of-domain constant (`sqrt(-1.0)`, `log(0.0)`); misses `sqrt`/`log`/`pow` of an unknown argument; false positive on a valid `\|\|` early-return guard and on an `fmin`/`fmax` clamp; quiet on an `&&` guard | exits 0 always; its SARIF output can be checked | yes, while the repository is public and OSI-licensed (*Licence*) | yes: the CLI with the standard queries, and each pack by version | `// codeql[<id>] <reason>` on the line before (M) | one tool for all three rules and the JPL and F´ queries | F´'s CI since 2022, cFS's since 2021 (R, research) | M; R (the pack's `FloatingPoint.qll`, near line 397: `ub(arg) < 0.0`) |
-| lizard 1.26.2 | `-C 20` detects; flags the switch too; `-m` does not exempt it | n/a | n/a | exit code | yes | PyPI | I: a `#lizard forgives` comment (not run) | a second tool, for AV 3 only | none found (not researched) | M |
-| clang-tidy 23.1.7 | no CCN check; `readability-function-cognitive-complexity` is a different metric (exempts the switch) | `clang-analyzer-core.DivideZero` only a known-zero divisor | none | `--warnings-as-errors` | yes | PyPI | `// NOLINT` (M, research) | a tool needing gcc's headers passed by hand (M) | F´'s `release.clang-tidy` since 2021 (R, research) | M |
-| Cppcheck 2.22.0 | none | `zerodiv`/`zerodivcond` only a known zero | `invalidFunctionArg` only a constant argument | `--error-exitcode` | yes | PyPI | `// cppcheck-suppress` with `--inline-suppr` (M, research) | a second tool | cFS since 2021, F´ since 2022 (R, research) | M |
-| gcc 15.3 `-fanalyzer` | none | silent | silent | `-Werror` | yes | already pinned | `#pragma GCC diagnostic` (R, research) | a flag | none found | M; crashes on an Eigen unit (R, research) |
-| IKOS 3.5 | none | detects (research) | ignores floating point | exits 0 even on "definitely unsafe" | yes (NOSA 1.3) | Docker / LLVM 14 build | none (M, research) | a separate LLVM 14 build | BioSentinel (R, research: NTRS 20190032510) | M (research) |
-| Cobra 5.3 | flags a long branched function | none | none | exits 0 on every run | yes | source build | not examined | a source build | JPL origin; Space ROS (R, research) | M (research) |
-| Infer 1.3.0 | none | none | none | not run | yes | not examined | not examined | not examined | none found | struck by the research for this need; not run here |
+| Tool | AV 3 | INT33-C | FLP32-C | K4 fails CI | K5 free | K6 pin | K7 things added | K8 flight use | Evidence |
+|---|---|---|---|---|---|---|---|---|---|
+| **CodeQL** (JSF AV 3 query; F´'s division-guard query; CERT C pack's div-or-rem-by-zero and unchecked-range-domain-pole-errors queries) | detects; counts each `case` (flags the 24-case switch); 0 on real code | both queries detect `/` and `%`, quiet on an `if` guard; 0 on real code | detects `acos`/`asin` of an unknown argument and any call on a provably out-of-domain constant (`sqrt(-1.0)`, `log(0.0)`); misses `sqrt`/`log`/`pow` of an unknown argument; false positive on a valid `\|\|` early-return guard and on an `fmin`/`fmax` clamp; quiet on an `&&` guard | exits 0 always; its SARIF output can be checked | yes, while the repository is public and OSI-licensed (*Licence*) | yes: the CLI with the standard queries, and each pack by version | one tool for all three rules and the JPL and F´ queries | F´'s CI since 2022, cFS's since 2021 (R, research) | M; R (the pack's `FloatingPoint.qll`, near line 397: `ub(arg) < 0.0`) |
+| lizard 1.26.2 | `-C 20` detects; flags the switch too; `-m` does not exempt it | n/a | n/a | exit code | yes | PyPI | a second tool, for AV 3 only | none found (not researched) | M |
+| clang-tidy 23.1.7 | no CCN check; `readability-function-cognitive-complexity` is a different metric (exempts the switch) | `clang-analyzer-core.DivideZero` only a known-zero divisor | none | `--warnings-as-errors` | yes | PyPI | a tool needing gcc's headers passed by hand (M) | F´'s `release.clang-tidy` since 2021 (R, research) | M |
+| Cppcheck 2.22.0 | none | `zerodiv`/`zerodivcond` only a known zero | `invalidFunctionArg` only a constant argument | `--error-exitcode` | yes | PyPI | a second tool | cFS since 2021, F´ since 2022 (R, research) | M |
+| gcc 15.3 `-fanalyzer` | none | silent | silent | `-Werror` | yes | already pinned | a flag | none found | M; crashes on an Eigen unit (R, research) |
+| IKOS 3.5 | none | detects (research) | ignores floating point | exits 0 even on "definitely unsafe" | yes (NOSA 1.3) | Docker / LLVM 14 build | a separate LLVM 14 build | BioSentinel (R, research: NTRS 20190032510) | M (research) |
+| Cobra 5.3 | flags a long branched function | none | none | exits 0 on every run | yes | source build | a source build | JPL origin; Space ROS (R, research) | M (research) |
+| Infer 1.3.0 | none | none | none | not run | yes | not examined | not examined | none found | struck by the research for this need; not run here |
 
 **Chosen: CodeQL alone.** AV 3 by CodeQL's JSF AV 3 query (JSF's own numbering). INT33-C by F´'s
 division-guard query, not by the CERT pack's: both detect an unknown divisor and pass an `if` guard
@@ -95,7 +94,7 @@ for its own (R: present in the F´ clone).
   not state; its INT33-C and FLP32-C reach is a known zero.
 - **Cppcheck** reaches constants only.
 - **`-fanalyzer`** is silent on both numeric rules and crashes on Eigen.
-- **IKOS** ignores floating point, has no exit code and no per-line suppression.
+- **IKOS** ignores floating point, has no exit code.
 - **Cobra** has no exit code.
 - **Two tools in parallel** (NESC's advice to use more than one engine, S): the second engine adds no
   detection measured here for these rules.
@@ -110,24 +109,25 @@ the same database (M):
 |---|---|---|---|---|
 | AV 162 (no signed/unsigned mix) | JSF AV 162 | detects `int + unsigned`, `int < unsigned`; quiet on unsigned + unsigned | 0 | **adopted** |
 | AV 203 (no overflow), signed integers | CERT C signed-integer-overflow (INT32-C) | detects unchecked `a + b`, `a * b`; quiet on a pre-checked add | 0 | **adopted** |
-| AV 203, unsigned wrap | CERT C unsigned-integer-operations-wrap-around (INT30-C) | detects | 6, each a counter `++` that wraps by design | **stays with review**: every finding today is intended wrap, so the query would add six suppressions and hold nothing the code gets wrong; an unsigned wrap is defined behaviour, where signed overflow is undefined |
+| AV 203, unsigned wrap | CERT C unsigned-integer-operations-wrap-around (INT30-C) | detects | 6, each a counter `++` that wraps by design | **stays with review**: every finding today is intended wrap, so the query would add six rewrites and hold nothing the code gets wrong; an unsigned wrap is defined behaviour, where signed overflow is undefined |
 | AV 203, floating point | none found | n/a | n/a | stays with review |
 | AV 202 (no float `==`) | JSF AV 202 | n/a | 0 | not added: `-Wfloat-equal` already holds it; a second holder adds nothing |
 | AV 208 (no exceptions) | JSF AV 208 | n/a | 0 | not added: `-fno-exceptions` already holds it |
 | AV 180 (no lossy implicit conversion) | JSF AV 180 | detects `int` to `unsigned` | **215**, all Eigen expression-template conversions to a base class | rejected: noise; `-Wconversion` holds it |
 | JPL rule 5 (no heap after init) | `JPL_C` heap-memory | flags `malloc`/`calloc` only; **not** `new`, `std::vector`, or `Eigen::MatrixXd` | 0 | holds JPL 5 for a direct `malloc`/`calloc` only |
 
-### How the AV 3 `switch` exception is held
+### Whether the AV 3 `switch` exception is taken
 
 | Option | Holds AV 3 as written | Evidence |
 |---|---|---|
-| **`// codeql[<AV 3 query id>] <reason>` before a function whose complexity is one `switch`** | yes; the reviewer checks the reason | M: suppresses a 24-case `switch` on a probe |
+| **Exception not taken: a function over 20 fails whatever its complexity comes from** | stricter than the rule as written | M: the query flags a 24-case `switch` on a probe |
+| A reasoned suppression before a function whose complexity is one `switch` | yes, but no suppression is used | rejected |
 | lizard `-m` (modified CCN) | no: does not exempt a switch whose cases return distinct values | M |
 | clang-tidy cognitive complexity | a different metric | M |
-| A custom query subtracting `case` edges | yes, if written; nothing else covers it, but the suppression does | I |
+| A custom query subtracting `case` edges | yes, if written; nothing else covers it | I |
 | Raise the threshold | no | n/a |
 
-**Chosen:** a reasoned suppression. No flight function uses the exception today (0 AV 3 findings, M).
+**Chosen:** the exception is not taken. No flight function uses the exception today (0 AV 3 findings, M).
 
 ### Licence
 
@@ -140,24 +140,21 @@ and generating databases "for or during automated analysis, CI, or CD" is permit
 | Rule | Why review holds it | How a tool could take it |
 |---|---|---|
 | FLP32-C beyond `acos`/`asin` of an unchecked argument and a provably out-of-domain constant: `sqrt`, `log`, `pow` of an unchecked argument; range errors | the stock query tests only a provably negative upper bound for them (R, M) | a custom query requiring a guard before each maths call, as F´'s division guard does for `/` (not written: stock coverage is accepted); trapping `FE_INVALID`/`FE_DIVBYZERO` in the test process (`feenableexcept`), which holds flown paths only |
-| AV 203 for unsigned wrap | every finding today is an intended counter wrap | CERT INT30-C, at the cost of a suppression per intended wrap |
+| AV 203 for unsigned wrap | every finding today is an intended counter wrap | CERT INT30-C, at the cost of a rewrite of each intended wrap |
 | AV 203 for floating point | no free static check found | UBSan `-fsanitize=float-cast-overflow` in a test build, flown paths only |
 | Allocation by `new`, a container, an allocator, or an Eigen dynamic type; any allocation on a path no test flies | the JPL rule 5 query sees `malloc`/`calloc` only (M) | a custom query on `new` expressions and on `Eigen::Dynamic` template arguments in flight files |
 | Eigen fixed-size only (repo rule) | no stock query | the custom query above |
 | A capacity's comment states worst case and margin; one more asserts | the comment's meaning | none found |
-| Every suppression's reason | judgement | none: it is what review is for |
 
 ## Consequences
 
 - AV 3, AV 162, signed-integer AV 203, INT33-C, JPL C levels 1 to 4 and F´'s own checks are held by a
-  tool on every change; review reads the reason on each suppression and holds the rules in the
-  review-held table.
+  tool on every change; review holds the rules in the review-held table.
 - FLP32-C is held in part. A `sqrt`, `log` or `pow` of an unchecked argument passes the tool, and a
   valid `||` early-return guard or an `fmin`/`fmax` clamp draws a false positive. The guard to write
   instead is an `&&` check of the argument before the call, which the query accepts (M).
-- A false positive is suppressed in source with `// codeql[<id>] <reason>` on the line before, in the
-  diff, where review reads it. A query is excluded only where F´ replaces it or a rule of higher
-  precedence in ADR 0007 rev 1 contradicts it.
+- No suppression is used: every finding, a false positive included, is fixed in code. A query is
+  excluded only where F´ replaces it or a rule of higher precedence in ADR 0007 rev 1 contradicts it.
 - Whether a query detects its rule rests on its authors' tests; a change to a pack or to F´ that stops
   one detecting passes unread.
 - The use is licensed while the repository is public and OSI-licensed on GitHub.com.
