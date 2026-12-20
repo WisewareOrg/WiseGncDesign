@@ -30,7 +30,7 @@ State derivative(F64, const State& x, const Vector3d& omega, const Vector3d& acc
     const Quaterniond qdot = rotation * Quaterniond(0.0, omega.x(), omega.y(), omega.z());
     const F64 rNorm = r.norm();
     State xDot;
-    // codeql[cpp/fprime/jpl-c/checking-return-values, cpp/fprime/magic-numbers] operator, returns the initializer for chaining; 0.5 is the 1/2 of dq/dt = 1/2 q (x) (0, omega) above.
+    // codeql[cpp/fprime/jpl-c/checking-return-values] codeql[cpp/fprime/magic-numbers] operator, returns the initializer for chaining; 0.5 is the 1/2 of dq/dt = 1/2 q (x) (0, omega) above.
     xDot << 0.5 * wxyz(qdot), x.tail<3>(), rotation.toRotationMatrix() * accel - mu * r / (rNorm * rNorm * rNorm);
     return xDot;
 }

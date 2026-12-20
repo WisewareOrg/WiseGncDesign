@@ -103,7 +103,7 @@ and
 | CPP-30 | `cpp/fprime/magic-numbers` | more than the rule: the query flags every non-trivial literal, where CPP-30 forbids only one that replaces a named constant without a derivation beside it; a literal derived where it stands meets CPP-30 and is suppressed with that reason |
 | F´'s own checks, which no JPL or CPP rule numbers | `cpp/fprime/command-response`, `cpp/fprime/compound-statements`, `cpp/fprime/float-loop-control`, `cpp/fprime/for-header-flow-control`, `cpp/fprime/incomplete-code`, `cpp/fprime/internal-port-invoke`, `cpp/fprime/no-blocking-in-isr`, `cpp/fprime/no-blocking-in-sched-handler`, `cpp/fprime/no-file-access-in-critical`, `cpp/fprime/no-float-in-isr`, `cpp/fprime/no-function-decl-in-function`, `cpp/fprime/no-printf`, `cpp/fprime/public-data-member`, `cpp/fprime/switch-case-fallthrough`, `cpp/fprime/switch-default`, `cpp/fprime/unguarded-unsigned-subtraction`, `cpp/fprime/validation-failure-return` | |
 
-Each query id in this document is one the CodeQL run must execute, and every query it executes is named here; a rejected query is named in ADR 0008, not here.
+Each query id in this document is one the CodeQL run must execute, and every query it executes is named here; a rejected query is named in ADR 0008 rev 1, not here.
 
 The flags are set in `fsw/fprime/CMakeLists.txt`.
 
