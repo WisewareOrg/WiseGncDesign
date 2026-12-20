@@ -47,6 +47,9 @@ the gitignored type stubs ty reads. The lock takes the F´ toolchain's versions 
 `requirements.txt` at the F´ tag over the network. Why by tag, and why one pin, is in
 [ADR 0003 rev 4](docs/decisions/0003-fly-the-fprime-flight-software-inside-the-basilisk-process.md).
 
+Test runs queue on one lock through `.claude/hooks/guard-tests.sh`. A queued run that gives up exits 75
+with the reason; retry it, never work around the lock.
+
 `just test`, `just fly` and `just lab` rebuild the F´ extension first, so an edit to C++ or FPP is
 picked up. That rebuild reuses the existing cache, so after switching branches run `just pinned` or
 `just local` to rebuild it from scratch. A process cannot reload the extension, so a notebook
@@ -59,6 +62,12 @@ and how it meets the sim in
 [ADR 0006 rev 1](docs/decisions/0006-meet-the-sim-as-a-hardware-in-the-loop-rig-on-bus-bytes.md);
 how it is commanded, how its telemetry is recorded and where the dictionary comes from are in
 [ADR 0004 rev 3](docs/decisions/0004-hold-both-builds-to-one-fpp-contract-spoken-in-fprime-s-names.md).
+
+Generated code is never committed. Only hand-written sources are tracked: FPP, `.in` templates,
+CMake, Python, C++ and docs. Anything rendered or generated (rendered templates, F´ autocoder
+output, generated converters, dictionaries, built extensions, type stubs) is produced at build or
+import time into a build or temp directory and stays untracked. A Python build's dictionary is one
+case, generated into a temp dir as ADR 0004 rev 3 records.
 
 ### Requirements and missions
 
@@ -124,6 +133,8 @@ at `report/matrix.md`. How a verdict is reached is in
 [ADR 0001 rev 2](docs/decisions/0001-judge-monte-carlo-sessions-with-requirement-analyzers.md).
 
 ### Recipes and CI
+
+How to take part is the [organization contributing guide](https://github.com/WisewareOrg/.github/blob/main/CONTRIBUTING.md).
 
 `just --list` shows every recipe with its description. `.github/workflows/checks.yml` is the
 authority on what CI runs: `just reqs`, the suite, wise-ci's `check-python` (ruff, docstring
