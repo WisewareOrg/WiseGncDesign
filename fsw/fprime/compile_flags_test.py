@@ -6,42 +6,13 @@ pins and the pybind modules, test equipment, compile with exceptions. Read from 
 runs, so a source a new generator adds is held to them. Skipped without the build `just fsw` makes.
 """
 
-import json
-import subprocess
-import sys
 from pathlib import Path
 
 import pytest
-
-FPRIME = Path(__file__).resolve().parent
-"""The F´ project: the build's parent."""
-
-BUILD = FPRIME / "build-fprime-automatic-native"
-"""Where `just fsw` builds."""
+from fsw.fprime.code_standard import BUILD, FPRIME, NINJA, classify, compiles
 
 STRICT = {"-Wfloat-equal", "-Wvla", "-Wduplicated-cond", "-Wduplicated-branches", "-Wlogical-op"}
 """The warnings the C++ written here is held to beyond F´'s set."""
-
-F_PRIME_FRAMEWORK = (FPRIME / "lib" / "fprime", BUILD / "F-Prime", BUILD / "versions")
-"""Where F´'s own sources are, and the sources F´ generates into the build."""
-
-TEST_EQUIPMENT_SUFFIXES = ("Pins.cpp", "Module.cpp")
-"""The names of the pins' and the pybind modules' sources, which may throw."""
-
-
-def classify(source: Path) -> str:
-    """Which kind of source a file is.
-
-    Args:
-        source: the source file.
-
-    Returns:
-        `framework` for F´'s own and its `*Ac.cpp`, `equipment` for the pins and pybind modules,
-        else `flight`: the C++ written here or generated for it.
-    """
-    if source.name.endswith("Ac.cpp") or any(source.is_relative_to(root) for root in F_PRIME_FRAMEWORK):
-        return "framework"
-    return "equipment" if source.name.endswith(TEST_EQUIPMENT_SUFFIXES) else "flight"
 
 
 def violations(commands: list[dict[str, str]]) -> list[str]:
@@ -138,15 +109,11 @@ def test_violations_names_each_way_a_source_is_compiled_wrongly(entry: dict[str,
 
 def test_every_source_of_the_build_is_compiled_with_the_flags_of_its_kind():
     """No source of the F´ build is compiled with another kind's flags."""
-    ninja = Path(sys.executable).parent / "ninja"
-    if not (BUILD / "build.ninja").exists() or not ninja.exists():
+    if not (BUILD / "build.ninja").exists() or not NINJA.exists():
         pytest.skip("the F´ build is absent; run `just fsw`")
-    database = json.loads(
-        subprocess.run([ninja, "-C", BUILD, "-t", "compdb"], check=True, capture_output=True, text=True).stdout
-    )
-    compiles = [e for e in database if e["file"].endswith(".cpp") and " -c " in f"{e['command']} "]
+    built = compiles()
 
-    wrong = violations(compiles)
+    wrong = violations(built)
 
-    assert compiles, "ninja lists no C++ compile command"
+    assert built, "ninja lists no C++ compile command"
     assert wrong == [], f"{len(wrong)} sources are compiled with the wrong flags: {wrong}"
