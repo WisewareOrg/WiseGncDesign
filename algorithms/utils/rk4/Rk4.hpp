@@ -8,12 +8,15 @@ namespace Rk4 {
 //! State is any type with + and scalar *, such as an Eigen vector.
 template <typename Fun, typename State, typename... Args>
 State step(const Fun& fun, double t, const State& y, double h, const Args&... args) {
+    constexpr double HALF = 0.5;
+    constexpr double MIDPOINT_WEIGHT = 2.0;
+    constexpr double WEIGHT_SUM = 6.0;
     // State(...) evaluates each stage's Eigen expression before fun takes it.
     const State k1 = fun(t, y, args...);
-    const State k2 = fun(t + 0.5 * h, State(y + 0.5 * h * k1), args...);
-    const State k3 = fun(t + 0.5 * h, State(y + 0.5 * h * k2), args...);
+    const State k2 = fun(t + HALF * h, State(y + HALF * h * k1), args...);
+    const State k3 = fun(t + HALF * h, State(y + HALF * h * k2), args...);
     const State k4 = fun(t + h, State(y + h * k3), args...);
-    return y + (h / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4);
+    return y + (h / WEIGHT_SUM) * (k1 + MIDPOINT_WEIGHT * k2 + MIDPOINT_WEIGHT * k3 + k4);
 }
 
 }  // namespace Rk4

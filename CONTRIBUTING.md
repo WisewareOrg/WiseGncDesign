@@ -19,10 +19,15 @@ A PR whose base is not the default branch needs the Development-field link writt
 WiseKiosk's [`link-pr` skill](https://github.com/WisewareOrg/WiseKiosk/blob/main/.claude/skills/link-pr/SKILL.md)
 for the GraphQL mutation; `Closes #N` in the body only writes that record on a default-base PR.
 
-`checks.yml` runs the requirements, `check-python` and test jobs, and `check-adrs`: `docs/decisions/`
-agrees with its index, and every ADR citation pins the ADR's current rev
-([`docs/decisions/README.md`](docs/decisions/README.md)). See the
-[README's Recipes and CI section](README.md#recipes-and-ci).
+`checks.yml` runs:
+
+- the requirements, `check-python` and test jobs;
+- `check-adrs`: `docs/decisions/` agrees with its index, and every ADR citation pins the ADR's current
+  rev ([`docs/decisions/README.md`](docs/decisions/README.md));
+- `code-standard`: CodeQL over the flight C++, judged against
+  [`docs/development-plan.md`](docs/development-plan.md).
+
+See the [README's Recipes and CI section](README.md#recipes-and-ci).
 
 ## Generated code
 

@@ -1,0 +1,34 @@
+# The queries the code-standard job runs over the flight C++; docs/development-plan.md says which rule each holds.
+- description: The flight C++'s code standard
+# JPL C levels 1 to 4, with F´'s refinements in place of the stock queries they replace, as F´ runs them.
+- queries: JPL_C
+  from: codeql/cpp-queries
+- queries: .
+  from: fprime/jpl-c-queries
+- exclude:
+    id:
+      - cpp/jpl-c/use-of-assertions-constant
+      - cpp/jpl-c/use-of-assertions-non-boolean
+      - cpp/jpl-c/use-of-assertions-side-effect
+      - cpp/jpl-c/use-of-assertions-density
+      - cpp/jpl-c/checking-parameter-values
+      - cpp/jpl-c/checking-return-values
+      - cpp/jpl-c/loop-bounds
+      - cpp/jpl-c/no-boolean-side-effects
+      - cpp/jpl-c/basic-int-types
+      - cpp/jpl-c/non-const-function-pointer
+      - cpp/jpl-c/multiple-stmts-per-line
+      - cpp/jpl-c/multiple-var-decls-per-line
+      - cpp/jpl-c/preprocessor-use-ifdef
+# JSF AV 3 and AV 162.
+- query: jsf/3.02 Code Size and Complexity/AV Rule 3.ql
+  from: codeql/cpp-queries
+- query: jsf/4.21 Operators/AV Rule 162.ql
+  from: codeql/cpp-queries
+# CERT C FLP32-C, and INT32-C for AV 203's signed integers.
+- query: rules/FLP32-C/UncheckedRangeDomainPoleErrors.ql
+  from: codeql/cert-c-coding-standards
+  version: 2.63.0
+- query: rules/INT32-C/SignedIntegerOverflow.ql
+  from: codeql/cert-c-coding-standards
+  version: 2.63.0

@@ -29,9 +29,10 @@ State derivative(F64, const State& x, const Vector3d& omega, const Vector3d& acc
     const Vector3d r = x.segment<3>(4);
     const Quaterniond qdot = rotation * Quaterniond(0.0, omega.x(), omega.y(), omega.z());
     const F64 rNorm = r.norm();
-    State xDot;
-    xDot << 0.5 * wxyz(qdot), x.tail<3>(), rotation.toRotationMatrix() * accel - mu * r / (rNorm * rNorm * rNorm);
-    return xDot;
+    constexpr F64 HALF = 0.5;
+    return (State() << HALF * wxyz(qdot), x.tail<3>(),
+            rotation.toRotationMatrix() * accel - mu * r / (rNorm * rNorm * rNorm))
+        .finished();
 }
 
 Vector3d vector(const Gnc::Vector3& v) {
@@ -51,8 +52,9 @@ Eigen::Matrix3d matrix(const Gnc::Matrix3& m) {
 ImuDeadReckoner::ImuDeadReckoner(const char* compName) : ImuDeadReckonerComponentBase(compName) {}
 
 F64 ImuDeadReckoner::now() {
+    constexpr F64 MICROSECONDS_TO_SECONDS = 1e-6;
     const Fw::Time time = this->getTime();
-    return static_cast<F64>(time.getSeconds()) + static_cast<F64>(time.getUSeconds()) * 1e-6;
+    return static_cast<F64>(time.getSeconds()) + static_cast<F64>(time.getUSeconds()) * MICROSECONDS_TO_SECONDS;
 }
 
 void ImuDeadReckoner::initNavState_cmdHandler(FwOpcodeType opCode, U32 cmdSeq, F64 epoch,
@@ -63,6 +65,8 @@ void ImuDeadReckoner::initNavState_cmdHandler(FwOpcodeType opCode, U32 cmdSeq, F
     this->m_q = Quaterniond(sign * attitude[0], sign * attitude[1], sign * attitude[2], sign * attitude[3]);
     this->m_r = vector(position);
     this->m_v = vector(velocity);
+    // Negated < rather than >=, so a NaN w passes: the postcondition is only that w is not negative.
+    FW_ASSERT(!(this->m_q.w() < 0.0));
     this->m_navState = NavState::initialized;
     this->tlmWrite_navState(this->m_navState);
     this->cmdResponse_out(opCode, cmdSeq, Fw::CmdResponse::OK);
@@ -88,9 +92,11 @@ void ImuDeadReckoner::schedIn_handler(FwIndexType, U32) {
     const F64 dt = t - this->m_t;
     const Vector3d omega = dcm_BP * this->m_omega_P;
     const Vector3d accel = dcm_BP * this->m_accel_P;
-    State x;
-    x << wxyz(this->m_q), this->m_r, this->m_v;
-    x = Rk4::step(derivative, 0.0, x, dt, omega, accel, mu);
+    State x = (State() << wxyz(this->m_q), this->m_r, this->m_v).finished();
+    const auto rates = [&omega, &accel, mu](F64 stageTime, const State& stage) {
+        return derivative(stageTime, stage, omega, accel, mu);
+    };
+    x = Rk4::step(rates, 0.0, x, dt);
 
     Vector4d qNew = x.head<4>();
     qNew /= qNew.norm();
