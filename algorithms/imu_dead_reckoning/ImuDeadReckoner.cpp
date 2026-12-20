@@ -65,6 +65,7 @@ void ImuDeadReckoner::initNavState_cmdHandler(FwOpcodeType opCode, U32 cmdSeq, F
     this->m_q = Quaterniond(sign * attitude[0], sign * attitude[1], sign * attitude[2], sign * attitude[3]);
     this->m_r = vector(position);
     this->m_v = vector(velocity);
+    // Negated < rather than >=, so a NaN w passes: the postcondition is only that w is not negative.
     FW_ASSERT(!(this->m_q.w() < 0.0));
     this->m_navState = NavState::initialized;
     this->tlmWrite_navState(this->m_navState);

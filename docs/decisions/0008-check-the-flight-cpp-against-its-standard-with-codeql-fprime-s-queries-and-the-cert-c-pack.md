@@ -42,7 +42,7 @@ repeat. No suppression is used: every finding is fixed in code.
 
 ## Alternatives considered
 
-Evidence marks, as ADR 0007 rev 1 uses them, with one added: **M**, measured in a scratch run; **R**,
+"Today's" flight C++ is the tree at commit ab11eff. Evidence marks, as ADR 0007 rev 1 uses them, with one added: **M**, measured in a scratch run; **R**,
 the source's own text was read; **S**, read through a summary; **I**, inferred. K1 and K2 were
 measured on small probe functions written for the study and not kept in the repository. Confinement
 to the flight C++ is not a criterion: every candidate's output can be filtered by file.
@@ -127,7 +127,7 @@ the same database (M):
 | A custom query subtracting `case` edges | yes, if written; nothing else covers it | I |
 | Raise the threshold | no | n/a |
 
-**Chosen:** the exception is not taken. No flight function uses the exception today (0 AV 3 findings, M).
+**Chosen:** the exception is not taken.
 
 ### Licence
 
@@ -139,7 +139,7 @@ and generating databases "for or during automated analysis, CI, or CD" is permit
 
 | Rule | Why review holds it | How a tool could take it |
 |---|---|---|
-| FLP32-C beyond `acos`/`asin` of an unchecked argument and a provably out-of-domain constant: `sqrt`, `log`, `pow` of an unchecked argument; range errors | the stock query tests only a provably negative upper bound for them (R, M) | a custom query requiring a guard before each maths call, as F´'s division guard does for `/` (not written: stock coverage is accepted); trapping `FE_INVALID`/`FE_DIVBYZERO` in the test process (`feenableexcept`), which holds flown paths only |
+| FLP32-C beyond the reach the plan's table states | the stock query tests only a provably negative upper bound for them (R, M) | a custom query requiring a guard before each maths call, as F´'s division guard does for `/` (not written: stock coverage is accepted); trapping `FE_INVALID`/`FE_DIVBYZERO` in the test process (`feenableexcept`), which holds flown paths only |
 | AV 203 for unsigned wrap | every finding today is an intended counter wrap | CERT INT30-C, at the cost of a rewrite of each intended wrap |
 | AV 203 for floating point | no free static check found | UBSan `-fsanitize=float-cast-overflow` in a test build, flown paths only |
 | Allocation by `new`, a container, an allocator, or an Eigen dynamic type; any allocation on a path no test flies | the JPL rule 5 query sees `malloc`/`calloc` only (M) | a custom query on `new` expressions and on `Eigen::Dynamic` template arguments in flight files |
@@ -150,9 +150,9 @@ and generating databases "for or during automated analysis, CI, or CD" is permit
 
 - AV 3, AV 162, signed-integer AV 203, INT33-C, JPL C levels 1 to 4 and F´'s own checks are held by a
   tool on every change; review holds the rules in the review-held table.
-- FLP32-C is held in part. A `sqrt`, `log` or `pow` of an unchecked argument passes the tool, and a
-  valid `||` early-return guard or an `fmin`/`fmax` clamp draws a false positive. The guard to write
-  instead is an `&&` check of the argument before the call, which the query accepts (M).
+- FLP32-C is held in part, as far as the plan's table says. A valid `||` early-return guard or an
+  `fmin`/`fmax` clamp draws a false positive; the guard to write instead is an `&&` check of the
+  argument before the call, which the query accepts (M).
 - No suppression is used: every finding, a false positive included, is fixed in code. A query is
   excluded only where F´ replaces it or a rule of higher precedence in ADR 0007 rev 1 contradicts it.
 - Whether a query detects its rule rests on its authors' tests; a change to a pack or to F´ that stops

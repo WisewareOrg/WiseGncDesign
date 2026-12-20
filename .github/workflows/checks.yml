@@ -135,13 +135,10 @@ jobs:
       # Each check its own step, each run after any earlier failure, so each is read on its own.
       - name: findings
         if: ${{ !cancelled() }}
-        # No finding in the flight C++.
         run: uv run --no-sync python -m fsw.fprime.code_standard findings codeql-flight-cpp.sarif
       - name: plan
         if: ${{ !cancelled() }}
-        # The queries the run executed are exactly the ones docs/development-plan.md names.
         run: uv run --no-sync python -m fsw.fprime.code_standard plan codeql-flight-cpp.sarif
       - name: coverage
         if: ${{ !cancelled() }}
-        # Every flight source the build compiles is in the database.
         run: uv run --no-sync python -m fsw.fprime.code_standard coverage codeql-database

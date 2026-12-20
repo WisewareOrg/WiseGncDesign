@@ -8,7 +8,6 @@ namespace Rk4 {
 //! State is any type with + and scalar *, such as an Eigen vector.
 template <typename Fun, typename State, typename... Args>
 State step(const Fun& fun, double t, const State& y, double h, const Args&... args) {
-    // The classic weights: stages at t, t + h/2, t + h/2, t + h; y + h/6 (k1 + 2 k2 + 2 k3 + k4).
     constexpr double HALF = 0.5;
     constexpr double MIDPOINT_WEIGHT = 2.0;
     constexpr double WEIGHT_SUM = 6.0;

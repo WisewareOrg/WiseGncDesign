@@ -60,7 +60,7 @@ and
 | `fsw/fprime/compile_flags_test.py` | Each source is compiled with the flags of its kind, read from the commands ninja runs |
 | `lab/allocation_test.py`, and each algorithm's `fprime_test.py` with the `flight_allocations` fixture | No allocation by the flight software after its first step (CPP-1, JPL rule 5, Power of 10 rule 3) |
 | CodeQL over the F´ build, with the queries `fsw/fprime/code_standard.qls` lists, judged by `fsw/fprime/code_standard.py` in the `code-standard` job ([ADR 0008 rev 1](decisions/0008-check-the-flight-cpp-against-its-standard-with-codeql-fprime-s-queries-and-the-cert-c-pack.md)) | The rules in *Rules CodeQL holds* below, as far as it says |
-| Review | Everything else: among it FLP32-C for `sqrt`, `log` and `pow` of an unchecked argument and range errors; AV 203 for unsigned wrap and floating point; an allocation by `new`, a container or an Eigen dynamic type, or on a path no test flies; the repository's own Eigen and capacity rules |
+| Review | Everything else: among it FLP32-C beyond the reach *Rules CodeQL holds* states; AV 203 for unsigned wrap and floating point; an allocation by `new`, a container or an Eigen dynamic type, or on a path no test flies; the repository's own Eigen and capacity rules |
 
 **Rules CodeQL holds**, each with the queries that hold it ([ADR 0008 rev 1](decisions/0008-check-the-flight-cpp-against-its-standard-with-codeql-fprime-s-queries-and-the-cert-c-pack.md)):
 
@@ -116,9 +116,8 @@ The flags are set in `fsw/fprime/CMakeLists.txt`.
 - **A compiler warning for allocation** (`-Walloc-size-larger-than=0`). It sees only an allocation
   whose size it can bound in one file, missing `new` reached through another and a container's
   growth.
-- **A static analyzer for allocation.** CodeQL's JPL rule 5 query is run and holds a direct `malloc` or
-  `calloc`; no free analyzer separates startup from a step or sees allocation through `new`, a
-  container or Eigen ([ADR 0008 rev 1](decisions/0008-check-the-flight-cpp-against-its-standard-with-codeql-fprime-s-queries-and-the-cert-c-pack.md)).
+- **A static analyzer for allocation.** None of the free ones separates startup from a step or sees
+  allocation through `new`, a container or Eigen.
 - **Locking the allocator after startup and trapping `malloc`.** It replaces the allocator of a
   process Python shares; the test sees the same allocations in the steps it flies.
 - **Run-time hardening** (stack protector, fortified libc, control-flow protection). It defends
