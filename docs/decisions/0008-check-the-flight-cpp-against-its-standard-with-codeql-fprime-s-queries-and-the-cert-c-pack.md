@@ -38,9 +38,9 @@ plan's *Rules CodeQL holds* table says for each:
 
 Every other rule of ADR 0007 rev 1 stays with review, as the review-held table below lists. The
 per-query list is the development plan's *Rules CodeQL holds* table, which this ADR cites and does not
-repeat. No suppression is used. The standard is adopted, so code
-that needs a suppression to pass a rule the run holds does not meet the standard and is changed
-instead; the rules are ones JPL and F´ flight code already meets.
+repeat. Each query in the suite is held as written, so a finding, a false positive included, is
+cleared by changing the code; a false positive costs a rewrite (K2). The suppression mechanism is not
+run, so no suppression comment can take effect.
 
 ## Alternatives considered
 
@@ -124,7 +124,7 @@ the same database (M):
 | Option | Holds AV 3 as written | Evidence |
 |---|---|---|
 | **Exception not taken: a function over 20 fails whatever its complexity comes from** | stricter than the rule as written | M: the query flags a 24-case `switch` on a probe |
-| A reasoned suppression before a function whose complexity is one `switch` | yes | rejected: code that needs a suppression to pass a held rule does not meet the adopted standard |
+| A reasoned suppression before a function whose complexity is one `switch` | yes | rejected: each query is held as written and the suppression mechanism is not run |
 | lizard `-m` (modified CCN) | no: does not exempt a switch whose cases return distinct values | M |
 | clang-tidy cognitive complexity | a different metric | M |
 | A custom query subtracting `case` edges | yes, if written; nothing else covers it | I |
@@ -158,8 +158,8 @@ and generating databases "for or during automated analysis, CI, or CD" is permit
 - FLP32-C is held in part, as far as the plan's table says. A valid `||` early-return guard or an
   `fmin`/`fmax` clamp draws a false positive; the guard to write instead is an `&&` check of the
   argument before the call, which the query accepts (M).
-- No suppression is used: every finding, a false positive included, is fixed in code, because code that
-  needs a suppression to pass a held rule does not meet the adopted standard. A query is
+- Each query is held as written: a finding, a false positive included, is cleared by changing the
+  code, and the suppression mechanism is not run, so no suppression comment can take effect. A query is
   excluded only where F´ replaces it or a rule of higher precedence in ADR 0007 rev 1 contradicts it.
 - Whether a query detects its rule rests on its authors' tests; a change to a pack or to F´ that stops
   one detecting passes unread.
