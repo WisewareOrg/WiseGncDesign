@@ -11,6 +11,8 @@ just = "1.59.0"
 # extension, so this version must not outrun the oldest host's or runner's libstdc++, or the extension
 # import fails with GLIBCXX not found.
 "conda:gxx" = "15.3.0"
+# CodeQL's CLI with the standard queries, for the code-standard job and any host that runs the gate.
+"github:github/codeql-action" = { version = "2.27.7", version_prefix = "codeql-bundle-v" }
 
 [env]
 UV_PYTHON = { value = "{{ tools.python.version }}", tools = true }
