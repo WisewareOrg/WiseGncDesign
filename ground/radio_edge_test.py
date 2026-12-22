@@ -1,8 +1,9 @@
 """What every radio edge decodes alike: the Python build's and the F´ build's.
 
 The decode contract holds both to one dictionary from FPP alone, the `MockFrame` sub-topology's,
-feeding a build the writes in its own downlink form and reading back what the ground reads. The
-twin flies a build's own flight software on one stimulus and reads what the ground reads.
+feeding a build the writes in its own downlink form and reading back what the ground reads. Both
+builds are also flown on one stimulus, each on its own flight software, and what the ground reads
+from each is compared.
 """
 
 import json
