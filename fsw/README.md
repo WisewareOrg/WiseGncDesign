@@ -32,7 +32,8 @@ in `fsw/python/<partition>/`, and FPP gives each its structure:
 - **CDH** dispatches each command by name to its algorithm's method of that name, with F´'s
   responses, converts each sensor role's bus struct to its GNC input and each actuator role's GNC
   output to its bus struct, passing the arrays through uncopied, logs every telemetry write tagged
-  with the tick's time, and reads each algorithm's parameters from the case's record at boot. Its
+  with the tick's time (its decode keeps each channel's last write of a tick), and reads each
+  algorithm's parameters from the case's record at boot. Its
   `GroundLink` holds what the ground uplinks and drains, and the frame runner presents the radio
   edge through it. `Cdh.BusConverter` in `fsw/fpp/interfaces/Cdh.fpp` pairs each role, as its
   annotation states, and a configuration takes the roles its sub-topology exposes
@@ -54,10 +55,11 @@ say what crosses it.
 
 The Python build presents the radio edge itself, through its CDH. The F´ build presents it through
 the F´ ground station, `ground.fprime_station.FprimeStation`, on the lab adapter's pins: the only
-F´ packet codec in the repository and the part F´'s real ground data system replaces. F´ packets
+F´ packet codec in the repository and the part F´'s real ground data system replaces. F´ frames
 exist only between it and the configuration's extension, `_wise_fsw_<configuration>`. The F´ build's
-`Cdh.GroundLink` packs every telemetry write, with its time tag, into F´'s `TlmPacket`s, and the
-station decodes them.
+comm stack, `CdhCore`'s `tlmSend` through `ComFprime`, downlinks each channel's last write of a
+frame, with its time tag, and the station deframes and decodes it. `Cdh.GroundLink` is the radio
+driver that holds the frames.
 
 Each build also has `build`, its build identity, which the harness records in the flight's
 `flight.json`, as
@@ -261,9 +263,10 @@ it works:
 - `ground.fprime_station.FprimeStation` is the F´ build's radio edge on the adapter, which takes
   its `period_s` from it.
 
-The rate group's health telemetry is recorded with every other channel; the deployment links F´'s
-stub `Os::RawTime`, so its cycle times read 0. Each case flies a fresh copy of the deployment, so
-every case reproduces its rate-group datasets from the seed, as it does nav's.
+The health telemetry of the rate groups, `CdhCore` and the comm stack is recorded with every other
+channel; the deployment links F´'s stub `Os::RawTime`, so the rate groups' cycle times read 0. Each
+case flies a fresh copy of the deployment, so every case reproduces its rate-group datasets from the
+seed, as it does nav's.
 
 The reasoning is in
 [ADR 0003 rev 4](../docs/decisions/0003-fly-the-fprime-flight-software-inside-the-basilisk-process.md),
