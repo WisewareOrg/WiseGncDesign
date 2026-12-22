@@ -42,8 +42,8 @@ The need behind it:
 - F´ is good flight software in its own right, so flying the F´ build with F´'s real ground data
   system must stay possible.
 
-The constraints: the F´ build runs inside Basilisk with nothing on a thread of its own
-(ADR 0003 rev 5), and each build has its own CDH (ADR 0005 rev 2).
+The constraints: the F´ build runs inside Basilisk with nothing on a thread of its own (ADR 0003
+rev 5), and each build has its own CDH (ADR 0005 rev 2).
 
 The criteria, fixed before any option was judged:
 
@@ -223,8 +223,8 @@ justification of SRS006 holds.
   frame by frame, each channel's writes in the order of its frames. Order across channels within one
   frame is not kept. Nothing on the sim side samples or decimates it.
 - **Each build downlinks a channel's last write of each frame**, as F´'s telemetry database does. The F´
-  build does it through `CdhCore`'s `TlmChan`, the Python build in its decode. A frame is one
-  tick (ADR 0005 rev 2).
+  build does it through `CdhCore`'s `TlmChan`, the Python build in its decode. A frame is one tick (ADR
+  0005 rev 2).
 - **The recorder keeps raw writes during the run** and types them with the dictionary after it.
 - **A vector or quaternion is one channel of an array type**, written in one write.
 
