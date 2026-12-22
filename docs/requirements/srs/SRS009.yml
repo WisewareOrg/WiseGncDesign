@@ -4,18 +4,18 @@ header: |
   Event recording: every downlinked event
 level: 3.3
 links:
-- SYS004: 8yWsknvXEiSEN785G5Ks5lw9Ud7h4DlxKsLVPQXOflw=
+- SYS004: FvRpDTfJDBhkS3Qafr_sDD8gakAw9TTi9_aDwZZKKEo=
 normative: true
 rationale: |
   The run file is the analyst's only view of a finished run, so an event not recorded in it, or recorded without what it
   reported, is lost to inspection. FPP rejects an event whose format string has fewer or more replacement fields than
   arguments, so F´'s rendered text of an event carries every argument's value.
 ref: ''
-reviewed: YJwRC58jiEAQTjhxLWLJDfbW3anMoJnayZytCN2fvsc=
+reviewed: XL9sXweO7rLSTHJw8KtxwzkaTjfseL4W0A0uM49Bmcc=
 status: proposed
 text: |
-  The ground shall record, in the run file, each event the flight software downlinks that the ground decodes whole, with the values it reports and its
-  time tag.
+  The ground shall record, in the run file, each event the flight software downlinks that the ground
+  decodes whole, with the values it reports and its time tag.
 verification-justification: |
   Settled by the tests its verification item references, from the run file's content. It does not establish a run longer
   or heavier in events than any tested.
