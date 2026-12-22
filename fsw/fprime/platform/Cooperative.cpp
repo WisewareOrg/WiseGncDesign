@@ -7,6 +7,7 @@ static_assert(FW_OBJECT_NAMES == 1, "a queue is matched to the task that drains 
 namespace Sim {
 
 void Cooperative::addTask(Os::Task* task) {
+    FW_ASSERT(task != nullptr);
     FW_ASSERT(this->m_taskCount < CAPACITY);
     this->m_tasks[this->m_taskCount++] = task;
     const Os::TaskString name = task->getName();

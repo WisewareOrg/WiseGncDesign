@@ -53,8 +53,8 @@ class GroundLink final : public GroundLinkComponentBase {
 
     //! The bytes of FRAMES frames, each at most the largest the framer makes.
     static constexpr FwSizeType BYTES =
-        FRAMES * (Svc::FprimeProtocol::FrameHeader::SERIALIZED_SIZE + FW_COM_BUFFER_MAX_SIZE +
-                  Svc::FprimeProtocol::FrameTrailer::SERIALIZED_SIZE);
+        FRAMES * static_cast<FwSizeType>(Svc::FprimeProtocol::FrameHeader::SERIALIZED_SIZE + FW_COM_BUFFER_MAX_SIZE +
+                                         Svc::FprimeProtocol::FrameTrailer::SERIALIZED_SIZE);
 
     Fw::Array<U8, BYTES> m_downlink{};
     FwSizeType m_bytes = 0;
