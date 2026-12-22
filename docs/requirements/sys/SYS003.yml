@@ -6,10 +6,9 @@ level: 3
 links: []
 normative: true
 rationale: |
-  The telemetry downlink as a capability, provided by every build's CDH, so its rungs have a parent.
-  Every verdict in this tree is judged from the telemetry it brings down.
+  Every verdict in this tree is judged from the telemetry the flight software brings down.
 ref: ''
-reviewed: sUvhMLLV8WYwVKoAV0-VImBvjLou3jvYdDZ9dr3ufp4=
+reviewed: a4iZ_LMgbRuFT5jBc9pEyzb9dfloSa3ncpDuVrgCzAY=
 status: proposed
 text: |
   Whichever build flies, the flight software shall downlink its telemetry to the ground.

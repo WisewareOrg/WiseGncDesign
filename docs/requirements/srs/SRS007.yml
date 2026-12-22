@@ -2,20 +2,20 @@ active: true
 derived: false
 header: |
   Telemetry downlink: every frame
-level: 2.2
+level: 3.1
 links:
-- SYS003: sUvhMLLV8WYwVKoAV0-VImBvjLou3jvYdDZ9dr3ufp4=
+- SYS003: a4iZ_LMgbRuFT5jBc9pEyzb9dfloSa3ncpDuVrgCzAY=
 normative: true
 rationale: |
-  A verdict judged from a record that lost a value judges the flight software on data it did not
-  produce.
+  Verdicts are judged from what the ground receives frame by frame, so a frame that does not bring down a
+  channel's latest value leaves the flight software judged on data it did not produce.
 ref: ''
-reviewed: s_25BtZs3--B0IIa9LIwj_euPGlmJUQgOafP8_fBH_g=
+reviewed: DgxDhl2Rjto0g6DfNXNXtGSScF8AI1cPU-e-_HPlbBM=
 status: proposed
 text: |
-  For every frame, the flight software shall downlink the latest value, with its time tag, of each
-  telemetry channel written since the previous frame or, for the first frame, since boot.
+  The flight software shall, for every frame it runs, downlink the latest value, with its time tag, of each
+  telemetry channel written since its previous downlink, or since boot for the first.
 verification-justification: |
-  Settled on both builds by the tests TST004<!-- Each frame's telemetry, both builds --> references, which observe what the
-  ground receives. It does not establish loads heavier than any tested frame.
+  Settled by the tests TST004<!-- Each frame's telemetry, both builds --> references, on each build for the
+  classes that build has, from what the ground receives. It does not establish frames heavier than any tested.
 verification-method: test

@@ -4,26 +4,26 @@ header: |
   Each frame's telemetry, both builds
 level: 1.4
 links:
-- SRS007: CXJ-itGd0seCvHdQXeCZiF4ojWjcpeVeJy7TJDxguNo=
+- SRS007: cN7aoyaMo-O-_ZqMUD7MP7A1imdv3JKWBuSD08spyj0=
 normative: true
 rationale: ''
 ref: ''
 references:
 - keyword: def test_each_frame_s_rate_group_writes_are_downlinked_within_its_step
   path: lab/link_test.py
-  sha: d4bb2a29f8c64bd1c6a77130e223ef5da576d88c26a3fa91366f7ae7ba6c4b7c
+  sha: ce502949706859694d1bb47714d394f782a4e40f3c3e383a655c3dae7971ab97
   type: file
 - keyword: def test_the_first_frame_downlinks_boot_s_framework_version
   path: lab/adapter_test.py
-  sha: 58f910918a2f1d01666d128bc5236b58a24c3b1cb80c1bf79226c9e04cdbd1fa
+  sha: 70beafd2e9a428cb55a09a55e7ddb34ca9ac7664d4de8cb15b39d7cc0e3845db
   type: file
 - keyword: def test_a_frame_of_several_packets_comes_down_whole
   path: lab/link_test.py
-  sha: d4bb2a29f8c64bd1c6a77130e223ef5da576d88c26a3fa91366f7ae7ba6c4b7c
+  sha: ce502949706859694d1bb47714d394f782a4e40f3c3e383a655c3dae7971ab97
   type: file
 - keyword: def test_a_channel_written_twice_in_a_frame_downlinks_its_last_write
   path: ground/radio_edge_test.py
-  sha: e50c8f971f33a9a9317a3a4a65a5a471dda94ea6c29a49b0b362d527fbeeb9c1
+  sha: dadc5a2da26d1f66b5415ed817d5b2ca1fcd13fe7aa31a559bae6d8b67e17c88
   type: file
 - keyword: def test_the_telemetry_decodes_to_each_channel_s_time_tags_and_values
   path: fsw/python/platform/frame_runner_test.py
@@ -31,31 +31,29 @@ references:
   type: file
 - keyword: def test_the_telemetry_is_the_downlink_of_the_ticks_drained_since_the_last_call
   path: lab/adapter_test.py
-  sha: 58f910918a2f1d01666d128bc5236b58a24c3b1cb80c1bf79226c9e04cdbd1fa
-  type: file
-- keyword: def test_every_downlinked_value_is_recorded_with_its_tag_in_order_and_tlm_reads_the_newest
-  path: ground/procedures_test.py
-  sha: 17ccac0fd768b92a03316b5deccdb780e75b30e497e0e03ae6d336c9b2bb61e4
+  sha: 70beafd2e9a428cb55a09a55e7ddb34ca9ac7664d4de8cb15b39d7cc0e3845db
   type: file
 - keyword: v4.4.2
   path: fsw/fprime/fprime-tag
   sha: 58e17e7e5017be0a801c555cd55fac1f94fb00df6f845799c3cdb68323cad265
   type: file
-reviewed: A7bXf-1BHogvChFWLEvV80WwhBHTGHhdHFf9YI3CUHo=
+reviewed: wRwDVhryhKqHrhDdYSbzIg1j29aCkBm3H9b4KFHqF5o=
 status: proposed
 text: |
-  - **Given:** each build of the flight software, booted, and a ground that takes its downlink.
-  - **When:** the flight software writes telemetry over its frames.
-  - **Then:** the ground's record holds, for every frame, each channel written since the previous frame (or since
-    boot) with its latest value and that write's time tag.
+  - **Given:** each build of the flight software, booted.
+  - **When:** it writes telemetry over successive frames.
+  - **Then:** in what the ground receives, each channel written between two downlinks comes down with the later
+    one, at its last write's value and time tag.
   - **Input classes:**
     - the first frame, carrying boot's writes;
-    - a frame larger than one packet;
+    - a frame of more telemetry than one downlink packet holds;
     - a channel written more than once in one frame;
     - channels of the GNC and of the rest of the flight software;
-    - a frame downlinked after the ground's last take, as after its procedure returns.
-  - **Boundaries:** the first frame; the frame after the ground's last take; the last frame.
+    - numeric, array and text values.
+  - **Boundaries:** the first frame; the last frame.
 verification-justification: |
-  Settles each class on each build; F´'s and fprime-gds's parts rest on their own
-  tests at the pinned tag, run upstream, not here. It does not establish frames heavier than any tested.
+  Settles every class on the F´ build; on the Python build, which writes nothing at boot, sends no packets and
+  writes only the GNC's channels, it settles the first and last frames, the same-frame overwrite, the GNC's
+  channels and numeric values. F´'s and fprime-gds's parts rest on their own tests, run upstream at the versions
+  the pinned F´ tag fixes, and frames heavier than any tested stay unproven.
 verification-method: test

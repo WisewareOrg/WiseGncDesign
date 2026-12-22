@@ -1,8 +1,9 @@
 """The Doorstop requirements tree under `docs/requirements/`, read as plain YAML.
 
-A SYS item is a capability, an SRS item one rung of performance any number of capabilities claim,
-and a TST item a scenario that evaluates the rungs it links to. Missions, outside the tree, choose
-what flies.
+A SYS item is a capability and an SRS item a rung under it: a performance rung, with `x`, `p` and
+`c`, that any number of capabilities claim and the TST scenarios linked to it evaluate, or a binary
+rung that a TST test case verifies through the automated tests it references. Missions, outside the
+tree, choose what flies.
 """
 
 from collections.abc import Iterable
