@@ -60,26 +60,24 @@ PYBIND11_MODULE(WISE_FSW_MODULE, m) {
         [](U64 t_ns) { return Pins::step(t_ns); },
         py::arg("t_ns"),
         "Sets the clock to t_ns (ns), runs the queued commands, pushes each receive buffer out on its "
-        "LabBusDriver.busOut port in port order and ticks the rate groups once. A buffer the connected port does "
+        "LabBusDriver.busOut port in port order, ticks the rate groups once, then runs the active components "
+        "until the frame's telemetry is downlinked. A buffer the connected port does "
         "not deserialize exactly trips F´'s assert. Returns the transmit buffers the step wrote, bit n for "
         "LabBusDriver.busIn[n].");
 
     m.def(
         "pump", [](int rounds) { Pins::pump(rounds); }, py::arg("rounds") = Pins::defaultRounds(),
         "Runs the active components until no queue holds a message; raises RuntimeError naming a queue that "
-        "still does after `rounds` rounds.");
+        "still does after `rounds` rounds, or one that has reached its depth.");
 
     m.def(
         "telemetry",
         []() {
-            const Pins::Telemetry taken = Pins::takeTelemetry();
-            return py::make_tuple(
-                py::bytes(reinterpret_cast<const char*>(taken.downlink.data()), taken.downlink.size()),
-                py::bytes(reinterpret_cast<const char*>(taken.packetSizes.data()),
-                          taken.packetSizes.size() * sizeof(U32)));
+            const std::vector<U8> taken = Pins::takeTelemetry();
+            return py::bytes(reinterpret_cast<const char*>(taken.data()), taken.size());
         },
-        "Every telemetry packet downlinked since the last call, oldest first: (the packets back to back, each "
-        "packet's size as native U32).");
+        "Every byte downlinked since the last call, oldest first: the F´ frames back to back, as the radio "
+        "carries them.");
 
     m.def(
         "responses",

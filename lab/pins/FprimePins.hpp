@@ -30,14 +30,8 @@ const U8* transmitBuffer(FwIndexType port, FwSizeType size);
 U32 step(U64 t_ns);
 void pump(int rounds);
 
-//! The packets downlinked since the last take, oldest first: back to back, and each one's size.
-struct Telemetry {
-    std::vector<U8> downlink;
-    std::vector<U32> packetSizes;
-};
-
-//! Closes the packet being filled and takes every packet downlinked since the last take.
-Telemetry takeTelemetry();
+//! The bytes downlinked since the last take, oldest first, as the radio carries them.
+std::vector<U8> takeTelemetry();
 
 //! Takes the command responses since the last take, oldest first.
 std::vector<Response> takeResponses();

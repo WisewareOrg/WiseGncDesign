@@ -215,10 +215,10 @@ class Adapter:
         """
         return self._fsw.responses()
 
-    def telemetry(self) -> tuple[bytes, bytes]:
+    def telemetry(self) -> bytes:
         """The loaded copy's downlink since the last call, raw.
 
         Returns:
-            The telemetry packets back to back, oldest first, and each packet's size as native U32.
+            The F´ frames back to back, oldest first, as the radio carries them.
         """
         return self._fsw.telemetry()

@@ -19,18 +19,13 @@ bool g_stepped = false;
 
 //! What the flight downlinked and answered since Python last took it, copied from GroundLink as it fills.
 std::vector<U8> g_downlink;
-std::vector<U32> g_packetSizes;
 std::vector<Response> g_responses;
 
-//! Copies GroundLink's closed packets and responses out and empties it.
+//! Copies GroundLink's frames and responses out and empties it.
 void drain() {
     Cdh::GroundLink& link = WiseFsw::groundLink;
     const Fw::ConstByteArray bytes = link.downlinked();
     g_downlink.insert(g_downlink.end(), bytes.bytes, bytes.bytes + bytes.size);
-    U32 size = 0;
-    while (link.dequeuePacketSize(size) == Fw::Success::SUCCESS) {
-        g_packetSizes.push_back(size);
-    }
     link.clearDownlink();
     Cdh::GroundLink::Response response{};
     while (link.dequeueResponse(response) == Fw::Success::SUCCESS) {
@@ -153,6 +148,7 @@ U32 step(U64 t_ns) {
     pumpOrRaise();
     WiseFsw::labBusDriver.push();
     WiseFsw::simTime.tick();
+    pumpOrRaise();
     drain();
     return WiseFsw::labBusDriver.takeWritten();
 }
@@ -162,15 +158,11 @@ void pump(int rounds) {
     drain();
 }
 
-Telemetry takeTelemetry() {
-    // A step whose pump raised on a stuck queue left its packets in GroundLink; they come out first, so the flush
-    // has room.
+std::vector<U8> takeTelemetry() {
+    // A step whose pump raised on a stuck queue left its frames in GroundLink; they come out first.
     drain();
-    WiseFsw::groundLink.flush();
-    drain();
-    Telemetry taken{std::move(g_downlink), std::move(g_packetSizes)};
+    std::vector<U8> taken = std::move(g_downlink);
     g_downlink.clear();
-    g_packetSizes.clear();
     return taken;
 }
 
