@@ -60,7 +60,7 @@ PYBIND11_MODULE(WISE_FSW_MODULE, m) {
         py::arg("t_ns"),
         "Sets the clock to t_ns (ns), runs the queued commands, pushes each receive buffer out on its "
         "LabBusDriver.busOut port in port order, ticks the rate groups once, then runs the active components "
-        "until the frame's telemetry is downlinked. A buffer the connected port does "
+        "until the frame's telemetry and events are downlinked. A buffer the connected port does "
         "not deserialize exactly trips F´'s assert. Returns the transmit buffers the step wrote, bit n for "
         "LabBusDriver.busIn[n].");
 

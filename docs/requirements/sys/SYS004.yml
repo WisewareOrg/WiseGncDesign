@@ -1,0 +1,22 @@
+active: true
+derived: false
+header: |
+  Record of events
+level: 4
+links: []
+normative: true
+rationale: |
+  A run's anomalies and command completions reach the analyst only as events, so an event the run file lacks cannot be
+  inspected after the run. An event the ground cannot decode whole is refused, never recorded in part, so the run file
+  holds no misreported event.
+ref: ''
+reviewed: FvRpDTfJDBhkS3Qafr_sDD8gakAw9TTi9_aDwZZKKEo=
+status: proposed
+text: |
+  The ground shall record, in the run file, each event the flight software emits, other than those it withholds under
+  its standing event limits, with the values it reports and its time tag, refusing, naming it, any it cannot decode
+  whole.
+verification-justification: |
+  Settled by its children, each verified by the tests its verification item references. It does not settle whether the
+  events the flight software emits are the ones the analyst needs.
+verification-method: test

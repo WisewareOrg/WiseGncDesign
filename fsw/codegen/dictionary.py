@@ -30,7 +30,17 @@ from fsw.codegen.deployment import (
 )
 from fsw.codegen.fpp_model import Instance
 
-__all__ = ["Channel", "ChannelWrites", "Command", "Dictionary", "Parameter", "StringChannel", "Type"]
+__all__ = [
+    "Channel",
+    "ChannelWrites",
+    "Command",
+    "Dictionary",
+    "EventRecord",
+    "Parameter",
+    "StringChannel",
+    "Type",
+    "unqualified",
+]
 
 _INTERFACES = REPOSITORY / "fsw" / "fpp" / "interfaces"
 
@@ -53,6 +63,16 @@ _PRIMITIVES = {
 _generated: dict[str, "Dictionary"] = {}
 """The dictionaries `from_component` and `from_sub_topology` generated in this process, by the hash
 of their inputs."""
+
+
+@functools.cache
+def _generated_files() -> tempfile.TemporaryDirectory[str]:
+    """The directory the generated dictionaries' files are written in.
+
+    Returns:
+        The directory, created on first use and removed when the interpreter exits.
+    """
+    return tempfile.TemporaryDirectory()
 
 
 @functools.cache
@@ -161,6 +181,22 @@ class ChannelWrites(NamedTuple):
 
     times: np.ndarray
     values: np.ndarray
+
+
+class EventRecord(NamedTuple):
+    """One downlinked event, as the ground decoded it.
+
+    Attributes:
+        t_ns: the flight software time tag in ns.
+        name: `<instance>.<event>`.
+        severity: the name of fprime-gds's `EventSeverity` of the event, such as `WARNING_LO`.
+        text: the event's display text, its format filled with its arguments.
+    """
+
+    t_ns: int
+    name: str
+    severity: str
+    text: str
 
 
 @dataclass(frozen=True)
@@ -276,7 +312,7 @@ class StringChannel(NamedTuple):
         return self.pack_many([text.decode() for text in raw])
 
 
-def _unqualified(name: str) -> str:
+def unqualified(name: str) -> str:
     """An entry's name without its instance's module.
 
     `<module>.<instance>.<entry>` becomes `<instance>.<entry>`.
@@ -294,6 +330,8 @@ class Dictionary:
     """One deployment's F´ JSON dictionary, its names without their instances' modules.
 
     Attributes:
+        path: the JSON file the dictionary was read from, resolved; a generated dictionary's file lasts the
+            process.
         metadata: the dictionary's `metadata` object.
         responses: `Fw.CmdResponse`'s constants by name.
         channels_by_id: every coded channel by its ID.
@@ -302,6 +340,7 @@ class Dictionary:
         parameters_by_id: every parameter by its ID.
     """
 
+    path: Path
     metadata: Mapping[str, Any]
     responses: Mapping[str, int]
     channels_by_id: Mapping[int, Channel]
@@ -324,7 +363,8 @@ class Dictionary:
                 primitives or of such arrays, unless the channel is an F´ subtopology's instance's, which
                 is held in `uncoded`.
         """
-        document = json.loads(Path(path).read_text())
+        self.path = Path(path).resolve()
+        document = json.loads(self.path.read_text())
         self.metadata = document["metadata"]
         self._document = document
         self._definitions = {t["qualifiedName"]: t for t in document["typeDefinitions"]}
@@ -335,7 +375,7 @@ class Dictionary:
         self.responses = responses
         self._commands: dict[str, Command] = {}
         for entry in document["commands"]:
-            name = _unqualified(entry["name"])
+            name = unqualified(entry["name"])
             params = tuple(p["name"] for p in entry["formalParams"])
             try:
                 types = tuple(self.type(p["type"]["name"]) for p in entry["formalParams"])
@@ -347,7 +387,7 @@ class Dictionary:
         self.uncoded = {}
         subtopologies = {path.name for path in (CLONE / "Svc" / "Subtopologies").iterdir() if path.is_dir()}
         for entry in document["telemetryChannels"]:
-            name = _unqualified(entry["name"])
+            name = unqualified(entry["name"])
             if entry["type"].get("kind") == "string":
                 self.strings[name] = StringChannel(entry["id"], name, _units(entry.get("format", "")))
                 continue
@@ -361,7 +401,7 @@ class Dictionary:
             self._channels[name] = Channel(entry["id"], name, _units(entry.get("format", "")), ftype)
         self.channels_by_id = {c.id: c for c in self._channels.values()}
         self.parameters_by_id = {
-            entry["id"]: Parameter(entry["id"], _unqualified(entry["name"])) for entry in document["parameters"]
+            entry["id"]: Parameter(entry["id"], unqualified(entry["name"])) for entry in document["parameters"]
         }
 
     @classmethod
@@ -370,7 +410,7 @@ class Dictionary:
 
         The deployment, `Py<Component>`, holds the one instance, under its unqualified name and at
         its base ID, so its entries are named and numbered as in WiseFsw. It is written only into
-        the temporary directory `fpp-to-dict` runs in, so nothing is written in the tree. The
+        a temporary directory, so nothing is written in the tree; `path` says how long the file lasts. The
         model is `fsw/fpp/interfaces/Interfaces.fpp` and `model`, against the F´ framework files in
         the clone under `fsw/fprime/lib`; `fpp-to-dict` follows the `.fppi` includes. A dictionary
         is generated once per process for each content of its inputs, which the key hashes: the
@@ -408,7 +448,7 @@ class Dictionary:
 
         The deployment, `Py<configuration>`, imports the sub-topology `<configuration>.Gnc` of the
         contract's `<configuration>.fpp`, `fsw/fpp/gnc/<configuration>.fpp` for the repository's,
-        and is written only into the temporary directory `fpp-to-dict` runs in. The model is the
+        and is written only into a temporary directory, as `from_component`'s is. The model is the
         contract's files, `fsw.codegen.deployment.contract_files`, and the sub-topology. Its rate
         groups' entries are in it beside the algorithms'. As with `from_component`, a dictionary is
         generated once per process for each content of its inputs: the deployment, every file of the
@@ -442,7 +482,9 @@ class Dictionary:
         includes: Sequence[Path],
         subject: str,
     ) -> "Dictionary":
-        """Runs `fpp-to-dict` on a deployment in a temporary directory, once per its inputs.
+        """Runs `fpp-to-dict` on a deployment, once per its inputs.
+
+        The dictionary's file is written in a directory of its own under `_generated_files`.
 
         Args:
             name: the deployment's name, which names the generated dictionary.
@@ -466,15 +508,16 @@ class Dictionary:
         key = digest.hexdigest()
         if key not in _generated:
             tool = Path(sys.executable).parent / "fpp-to-dict"
-            with tempfile.TemporaryDirectory() as out:
-                written = Path(out) / "deployment.fpp"
-                written.write_text(deployment)
-                command = [str(tool), "-d", out, "-f", tag, "-i", ",".join(map(str, imports))]
-                command += [*map(str, files), str(written)]
-                result = subprocess.run(command, capture_output=True, text=True)
-                if result.returncode:
-                    raise RuntimeError(f"fpp-to-dict rejected {subject}:\n{result.stderr}")
-                _generated[key] = cls(Path(out) / f"{name}TopologyDictionary.json")
+            out = Path(_generated_files().name) / key
+            out.mkdir(exist_ok=True)
+            written = out / "deployment.fpp"
+            written.write_text(deployment)
+            command = [str(tool), "-d", str(out), "-f", tag, "-i", ",".join(map(str, imports))]
+            command += [*map(str, files), str(written)]
+            result = subprocess.run(command, capture_output=True, text=True)
+            if result.returncode:
+                raise RuntimeError(f"fpp-to-dict rejected {subject}:\n{result.stderr}")
+            _generated[key] = cls(out / f"{name}TopologyDictionary.json")
         return _generated[key]
 
     def entries(self, instance: str) -> dict[str, Any]:
@@ -493,12 +536,12 @@ class Dictionary:
         prefix = f"{instance}."
         commands, channels = {}, {}
         for entry in self._document["commands"]:
-            name = _unqualified(entry["name"])
+            name = unqualified(entry["name"])
             if name.startswith(prefix):
                 params = [[p["name"], self._resolved(p["type"])] for p in entry["formalParams"]]
                 commands[name.removeprefix(prefix)] = params
         for entry in self._document["telemetryChannels"]:
-            name = _unqualified(entry["name"])
+            name = unqualified(entry["name"])
             if name.startswith(prefix):
                 channels[name.removeprefix(prefix)] = [
                     self._resolved(entry["type"]),

@@ -29,9 +29,20 @@ module Mock {
     telemetry mounting: Gnc.Matrix3
     telemetry note: string size 20 format "{} tag"
 
+    @ Reports two numbers
+    event Numbers(a: U32, b: I32) severity warning low format "a {} b {}"
+
+    @ Reports a mode and a flag
+    event Moded(m: Mode, ok: bool) severity command format "mode {} ok {}"
+
+    @ Reports a note
+    event Said(note: string size 20) severity activity low format "said {}"
+
     include "Extra.fppi"
 
     time get port timeCaller
+    event port logOut
+    text event port logTextOut
     telemetry port tlmOut
     command reg port cmdRegOut
     command recv port cmdIn

@@ -98,8 +98,7 @@ class TestTheDeploymentAllocatesNothingAfterItsFirstStep:
             self.station.uplink("cmdDisp.CMD_NO_OP", {}, tick)
             self.step(tick * NS)
             self.responses.extend(response for _, response, _ in self.station.responses())
-            packets, _ = self.station.telemetry()
-            self.downlinked.append(bool(packets))
+            self.downlinked.append(bool(self.station.decode([self.station.telemetry()])))
 
     def test_each_step_after_the_first_with_a_command_up_and_its_response_and_telemetry_down(
         self, flight_allocations: Callable[[Callable[[], object]], list[str]]

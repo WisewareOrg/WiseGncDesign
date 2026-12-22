@@ -30,7 +30,7 @@ if (NOT DEFINED FPRIME_SUB_BUILD_TARGETS)
     fprime_target_implementations(_wise_fsw_@CONFIGURATION@ Os_Task_Sim Os_RawTime_Stub)
     set_target_properties(_wise_fsw_@CONFIGURATION@ PROPERTIES
         LIBRARY_OUTPUT_DIRECTORY "${FPRIME_PROJECT_ROOT}/lab")
-    # The dictionary ships beside the extension: Python names and decodes the telemetry with it.
+    # The dictionary ships beside the extension: Python names and decodes the telemetry and events with it.
     # A target without outputs runs on every build, so the copy tracks the dictionary the build just wrote.
     add_custom_target(wise_fsw_dictionary_@CONFIGURATION@
         COMMAND "${CMAKE_COMMAND}" -E copy_if_different

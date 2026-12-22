@@ -1,12 +1,13 @@
-"""What the ground's tests share: a packer of F´ telemetry downlinks."""
+"""What the ground's tests share: a packer of F´ telemetry and event downlinks."""
 
+import json
 from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
 from fprime_gds.common.communication.framing import FpFramerDeframer
 
-from fsw.codegen.dictionary import Dictionary, StringChannel
+from fsw.codegen.dictionary import Dictionary, StringChannel, unqualified
 
 NS = 1_000_000_000
 """ns per s."""
@@ -16,7 +17,7 @@ Write = tuple[str, int, Any]
 
 
 class TlmPacker:
-    """Packs telemetry writes into the bytes a deployment downlinks, typed by a dictionary.
+    """Packs telemetry writes and events into the bytes a deployment downlinks, typed by a dictionary.
 
     Attributes:
         dictionary: the dictionary that types the packets' fields and their channels.
@@ -60,6 +61,38 @@ class TlmPacker:
             packet += np.array(0, self.dictionary.type("FwTimeContextStoreType").dtype).tobytes()
             packet += np.array([seconds, remainder // 1000], ">u4").tobytes()
             packet += value_bytes
+        return packet
+
+    def event_packet(self, name: str, t_ns: int, args: Sequence[Any], event_id: int | None = None) -> bytes:
+        """An F´ event packet, as the deployment's ground link downlinks it.
+
+        The arguments are packed by numpy with the dictionary's Fw widths, not by fprime-gds.
+
+        Args:
+            name: `<instance>.<event>`.
+            t_ns: the time tag in ns (a whole number of microseconds).
+            args: the event's arguments, an enum by constant name.
+            event_id: the ID to hold in place of the event's own.
+
+        Returns:
+            A big-endian `FW_PACKET_LOG` descriptor, the event's ID, `Fw.TimeValue` (time base,
+            context, seconds, microseconds) and the arguments' bytes.
+        """
+        events = {unqualified(e["name"]): e for e in json.loads(self.dictionary.path.read_text())["events"]}
+        event = events[name]
+        packet = self.packet([], "FW_PACKET_LOG")
+        number = event["id"] if event_id is None else event_id
+        packet += np.array(number, self.dictionary.type("FwEventIdType").dtype).tobytes()
+        seconds, remainder = divmod(t_ns, NS)
+        packet += np.array(0, self.dictionary.type("FwTimeBaseStoreType").dtype).tobytes()
+        packet += np.array(0, self.dictionary.type("FwTimeContextStoreType").dtype).tobytes()
+        packet += np.array([seconds, remainder // 1000], ">u4").tobytes()
+        for param, value in zip(event["formalParams"], args, strict=True):
+            if param["type"]["kind"] == "string":
+                text = value.encode()
+                packet += np.array(len(text), self.dictionary.type("FwSizeStoreType").dtype).tobytes() + text
+            else:
+                packet += self.dictionary.type(param["type"]["name"]).serialized([value]).tobytes()
         return packet
 
     def downlink(self, packets: Sequence[bytes]) -> tuple[bytes, bytes]:

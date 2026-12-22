@@ -53,6 +53,25 @@ def _responses(station: FprimeStation) -> list[tuple[int, str]]:
     return [(context, response) for context, response, _ in station.responses()]
 
 
+def _telemetry_packets(station: FprimeStation, downlink: tuple[bytes, bytes]) -> int:
+    """How many of a drain's packets are telemetry, by their descriptors.
+
+    Args:
+        station: the station on the copy.
+        downlink: the packets back to back, and each packet's size as native U32, as `telemetry` gives them.
+
+    Returns:
+        The packets whose descriptor is `FW_PACKET_TELEM`.
+    """
+    data, sizes = downlink
+    apids = station.dictionary.type("ComCfg.Apid").constants
+    assert apids is not None, "`ComCfg.Apid` is an enum"
+    width = station.dictionary.type("FwPacketDescriptorType").dtype.itemsize
+    starts = np.cumsum([0, *np.frombuffer(sizes, np.uint32).tolist()])[:-1]
+    descriptors = [int.from_bytes(data[start : start + width], "big") for start in starts]
+    return descriptors.count(apids["FW_PACKET_TELEM"])
+
+
 def test_a_packet_larger_than_f_prime_s_buffer_is_refused_naming_its_size(fsw: ModuleType):
     """`uplink` refuses a packet too large for the command buffer, before the dispatcher sees it.
 
@@ -182,9 +201,8 @@ class TestOneStepOnMockActuation:
 
         self.adapter.tick(NS, {})
         downlink = self.station.telemetry()
-        _, sizes = downlink
         wide = self.station.decode([downlink], ["actuator.wide"])["actuator.wide"]
 
-        assert len(np.frombuffer(sizes, np.uint32)) >= 2, "the frame fills several packets"
+        assert _telemetry_packets(self.station, downlink) >= 2, "the frame fills several telemetry packets"
         assert wide.values.tolist() == [Actuator(None).mark().wide.tolist()], "the mark's wide value comes down once"
         assert wide.times.tolist() == [NS], "it carries the step's time"

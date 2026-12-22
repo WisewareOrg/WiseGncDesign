@@ -1,0 +1,51 @@
+active: true
+derived: false
+header: |
+  Each frame's events
+level: 1.5
+links:
+- SRS008: I8PX8AkD9nkeMlx8Xh-Bn1eiXhHgJT5t7O4IYxU3QPw=
+normative: true
+rationale: ''
+ref: ''
+references:
+- keyword: def test_the_first_frame_downlinks_boot_s_events_tagged_with_boot_s_time
+  path: lab/events_test.py
+  sha: 2a47ab5049b53231ae4c6a74f22c04d9ba90d850131cbd288753a56e3c40a4f7
+  type: file
+- keyword: def test_a_command_s_events_come_down_in_the_frame_that_ran_it_tagged_with_its_time
+  path: lab/events_test.py
+  sha: 2a47ab5049b53231ae4c6a74f22c04d9ba90d850131cbd288753a56e3c40a4f7
+  type: file
+- keyword: def test_an_event_the_default_filter_suppresses_does_not_come_down
+  path: lab/events_test.py
+  sha: 2a47ab5049b53231ae4c6a74f22c04d9ba90d850131cbd288753a56e3c40a4f7
+  type: file
+- keyword: def test_a_frame_that_raises_no_event_downlinks_none
+  path: lab/events_test.py
+  sha: 2a47ab5049b53231ae4c6a74f22c04d9ba90d850131cbd288753a56e3c40a4f7
+  type: file
+- keyword: v4.4.2
+  path: fsw/fprime/fprime-tag
+  sha: 58e17e7e5017be0a801c555cd55fac1f94fb00df6f845799c3cdb68323cad265
+  type: file
+reviewed: I0Wm2VtJsw3wAS41FxASJL88M52pYDGh-kyNfiNSfHU=
+status: proposed
+text: |
+  - **Given:** the flight software, booted.
+  - **When:** it emits events over successive frames.
+  - **Then:** what the ground has received by each frame's end holds each event emitted in that frame that its standing
+    event limits admit, with its time tag and values, and holds none that the limits withhold.
+  - **Input classes:**
+    - the first frame, carrying boot's events;
+    - several events emitted in one frame;
+    - an event the limits admit, including one a command's completion raises;
+    - an event the limits withhold by default;
+    - an event with no arguments, numeric arguments and text arguments;
+    - a frame emitting no event.
+  - **Boundaries:** the first frame; the last frame.
+verification-justification: |
+  Settles each class from what the ground receives, with F´'s and fprime-gds's parts resting on their own tests, run
+  upstream at the versions the pinned F´ tag fixes. Events lost to a throttle or a full queue fall under the items' exclusion and are
+  not tested. It leaves unproven a build that emits no events (the Python build) and frames heavier than any tested.
+verification-method: test

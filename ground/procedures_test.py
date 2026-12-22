@@ -6,6 +6,7 @@ what each test gives it; the tests that fly Leo500 host it, as a stub build, in 
 
 import json
 from collections.abc import Callable, Collection, Coroutine, Mapping, Sequence
+from pathlib import Path
 from typing import Any, cast
 
 import numpy as np
@@ -13,8 +14,9 @@ import pytest
 from wise_dynamics.basilisk import FswHost, ImuSpacecraft
 from wise_dynamics.basilisk.scenarios.leo500 import Leo500
 
-from fsw.codegen.dictionary import ChannelWrites, Dictionary
+from fsw.codegen.dictionary import ChannelWrites, Dictionary, EventRecord
 from ground.procedures import CommandFailed, Ground
+from harness.runs import read_run
 
 NS = 1_000_000_000
 """ns per s."""
@@ -40,7 +42,7 @@ class StubEdge:
         self.dictionary = dictionary
         self.uplinked: list[tuple[str, Mapping[str, Any], int]] = []
         self.answers: list[tuple[int, str, str | None]] = []
-        self.writes: list[tuple[str, int, Any]] = []
+        self.writes: list[tuple[str, int, Any] | EventRecord] = []
         self.drains_decoded = 0
 
     def uplink(self, name: str, args: Mapping[str, Any], context: int) -> None:
@@ -62,17 +64,17 @@ class StubEdge:
         drained, self.answers = self.answers, []
         return drained
 
-    def telemetry(self) -> list[tuple[str, int, Any]]:
-        """Drains the queued downlink.
+    def telemetry(self) -> list[tuple[str, int, Any] | EventRecord]:
+        """Drains the queued downlink, which holds events among the writes, as the real drain holds event packets.
 
         Returns:
-            `(channel name, time tag in ns, value)` triples.
+            `(channel name, time tag in ns, value)` triples and `EventRecord`s, in the order queued.
         """
         drained, self.writes = self.writes, []
         return drained
 
     def decode(
-        self, downlinks: Sequence[list[tuple[str, int, Any]]], names: Collection[str] | None = None
+        self, downlinks: Sequence[list[tuple[str, int, Any] | EventRecord]], names: Collection[str] | None = None
     ) -> dict[str, ChannelWrites]:
         """Decodes downlinks as the Python build does, packing each channel's values in one batch.
 
@@ -86,7 +88,10 @@ class StubEdge:
         self.drains_decoded += len(downlinks)
         merged: dict[str, tuple[list[int], list[Any]]] = {}
         for downlink in downlinks:
-            for name, t_ns, value in downlink:
+            for write in downlink:
+                if isinstance(write, EventRecord):
+                    continue
+                name, t_ns, value = write
                 if names is None or name in names:
                     times, values = merged.setdefault(name, ([], []))
                     times.append(t_ns)
@@ -98,6 +103,17 @@ class StubEdge:
             )
             for name, (times, values) in merged.items()
         }
+
+    def events(self, downlinks: Sequence[list[tuple[str, int, Any] | EventRecord]]) -> list[EventRecord]:
+        """The events among downlinks.
+
+        Args:
+            downlinks: as `telemetry` gave them, oldest first.
+
+        Returns:
+            Every `EventRecord` they hold, oldest first.
+        """
+        return [write for downlink in downlinks for write in downlink if isinstance(write, EventRecord)]
 
 
 @pytest.fixture
@@ -688,3 +704,106 @@ def test_a_procedure_that_cannot_start_is_kept_whole(edge: StubEdge):
         ground.Reset(0)
 
     assert ground.failure is raised.value
+
+
+class TestEventRecording:
+    """The events the edge reports, as the run file's `events/` group."""
+
+    @pytest.fixture(autouse=True)
+    def _recording(self, edge: StubEdge) -> None:
+        """Holds the mock edge and a ground running a procedure that only waits, reset at t = 0.
+
+        Args:
+            edge: the mock edge.
+        """
+
+        async def procedure(ground: Ground) -> None:
+            """Waits tick after tick.
+
+            Args:
+                ground: the ground running it.
+            """
+            while True:
+                await ground.sleep(1.0)
+
+        self.edge = edge
+        self.ground = _ground(edge, procedure)
+
+    def record(self, *ticks: int) -> dict[str, tuple[np.ndarray, str]]:
+        """Runs the ground at each whole second given and gives its datasets.
+
+        Args:
+            *ticks: s, the ticks' times.
+
+        Returns:
+            What `telemetry_datasets` gives.
+        """
+        _tick(self.ground, *ticks)
+        return self.ground.telemetry_datasets()
+
+    def test_every_event_is_recorded_in_downlink_order_with_its_tag_in_seconds(self):
+        """Each event is one row of the four `events/` datasets, in order, the last drain's included."""
+        events = [
+            EventRecord(NS, "mock.Numbers", "WARNING_LO", "a 1 b 2"),
+            EventRecord(1_500_000_000, "mock.Moded", "COMMAND", "mode fast ok True"),
+            EventRecord(2_250_000_000, "mock.Said", "ACTIVITY_LO", "said a"),
+            EventRecord(3 * NS, "mock.Said", "ACTIVITY_LO", "said b"),
+            EventRecord(3 * NS, "mock.Numbers", "WARNING_LO", "a 3 b 4"),
+            EventRecord(4 * NS, "mock.Said", "ACTIVITY_LO", "said last"),
+        ]
+        self.edge.writes += events[:2]
+        _tick(self.ground, 1)
+        self.edge.writes += events[2:3]
+        _tick(self.ground, 2)
+        self.edge.writes += events[3:5]
+        _tick(self.ground, 3)
+        self.edge.writes += events[5:]
+
+        datasets = self.ground.telemetry_datasets()
+
+        assert sorted(datasets) == [
+            "events/name",
+            "events/severity",
+            "events/t_s",
+            "events/text",
+        ], "the four event datasets, no telemetry"
+        times, units = datasets["events/t_s"]
+        assert times.dtype == np.float64, "the tag is float64"
+        assert times.tolist() == [1.0, 1.5, 2.25, 3.0, 3.0, 4.0], "one tag in s per event, in downlink order"
+        assert units == "s", "the tag is in seconds"
+        for key in ("name", "severity", "text"):
+            values, units = datasets[f"events/{key}"]
+            assert values.dtype.kind == "U", f"events/{key} holds strings"
+            assert values.tolist() == [getattr(event, key) for event in events], f"events/{key} is one row per event"
+            assert units == "", f"events/{key} has no units"
+
+    def test_a_run_with_no_event_has_no_events_group(self):
+        """Telemetry alone gives its datasets and none under `events/`."""
+        self.edge.writes.append(("mock.gain", NS, 0.5))
+
+        datasets = self.record(1)
+
+        assert sorted(datasets) == ["tlm/mock.gain", "tlm_t/mock.gain"], (
+            "a run without events has the telemetry datasets only"
+        )
+
+    def test_the_event_datasets_reach_the_run_file(self, tmp_path: Path):
+        """Two events written through the run-file writer read back one row each, first and last intact.
+
+        Args:
+            tmp_path: where the run file is written.
+        """
+        self.edge.writes += [
+            EventRecord(NS, "mock.Numbers", "WARNING_LO", "a 1 b 2"),
+            EventRecord(2 * NS, "mock.Said", "ACTIVITY_LO", "said a"),
+        ]
+        datasets = self.record(1, 2)
+        path = tmp_path / "run.h5"
+        ImuSpacecraft().write_run_file(path, {"t_s": (np.array([0.0]), "s"), **datasets})
+
+        run = read_run(path)
+
+        for key in ("t_s", "name", "severity", "text"):
+            assert len(run[f"events/{key}"]) == 2, f"events/{key} has one row per event"
+        assert run["events/t_s"].tolist() == [1.0, 2.0], "the tags read back"
+        assert [name.decode() for name in run["events/name"]] == ["mock.Numbers", "mock.Said"], "the names read back"

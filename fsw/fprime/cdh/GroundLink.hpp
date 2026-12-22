@@ -1,4 +1,4 @@
-// The ground's side of the deployment: commands up, responses and F´'s framed telemetry down, as a radio
+// The ground's side of the deployment: commands up, responses and F´'s framed telemetry and events down, as a radio
 // driver carries them.
 #ifndef CDH_GROUNDLINK_HPP
 #define CDH_GROUNDLINK_HPP

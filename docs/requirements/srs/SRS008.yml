@@ -1,0 +1,23 @@
+active: true
+derived: false
+header: |
+  Event downlink: every frame
+level: 3.2
+links:
+- SYS004: FvRpDTfJDBhkS3Qafr_sDD8gakAw9TTi9_aDwZZKKEo=
+normative: true
+rationale: |
+  The ground knows what the flight software reported only from the events that reach it, and the per-frame bound is
+  what makes "reaches it" falsifiable and keeps an event beside the telemetry of the frame that raised it, as the
+  telemetry requirement does for channels. An event withheld under F´'s stock severity filter, throttles or queue
+  sizes was never obliged.
+ref: ''
+reviewed: Ss-9YeErpRPN7NjN4zFwoyIGtuCOUObsymKsBQWRx4g=
+status: proposed
+text: |
+  By the end of every frame, the flight software shall have downlinked to the ground each event it emitted in that
+  frame, other than those it withholds under its standing event limits.
+verification-justification: |
+  Settled by the tests its verification item references, from what the ground receives. It does not establish frames
+  heavier than any tested.
+verification-method: test
