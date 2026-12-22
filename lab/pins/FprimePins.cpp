@@ -1,5 +1,8 @@
 #include "lab/pins/FprimePins.hpp"
 
+#include <chrono>
+#include <cstdlib>
+
 #include <stdexcept>
 #include <utility>
 
@@ -7,6 +10,10 @@
 #include "Os/Os.hpp"
 #include "config/FppConstantsAc.hpp"
 #include "fsw/fprime/platform/Cooperative.hpp"
+// SPIKE: reads TlmChan's per-boot hash seed.
+#define private public
+#include "Svc/TlmChan/TlmChan.hpp"
+#undef private
 #include WISE_FSW_TOPOLOGY_HEADER
 
 namespace Pins {
@@ -121,7 +128,10 @@ void boot(const std::string& prm_path, const std::vector<FwPrmIdType>& parameter
         throw std::runtime_error("parameters " + invalid + " are not valid after loading " + prm_path);
     }
     // SPIKE: the radio is ready from boot; the com stub's status reaches the queue at the first pump.
-    WiseFsw::groundLink.connect();
+    g_cooperative.timing = std::getenv("SPIKE_TIMING") != nullptr;
+    if (std::getenv("SPIKE_NO_READY") == nullptr) {
+        WiseFsw::groundLink.connect();
+    }
     drain();
 }
 
@@ -144,14 +154,36 @@ const U8* transmitBuffer(FwIndexType port, FwSizeType size) {
     return WiseFsw::labBusDriver.makeTransmitBuffer(port, size);
 }
 
+namespace {
+U64 g_segNs[5] = {};
+U64 g_steps = 0;
+
+U64 now() {
+    return static_cast<U64>(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch())
+            .count());
+}
+}  // namespace
+
 U32 step(U64 t_ns) {
     g_stepped = true;
+    const bool timing = g_cooperative.timing;
+    const U64 t0 = timing ? now() : 0;
     WiseFsw::simTime.set(t_ns);
     pumpOrRaise();
+    const U64 t1 = timing ? now() : 0;
     WiseFsw::labBusDriver.push();
     WiseFsw::simTime.tick();
+    const U64 t2 = timing ? now() : 0;
     // SPIKE: the comm rate group's Run, the queue and the framer run here, within the step.
     pumpOrRaise();
+    const U64 t3 = timing ? now() : 0;
+    if (timing) {
+        g_segNs[0] += t1 - t0;
+        g_segNs[1] += t2 - t1;
+        g_segNs[2] += t3 - t2;
+        g_steps++;
+    }
     g_postRounds = g_cooperative.lastRounds();
     if (g_postRounds > g_maxPostRounds) {
         g_maxPostRounds = g_postRounds;
@@ -185,7 +217,34 @@ std::vector<Response> takeResponses() {
 std::vector<long long> spikeStats() {
     return {static_cast<long long>(g_cooperative.maxRounds()), static_cast<long long>(g_maxPostRounds),
             static_cast<long long>(WiseFsw::groundLink.highWaterFrames()),
-            static_cast<long long>(WiseFsw::groundLink.highWaterBytes())};
+            static_cast<long long>(WiseFsw::groundLink.highWaterBytes()),
+            static_cast<long long>(WiseFsw::tlmSend.m_hashSeed),
+            static_cast<long long>(WiseFsw::tlmSend.m_tlmEntries[0].free),
+            static_cast<long long>(WiseFsw::tlmSend.m_tlmEntries[1].free)};
+}
+
+void spikeTiming(bool on) {
+    g_cooperative.timing = on;
+}
+
+std::vector<std::pair<std::string, long long>> spikeTimes() {
+    std::vector<std::pair<std::string, long long>> out;
+    out.emplace_back("steps", static_cast<long long>(g_steps));
+    out.emplace_back("pre_pump_ns", static_cast<long long>(g_segNs[0]));
+    out.emplace_back("push_tick_ns", static_cast<long long>(g_segNs[1]));
+    out.emplace_back("post_pump_ns", static_cast<long long>(g_segNs[2]));
+    for (FwSizeType i = 0; i < g_cooperative.taskCount(); i++) {
+        const std::string name = g_cooperative.task(i)->getName().toChar();
+        out.emplace_back("task_ns:" + name, static_cast<long long>(g_cooperative.taskNs[i]));
+        out.emplace_back("task_runs:" + name, static_cast<long long>(g_cooperative.taskRuns[i]));
+    }
+    for (FwSizeType i = 0; i < g_cooperative.queueCount(); i++) {
+        const Os::Queue* q = g_cooperative.queue(i);
+        const std::string name = q->getName().toChar();
+        out.emplace_back("queue_hwm:" + name, static_cast<long long>(q->getMessageHighWaterMark()));
+        out.emplace_back("queue_depth:" + name, static_cast<long long>(q->getDepth()));
+    }
+    return out;
 }
 
 }  // namespace Pins

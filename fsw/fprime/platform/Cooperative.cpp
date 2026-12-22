@@ -2,6 +2,8 @@
 
 #include "Fw/Types/Assert.hpp"
 
+#include <chrono>
+
 namespace Sim {
 
 void Cooperative::addTask(Os::Task* task) {
@@ -46,7 +48,15 @@ const Os::Queue* Cooperative::pump(FwSignedSizeType rounds) {
             return nullptr;
         }
         for (FwSizeType i = 0; i < this->m_taskCount; i++) {
-            this->m_tasks[i]->invokeRoutine();
+            if (this->timing) {
+                const auto t0 = std::chrono::steady_clock::now();
+                this->m_tasks[i]->invokeRoutine();
+                this->taskNs[i] += static_cast<U64>(
+                    std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count());
+                this->taskRuns[i]++;
+            } else {
+                this->m_tasks[i]->invokeRoutine();
+            }
         }
     }
     return this->pending();

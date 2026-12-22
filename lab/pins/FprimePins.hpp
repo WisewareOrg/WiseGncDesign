@@ -44,6 +44,8 @@ std::vector<Response> takeResponses();
 
 //! SPIKE: max pump rounds (any pump), max post-tick rounds, most frames and bytes one drain held.
 std::vector<long long> spikeStats();
+void spikeTiming(bool on);
+std::vector<std::pair<std::string, long long>> spikeTimes();
 
 }  // namespace Pins
 

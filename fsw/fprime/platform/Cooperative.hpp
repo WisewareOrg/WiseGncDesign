@@ -31,6 +31,15 @@ class Cooperative final : public Os::TaskRegistry, public Os::QueueRegistry {
     FwSignedSizeType lastRounds() const { return this->m_lastRounds; }
     FwSignedSizeType maxRounds() const { return this->m_maxRounds; }
 
+    //! SPIKE: when set, each task's routine is timed into taskNs.
+    bool timing = false;
+    U64 taskNs[CAPACITY] = {};
+    U64 taskRuns[CAPACITY] = {};
+    FwSizeType taskCount() const { return this->m_taskCount; }
+    Os::Task* task(FwSizeType i) const { return this->m_tasks[i]; }
+    FwSizeType queueCount() const { return this->m_queueCount; }
+    Os::Queue* queue(FwSizeType i) const { return this->m_queues[i]; }
+
   private:
     const Os::Queue* pending() const;
     FwSignedSizeType m_lastRounds = 0;

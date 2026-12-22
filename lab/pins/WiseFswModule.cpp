@@ -82,6 +82,8 @@ PYBIND11_MODULE(WISE_FSW_MODULE, m) {
         "packet's size as native U32).");
 
     m.def("spike_stats", []() { return Pins::spikeStats(); }, "SPIKE: pump and drain high waters.");
+    m.def("spike_timing", [](bool on) { Pins::spikeTiming(on); }, py::arg("on"), "SPIKE: times the step's parts.");
+    m.def("spike_times", []() { return Pins::spikeTimes(); }, "SPIKE: the step's parts' times.");
 
     m.def(
         "responses",
