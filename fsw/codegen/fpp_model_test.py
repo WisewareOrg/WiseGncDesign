@@ -234,7 +234,8 @@ def test_the_deployment_reads_back_with_every_connection_its_topology_declares(c
 def test_an_imported_sub_topology_s_connections_are_the_deployment_s_in_port_order(mock: Model):
     """The deployment holds the imported group's connections, ordered by their from-numbers.
 
-    The sub-topology's ports are read as the instance port each exposes, keyed `<topology>.<port>`.
+    The sub-topology's ports are read as the instance port each exposes, keyed `<topology>.<port>`;
+    the framework's sub-topologies' ports are read beside it.
 
     Args:
         mock: the mock model.
@@ -248,7 +249,7 @@ def test_an_imported_sub_topology_s_connections_are_the_deployment_s_in_port_ord
     assert mock.topologies["Gnc.Gnc"] == mock.topologies["Top.Deploy"][:3]
     assert mock.instances["Gnc.rg"] == Instance("Gnc.rg", "Gnc.RateGroup", 0x4000)
     assert mock.instances["Top.drv"] == Instance("Top.drv", "Top.Driver", 0x100)
-    assert mock.ports == {"Gnc.Gnc.tickIn": TopologyPort("Gnc.rg", "CycleIn")}
+    assert mock.ports["Gnc.Gnc.tickIn"] == TopologyPort("Gnc.rg", "CycleIn")
 
 
 def test_numeric_constants_are_read_by_qualified_name_and_others_are_not(mock: Model):
