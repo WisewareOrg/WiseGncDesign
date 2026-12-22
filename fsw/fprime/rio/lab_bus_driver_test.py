@@ -4,9 +4,9 @@ On a booted copy of the deployment, for every sensor role a configuration takes:
 one byte short of the role's message, and one over, each trip F´'s own assert at the step, which
 takes F´'s fatal route and ends the flight, and a buffer is made only before the first step, once
 per port. Back the other way, each step returns which transmit buffers its GNC wrote, holding the
-bytes it sent, flown on the test mock `MockActuation`; bytes of another size than a port's transmit
-buffer, or for a port with none, trip F´'s assert. Skipped without the deployment `just fsw` builds, as the `boot` and
-`bus_by_role` fixtures skip.
+bytes it sent, flown on the test mock `MockActuation`; bytes of another size than a port's
+transmit buffer, or for a port with none, trip F´'s assert. Skipped without the deployment
+`just fsw` builds, as the `boot` and `bus_by_role` fixtures skip.
 """
 
 import os
@@ -113,9 +113,9 @@ def test_a_receive_buffer_lab_bus_driver_cannot_deliver_ends_its_flight_with_f_p
     """Each role's buffer of another size than its message trips F´'s assert, which ends the flight.
 
     One short of the role's message fails the connected port's deserialization, and one over
-    fails LabBusDriver's check that the port consumed every byte. A copy that raised is never
-    reused, so each flies a copy of its own; a copy whose buffer fits steps first, so the raise
-    comes from the size under test.
+    fails LabBusDriver's check that the port consumed every byte. The flight ends, so each size
+    flies a copy of its own; a copy whose buffer fits steps first, so the fatal text comes from
+    the size under test.
 
     Args:
         configuration: the configuration.
