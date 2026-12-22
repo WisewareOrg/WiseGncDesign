@@ -129,6 +129,15 @@ def test_dats_made_against_one_dictionary_parse_it_once_and_each_decodes_to_its_
     construct_dicts = PrmJsonLoader.construct_dicts
 
     def counting(self: PrmJsonLoader, *args: Any) -> Any:
+        """F´'s parse of a dictionary, recorded and passed through.
+
+        Args:
+            self: the loader.
+            *args: the dictionary's path.
+
+        Returns:
+            What F´'s parse returns.
+        """
         parses.append(args)
         return construct_dicts(self, *args)
 
