@@ -70,9 +70,3 @@ fly notebook *args: fsw
 python: fsw
     uv run --locked check-python
 
-# Time both parity notebooks' capped flights per build, and their collection alone, here and in `other`.
-bench other="" runs="5": fsw
-    hyperfine --warmup 1 --runs {{runs}} --export-markdown monte_carlo/bench.md \
-      -L tree "{{justfile_directory()}}{{ if other == "" { "" } else { "," + other } }}" \
-      -L mode "-k fprime,-k python,--collect-only" \
-      'uv run --no-sync --directory {tree} pytest algorithms/imu_dead_reckoning/parity.py algorithms/wheel_spinner/parity.py -n 0 -q {mode}'
