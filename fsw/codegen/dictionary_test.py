@@ -493,34 +493,36 @@ class TestStringChannels:
 @pytest.mark.parametrize(
     "build",
     [
-        lambda tmp_path, render_mock: Dictionary(
-            Path(shutil.copy(render_mock(tmp_path / "source").path, tmp_path / "given.json"))
+        lambda tmp_path, render_mock: (
+            Dictionary(given := Path(shutil.copy(render_mock(tmp_path / "source").path, tmp_path / "given.json"))),
+            given.resolve(),
         ),
-        lambda tmp_path, render_mock: render_mock(tmp_path / "mock"),
-        lambda tmp_path, render_mock: Dictionary.from_sub_topology("MockFrame", contract=MOCK),
+        lambda tmp_path, render_mock: (render_mock(tmp_path / "mock"), None),
+        lambda tmp_path, render_mock: (Dictionary.from_sub_topology("MockFrame", contract=MOCK), None),
     ],
     ids=["read_from_a_path", "from_component", "from_sub_topology"],
 )
 def test_a_dictionary_holds_the_file_it_was_read_from_and_a_generated_one_s_file_lasts(
     tmp_path: Path,
     render_mock: Callable[..., Dictionary],
-    build: Callable[[Path, Callable[..., Dictionary]], Dictionary],
+    build: Callable[[Path, Callable[..., Dictionary]], tuple[Dictionary, Path | None]],
 ):
     """`path` is a resolved file that parses as the dictionary JSON, and stays so after another is generated.
 
     Args:
         tmp_path: where the models and the given file are written.
         render_mock: renders the mock.
-        build: makes the dictionary under test.
+        build: makes the dictionary under test, and the file it was read from when it was read from one.
     """
     (tmp_path / "source").mkdir()
     (tmp_path / "mock").mkdir()
     (tmp_path / "other").mkdir()
-    dictionary = build(tmp_path, render_mock)
+    dictionary, given = build(tmp_path, render_mock)
     first = dictionary.path.read_text()
 
     render_mock(tmp_path / "other", base_id=0x2000)
 
+    assert given is None or dictionary.path == given, "a dictionary read from a file holds that file"
     assert dictionary.path == dictionary.path.resolve(), "the path is resolved"
     assert "metadata" in json.loads(dictionary.path.read_text()), "the file is the dictionary's JSON"
     assert dictionary.path.read_text() == first, "generating another dictionary leaves this one's file as it was"
