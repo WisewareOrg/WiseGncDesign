@@ -2,8 +2,8 @@
 
 The procedure is an `async def` driven on simulated time by the module's own loop, with no event
 loop and no wall clock: each `await` yields, and each tick resumes the coroutine until it waits
-again. The module also records every telemetry write the radio edge reports, with the flight
-software's time tag, and every command with its response, so one recorder serves every build. Downlinks
+again. The module also records every telemetry write and every event the radio edge reports, with the
+flight software's time tag, and every command with its response, so one recorder serves every build. Downlinks
 are kept raw during the run and decoded when a value is read, each channel in one batch.
 """
 
@@ -79,7 +79,7 @@ class Ground(sysModel.SysModel):
     The simulation runs the module every `period_s`, a whole multiple of the flight software's
     period, after the flight software at each instant. Once the procedure returns, the module
     calls `stop` and is not run again; the flight goes on, and `telemetry_datasets` takes every
-    write the radio edge still holds.
+    write and event the radio edge still holds.
 
     Attributes:
         period_s: s, the period of the task the simulation runs this module in.
@@ -301,18 +301,27 @@ class Ground(sysModel.SysModel):
             )
 
     def telemetry_datasets(self) -> dict[str, tuple[np.ndarray, str]]:
-        """Every telemetry write the radio edge reports, as run-file datasets, each channel decoded in one batch.
+        """Every telemetry write and event the radio edge reports, as run-file datasets, channels decoded in batches.
 
         The downlink the radio edge still holds is taken first, so a write after the module's last
         tick is recorded too.
 
         Returns:
             For each channel written at least once, `tlm/<instance>.<channel>` to its values and
-            units, and `tlm_t/<instance>.<channel>` to each write's flight software time tag in s.
+            units, and `tlm_t/<instance>.<channel>` to each write's flight software time tag in s;
+            when the radio edge reported any event, `events/t_s` (each event's flight software time
+            tag in s), `events/name`, `events/severity` and `events/text`, one row per event in the
+            order downlinked.
         """
         self._downlinks.append(self._edge.telemetry())
         datasets = {}
         for name, (times, values) in self._edge.decode(self._downlinks).items():
             datasets[f"tlm/{name}"] = (values, self._edge.dictionary.telemetry_channel(name).units)
             datasets[f"tlm_t/{name}"] = (times / _NANOSECONDS_PER_SECOND, "s")
+        if events := self._edge.events(self._downlinks):
+            t_ns, names, severities, texts = zip(*events, strict=True)
+            datasets["events/t_s"] = (np.array(t_ns) / _NANOSECONDS_PER_SECOND, "s")
+            datasets["events/name"] = (np.array(names), "")
+            datasets["events/severity"] = (np.array(severities), "")
+            datasets["events/text"] = (np.array(texts), "")
         return datasets
