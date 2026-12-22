@@ -1,0 +1,19 @@
+active: true
+derived: false
+header: |
+  Downlink of telemetry
+level: 3
+links: []
+normative: true
+rationale: |
+  The telemetry downlink as a capability, provided by every build's CDH, so its rungs have a parent.
+  Every verdict in this tree is judged from the telemetry it brings down.
+ref: ''
+reviewed: sUvhMLLV8WYwVKoAV0-VImBvjLou3jvYdDZ9dr3ufp4=
+status: proposed
+text: |
+  Whichever build flies, the flight software shall downlink its telemetry to the ground.
+verification-justification: |
+  Settled by its children, each verified by the automated tests its verification
+  item references. No check settles telemetry the flight software never writes.
+verification-method: test

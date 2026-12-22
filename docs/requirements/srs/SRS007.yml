@@ -1,0 +1,21 @@
+active: true
+derived: false
+header: |
+  Telemetry downlink: every frame
+level: 2.2
+links:
+- SYS003: sUvhMLLV8WYwVKoAV0-VImBvjLou3jvYdDZ9dr3ufp4=
+normative: true
+rationale: |
+  A verdict judged from a record that lost a value judges the flight software on data it did not
+  produce.
+ref: ''
+reviewed: s_25BtZs3--B0IIa9LIwj_euPGlmJUQgOafP8_fBH_g=
+status: proposed
+text: |
+  For every frame, the flight software shall downlink the latest value, with its time tag, of each
+  telemetry channel written since the previous frame or, for the first frame, since boot.
+verification-justification: |
+  Settled on both builds by the tests TST004<!-- Each frame's telemetry, both builds --> references, which observe what the
+  ground receives. It does not establish loads heavier than any tested frame.
+verification-method: test
