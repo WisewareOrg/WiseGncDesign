@@ -517,8 +517,10 @@ def test_a_dictionary_holds_the_file_it_was_read_from_and_a_generated_one_s_file
     (tmp_path / "mock").mkdir()
     (tmp_path / "other").mkdir()
     dictionary = build(tmp_path, render_mock)
+    first = dictionary.path.read_text()
 
     render_mock(tmp_path / "other", base_id=0x2000)
 
     assert dictionary.path == dictionary.path.resolve(), "the path is resolved"
     assert "metadata" in json.loads(dictionary.path.read_text()), "the file is the dictionary's JSON"
+    assert dictionary.path.read_text() == first, "generating another dictionary leaves this one's file as it was"

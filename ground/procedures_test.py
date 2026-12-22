@@ -761,15 +761,20 @@ class TestEventRecording:
 
         datasets = self.ground.telemetry_datasets()
 
-        assert sorted(datasets) == ["events/name", "events/severity", "events/t_s", "events/text"]
+        assert sorted(datasets) == [
+            "events/name",
+            "events/severity",
+            "events/t_s",
+            "events/text",
+        ], "the four event datasets, no telemetry"
         times, units = datasets["events/t_s"]
         assert times.dtype == np.float64, "the tag is float64"
         assert times.tolist() == [1.0, 1.5, 2.25, 3.0, 3.0, 4.0], "one tag in s per event, in downlink order"
-        assert units == "s"
-        for key, field in (("name", 1), ("severity", 2), ("text", 3)):
+        assert units == "s", "the tag is in seconds"
+        for key in ("name", "severity", "text"):
             values, units = datasets[f"events/{key}"]
             assert values.dtype.kind == "U", f"events/{key} holds strings"
-            assert values.tolist() == [event[field] for event in events], f"events/{key} is one row per event"
+            assert values.tolist() == [getattr(event, key) for event in events], f"events/{key} is one row per event"
             assert units == "", f"events/{key} has no units"
 
     def test_a_run_with_no_event_has_no_events_group(self):

@@ -11,7 +11,7 @@ import json
 import struct
 from collections.abc import Callable
 from types import ModuleType
-from typing import Any
+from typing import Any, NamedTuple
 
 import numpy as np
 import pytest
@@ -37,24 +37,39 @@ EVENT_KINDS = [
 ]
 """The mock's events: name, arguments, time tag in ns, severity and the text its format gives them."""
 
+
+class Malformed(NamedTuple):
+    """A packet that is not one whole event.
+
+    Attributes:
+        label: the row's name.
+        bad: gives the packet's bytes from the packer.
+        message: the refusal's message, as a pattern.
+    """
+
+    label: str
+    bad: Callable[[TlmPacker], bytes]
+    message: str
+
+
 MALFORMED = [
-    (
+    Malformed(
         "unknown_id",
         lambda packer: packer.event_packet("mock.Numbers", NS, [7, -3], event_id=0x1003),
         r"downlinked packet 1 is not a decodable event: ",
     ),
-    (
+    Malformed(
         "shorter_than_an_id",
         lambda packer: packer.event_packet("mock.Numbers", NS, [7, -3])[:4],
         r"downlinked packet 1 is not one whole event: 0 decoded, 0 of 2 bytes",
     ),
-    (
+    Malformed(
         "one_trailing_byte",
         lambda packer: packer.event_packet("mock.Numbers", NS, [7, -3]) + b"\0",
         r"downlinked packet 1 is not one whole event: 1 decoded, 23 of 24 bytes",
     ),
 ]
-"""Each way a packet is not one whole event: its id, its bytes from the packer, and the refusal's message."""
+"""Each way a packet is not one whole event."""
 
 
 def _test_command(dictionary: Dictionary) -> bytes:
@@ -260,7 +275,9 @@ class TestStationCodec:
         good = self.packer.packet([(GAIN, NS, 0.5)])
         bad = self.packer.packet([(GAIN, NS, 0.5)], descriptor)
 
-        with pytest.raises(ValueError, match=rf"downlinked packet 1 is {descriptor}, not FW_PACKET_TELEM"):
+        with pytest.raises(
+            ValueError, match=rf"downlinked packet 1 is {descriptor}, not FW_PACKET_TELEM or FW_PACKET_LOG"
+        ):
             self.station.decode([self.packer.downlink([good, bad])])
 
     def test_decode_skips_event_packets_and_decodes_the_telemetry_around_them(self):
@@ -466,11 +483,9 @@ class TestStationCodec:
         """A drain of telemetry only gives no event."""
         telemetry = self.packer.packet([(GAIN, NS, 0.5)])
 
-        assert self.station.events([self.packer.downlink([telemetry])]) == []
+        assert self.station.events([self.packer.downlink([telemetry])]) == [], "telemetry alone holds no event"
 
-    @pytest.mark.parametrize(
-        ("bad", "match"), [(row[1], row[2]) for row in MALFORMED], ids=[row[0] for row in MALFORMED]
-    )
+    @pytest.mark.parametrize(("bad", "match"), [pytest.param(row.bad, row.message, id=row.label) for row in MALFORMED])
     def test_a_packet_that_is_not_exactly_one_whole_event_is_refused_naming_it(
         self, bad: Callable[[TlmPacker], bytes], match: str
     ):

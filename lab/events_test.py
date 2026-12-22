@@ -29,16 +29,18 @@ COMMANDS = [
         "cmdDisp.CMD_NO_OP",
         {},
         ["cmdDisp.OpCodeDispatched", "cmdDisp.NoOpReceived", "cmdDisp.OpCodeCompleted"],
-        ("cmdDisp.NoOpReceived", "Received a NO-OP command"),
+        "cmdDisp.NoOpReceived",
+        "Received a NO-OP command",
     ),
     (
         "cmdDisp.CMD_TEST_CMD_1",
         {"arg1": -3, "arg2": 1.5, "arg3": 7},
         ["cmdDisp.OpCodeDispatched", "cmdDisp.TestCmd1Args", "cmdDisp.OpCodeCompleted"],
-        ("cmdDisp.TestCmd1Args", "TEST_CMD_1 args: I32: -3, F32: 1.500000, U8: 7"),
+        "cmdDisp.TestCmd1Args",
+        "TEST_CMD_1 args: I32: -3, F32: 1.500000, U8: 7",
     ),
 ]
-"""Each command, its arguments, the names of the events it raises in order, and one event's name and text."""
+"""Each command, its arguments, the names of the events it raises in order, and the name and text of one of them."""
 
 
 class TestEventsDownlink:
@@ -85,12 +87,13 @@ class TestEventsDownlink:
 
         version = [event for event in self.drain() if event.name == VERSION]
 
-        assert [event.t_ns for event in version] == [0], "the version is tagged with boot's time"
+        assert len(version) == 1, "the first frame carries the framework version event"
+        assert version[0].t_ns == 0, "the version is tagged with boot's time"
         assert pinned_tag in version[0].text, "the version is the pinned F´ tag"
 
-    @pytest.mark.parametrize(("command", "args", "names", "one"), COMMANDS, ids=["no_op", "test_cmd_1"])
+    @pytest.mark.parametrize(("command", "args", "names", "event_name", "text"), COMMANDS, ids=["no_op", "test_cmd_1"])
     def test_a_command_s_events_come_down_in_the_frame_that_ran_it_tagged_with_its_time(
-        self, command: str, args: dict[str, Any], names: list[str], one: tuple[str, str]
+        self, command: str, args: dict[str, Any], names: list[str], event_name: str, text: str
     ):
         """A command's events are down after the step that ran it, in order, tagged with that step's time.
 
@@ -98,7 +101,8 @@ class TestEventsDownlink:
             command: the command uplinked.
             args: its arguments.
             names: the names of the events it raises, in order.
-            one: the name and text of one of them.
+            event_name: the name of one of them.
+            text: its text.
         """
         self.step(FIRST)
         self.drain()
@@ -110,7 +114,7 @@ class TestEventsDownlink:
         raised = [event for event in events if event.name in names]
         assert [event.name for event in raised] == names, "the command's events come down in emission order"
         assert {event.t_ns for event in raised} == {2 * NS}, "each carries the step's time"
-        assert [event.text for event in raised if event.name == one[0]] == [one[1]], "its text is as F´ renders it"
+        assert [record.text for record in raised if record.name == event_name] == [text], "its text is as F´ renders it"
 
     def test_an_event_the_default_filter_suppresses_does_not_come_down(self):
         """Boot registers opcodes at DIAGNOSTIC, which the default filter does not admit; none comes down."""
