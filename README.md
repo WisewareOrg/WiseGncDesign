@@ -61,13 +61,13 @@ the simulation is in
 and how it meets the sim in
 [ADR 0006 rev 1](docs/decisions/0006-meet-the-sim-as-a-hardware-in-the-loop-rig-on-bus-bytes.md);
 how it is commanded, how its telemetry is recorded and where the dictionary comes from are in
-[ADR 0004 rev 3](docs/decisions/0004-hold-both-builds-to-one-fpp-contract-spoken-in-fprime-s-names.md).
+[ADR 0004 rev 4](docs/decisions/0004-hold-both-builds-to-one-fpp-contract-spoken-in-fprime-s-names.md).
 
 Generated code is never committed. Only hand-written sources are tracked: FPP, `.in` templates,
 CMake, Python, C++ and docs. Anything rendered or generated (rendered templates, F´ autocoder
 output, generated converters, dictionaries, built extensions, type stubs) is produced at build or
 import time into a build or temp directory and stays untracked. A Python build's dictionary is one
-case, generated into a temp dir as ADR 0004 rev 3 records.
+case, generated into a temp dir as ADR 0004 rev 4 records.
 
 ### Requirements and missions
 
