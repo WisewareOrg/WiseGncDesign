@@ -3,7 +3,6 @@
 #include <stdexcept>
 #include <utility>
 
-#include "Fw/Types/Assert.hpp"
 #include "Os/Os.hpp"
 #include "config/FppConstantsAc.hpp"
 #include "fsw/fprime/platform/Cooperative.hpp"
@@ -65,28 +64,10 @@ void pumpOrRaise(int rounds = Sim::Cooperative::MAX_ROUNDS) {
     }
 }
 
-//! doAssert throws through F´'s and the flight code's frames, which are compiled with -fno-exceptions. That unwinds
-//! because gcc emits unwind tables by default (-fasynchronous-unwind-tables); a flag that drops them makes an assert
-//! std::terminate. Destructors in the skipped frames do not run, so a copy that asserted is never used again.
-class RaisingAssertHook final : public Fw::AssertHook {
-  public:
-    void printAssert(const CHAR* msg) override { this->m_text = msg; }
-    void doAssert() override { throw std::runtime_error(this->m_text); }
-
-  private:
-    std::string m_text{};
-};
-
-RaisingAssertHook g_assertHook;
-
 }  // namespace
 
 int defaultRounds() {
     return Sim::Cooperative::MAX_ROUNDS;
-}
-
-void registerAssertHook() {
-    g_assertHook.registerHook();
 }
 
 void boot(const std::string& prm_path, const std::vector<FwPrmIdType>& parameter_ids) {

@@ -130,10 +130,6 @@ The Python bindings that host the flight software (`lab/pins/`, the pybind modul
 equipment, not flight code: they may throw, use RTTI and allocate, and their allocations are not
 the flight software's.
 
-**An F´ assert raises in Python.** The bindings' assert hook throws a C++ exception, which pybind11
-turns into a Python error a test can catch. The exception unwinds through flight frames compiled
-with `-fno-exceptions` and runs none of their destructors, as `RaisingAssertHook` in
-`lab/pins/FprimePins.cpp` explains. So a deployment that asserted is discarded and a fresh copy
-loaded, never used again. Aborting on an assert instead would end the test run and leave no test
-able to check that an assert fires; compiling the flight code with exceptions in test builds would
-leave the flags not holding the code tested.
+**An F´ assert takes F´'s fatal route.** The bindings do not hook F´'s asserts: an assert reaches
+`AssertFatalAdapter`, `FatalHandler` and `SIGABRT`, which ends the process flying the deployment.
+`pytest-xdist` confines that to the worker that flew it.

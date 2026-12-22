@@ -14,7 +14,6 @@ namespace py = pybind11;
 PYBIND11_MODULE(WISE_FSW_MODULE, m) {
     m.doc() = "The WiseFsw F´ deployment, run inside the simulation's process; set up by boot, once per copy.";
 
-    Pins::registerAssertHook();
     busConverterPins(m);
 
     m.def(

@@ -1,5 +1,5 @@
 // The pins' half that meets the flight software, in plain types. Unlike flight code, which builds with -fno-exceptions,
-// it builds with -fexceptions, so the assert hook can raise in Python.
+// it builds with -fexceptions, so the pins can raise their refusals in Python.
 #ifndef LAB_PINS_FPRIMEPINS_HPP
 #define LAB_PINS_FPRIMEPINS_HPP
 
@@ -18,9 +18,6 @@ struct Response {
 
 //! The rounds pump() runs by default before it gives up on a queue.
 int defaultRounds();
-
-//! Raises an F´ assert in Python as a std::runtime_error carrying F´'s own text.
-void registerAssertHook();
 
 //! The pins of the same names, whose docstrings say what they do; a bad argument throws as it raises in Python.
 void boot(const std::string& prm_path, const std::vector<FwPrmIdType>& parameter_ids);
