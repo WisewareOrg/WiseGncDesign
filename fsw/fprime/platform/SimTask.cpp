@@ -1,6 +1,5 @@
 #include "fsw/fprime/platform/SimTask.hpp"
 
-#include "Fw/Types/Assert.hpp"
 #include "Os/Delegate.hpp"
 
 namespace Sim {
@@ -16,8 +15,7 @@ void SimTask::suspend(SuspensionType) {}
 void SimTask::resume() {}
 
 Os::TaskInterface::Status SimTask::_delay(const Fw::TimeInterval&) {
-    FW_ASSERT(false);
-    return Status::NOT_SUPPORTED;
+    return Status::OP_OK;
 }
 
 bool SimTask::isCooperative() {

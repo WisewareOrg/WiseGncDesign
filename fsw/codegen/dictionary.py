@@ -30,7 +30,7 @@ from fsw.codegen.deployment import (
 )
 from fsw.codegen.fpp_model import Instance
 
-__all__ = ["Channel", "ChannelWrites", "Command", "Dictionary", "Parameter", "Type"]
+__all__ = ["Channel", "ChannelWrites", "Command", "Dictionary", "Parameter", "StringChannel", "Type"]
 
 _INTERFACES = REPOSITORY / "fsw" / "fpp" / "interfaces"
 
@@ -225,6 +225,57 @@ class Channel:
             raise ValueError(f"channel {self.name} has no constant {error}") from error
 
 
+def _units(text: str) -> str:
+    """The units after the value's placeholder in a channel's FPP `format`.
+
+    Args:
+        text: the channel's `format`, such as `"{.3f} m"`.
+
+    Returns:
+        The text after the placeholder, `m` for that one, else `""`.
+    """
+    match = re.fullmatch(r"\{[^}]*\}\s*(.*)", text)
+    return match[1] if match else ""
+
+
+class StringChannel(NamedTuple):
+    """One telemetry channel of F´'s `string` kind.
+
+    A string has no fixed wire dtype, so it has no `Type`.
+
+    Attributes:
+        id: the channel's ID.
+        name: `<instance>.<channel>`.
+        units: the units after the value's placeholder in the channel's FPP `format`.
+    """
+
+    id: int
+    name: str
+    units: str
+
+    def pack_many(self, written: Sequence[str]) -> np.ndarray:
+        """Every write's text in one array.
+
+        Args:
+            written: each write's text.
+
+        Returns:
+            (N,) strings.
+        """
+        return np.array(list(written), dtype=str)
+
+    def from_raw(self, raw: Sequence[bytes]) -> np.ndarray:
+        """The texts of writes held as UTF-8 bytes, as `pack_many` returns them.
+
+        Args:
+            raw: each write's bytes, without its length prefix.
+
+        Returns:
+            (N,) strings.
+        """
+        return self.pack_many([text.decode() for text in raw])
+
+
 def _unqualified(name: str) -> str:
     """An entry's name without its instance's module.
 
@@ -245,13 +296,17 @@ class Dictionary:
     Attributes:
         metadata: the dictionary's `metadata` object.
         responses: `Fw.CmdResponse`'s constants by name.
-        channels_by_id: every channel by its ID.
+        channels_by_id: every coded channel by its ID.
+        strings: every channel of F´'s `string` kind by its name.
+        uncoded: the name of every struct channel of an F´ subtopology's instance by its ID.
         parameters_by_id: every parameter by its ID.
     """
 
     metadata: Mapping[str, Any]
     responses: Mapping[str, int]
     channels_by_id: Mapping[int, Channel]
+    strings: Mapping[str, StringChannel]
+    uncoded: Mapping[int, str]
     parameters_by_id: Mapping[int, Parameter]
 
     def __init__(self, path: Path) -> None:
@@ -265,8 +320,9 @@ class Dictionary:
             path: the JSON file F´ generated.
 
         Raises:
-            ValueError: naming a channel whose type is not a primitive, an enum, or an array of
-                primitives or of such arrays.
+            ValueError: naming a channel whose type is not a string, a primitive, an enum, or an array of
+                primitives or of such arrays, unless the channel is an F´ subtopology's instance's, which
+                is held in `uncoded`.
         """
         document = json.loads(Path(path).read_text())
         self.metadata = document["metadata"]
@@ -287,14 +343,22 @@ class Dictionary:
                 types = None
             self._commands[name] = Command(name, entry["opcode"], params, types, entry["commandKind"])
         self._channels: dict[str, Channel] = {}
+        self.strings = {}
+        self.uncoded = {}
+        subtopologies = {path.name for path in (CLONE / "Svc" / "Subtopologies").iterdir() if path.is_dir()}
         for entry in document["telemetryChannels"]:
             name = _unqualified(entry["name"])
-            units = re.fullmatch(r"\{[^}]*\}\s*(.*)", entry.get("format", ""))
+            if entry["type"].get("kind") == "string":
+                self.strings[name] = StringChannel(entry["id"], name, _units(entry.get("format", "")))
+                continue
             try:
                 ftype = self.type(entry["type"]["name"])
             except ValueError as error:
+                if entry["name"].split(".", 1)[0] in subtopologies:
+                    self.uncoded[entry["id"]] = name
+                    continue
                 raise ValueError(f"channel {name} has {error}") from error
-            self._channels[name] = Channel(entry["id"], name, units[1] if units else "", ftype)
+            self._channels[name] = Channel(entry["id"], name, _units(entry.get("format", "")), ftype)
         self.channels_by_id = {c.id: c for c in self._channels.values()}
         self.parameters_by_id = {
             entry["id"]: Parameter(entry["id"], _unqualified(entry["name"])) for entry in document["parameters"]
@@ -312,9 +376,9 @@ class Dictionary:
         is generated once per process for each content of its inputs, which the key hashes: the
         deployment, the model, every `.fpp` and `.fppi` under `fsw/fpp/interfaces`, every `.fppi`
         beside a file of `model`, the framework files and the clone's tag.
-        A generated dictionary with a channel of a type not coded fails its load with the
-        `ValueError` `Dictionary` raises, and a model `fpp-to-dict` rejects raises `RuntimeError`
-        with the tool's stderr.
+        A generated dictionary with a channel of a type neither coded nor `string` fails its load with the
+        `ValueError` `Dictionary` raises, unless the channel is an F´ subtopology's, and a model
+        `fpp-to-dict` rejects raises `RuntimeError` with the tool's stderr.
 
         Args:
             model: the component's `.fpp` files.
@@ -456,6 +520,26 @@ class Dictionary:
         """
         if name not in self._channels:
             raise KeyError(f"no channel {name!r}; the dictionary has {sorted(self._channels)}")
+        return self._channels[name]
+
+    def telemetry_channel(self, name: str) -> Channel | StringChannel:
+        """One channel of either kind by its name.
+
+        Args:
+            name: `<instance>.<channel>`.
+
+        Returns:
+            The channel, a string channel or a coded one.
+
+        Raises:
+            KeyError: when the dictionary has no such channel.
+        """
+        if name in self.strings:
+            return self.strings[name]
+        if name not in self._channels:
+            raise KeyError(
+                f"no telemetry channel {name!r}; the dictionary has {sorted([*self._channels, *self.strings])}"
+            )
         return self._channels[name]
 
     def command(self, name: str) -> Command:

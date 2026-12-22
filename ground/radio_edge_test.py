@@ -1,24 +1,38 @@
 """What every radio edge decodes alike: the Python build's and the F´ build's.
 
-Both are held to one dictionary from FPP alone, the `MockFrame` sub-topology's, so neither needs the
-F´ build. Each test feeds a build the writes in its own downlink form and reads back what the
-ground reads.
+The decode contract holds both to one dictionary from FPP alone, the `MockFrame` sub-topology's,
+feeding a build the writes in its own downlink form and reading back what the ground reads. Both
+builds are also flown on one stimulus, each on its own flight software, and what the ground reads
+from each is compared.
 """
 
 import json
+from collections.abc import Callable
 from pathlib import Path
 from types import ModuleType
-from typing import Protocol
+from typing import Any, NamedTuple, Protocol
 
 import numpy as np
 import pytest
 
+from conftest import _parameters
+from fsw.codegen.deployment import configuration_model, contract_model
+from fsw.codegen.fpp_model import Instance
+from fsw.codegen.members import members
 from fsw.mock import MOCK
+from fsw.mock.actuator.actuator import Actuator
 from fsw.mock.mock_gnc import Sink, Source
 from fsw.python import FrameRunner
+from ground import parameters
 from ground.conftest import NS, TlmPacker, Write
 from ground.fprime_station import FprimeStation
 from ground.radio_edge import RadioEdge
+from harness.mission import member_classes
+from harness.parity import channel_difference
+from lab import Adapter, built
+
+FRAMES = 3
+"""Frames each build flies: the first, which carries nav's twice-written channel, and two after it."""
 
 LEVEL = "source.level"
 """An F64 channel of the mock."""
@@ -154,15 +168,6 @@ class TestDecodeContract:
         assert decoded[RECEIVED].times.tolist() == [3 * NS], "another channel keeps its own tag"
         assert decoded[RECEIVED].values.tolist() == [4.0], "another channel keeps its own value"
 
-    def test_a_channel_written_twice_with_one_tag_keeps_both_values_in_order(self):
-        """Two writes of one channel at one tag both come back, in the order written."""
-        drain = self.build.downlink([(LEVEL, NS, 0.5), (LEVEL, NS, 0.25), (LEVEL, NS, 0.125)])
-
-        writes = self.build.edge.decode([drain])[LEVEL]
-
-        assert writes.times.tolist() == [NS] * 3, "no write is dropped for sharing a tag"
-        assert writes.values.tolist() == [0.5, 0.25, 0.125], "the writes keep the order written"
-
     def test_names_keeps_those_channels_and_no_other(self):
         """`names` keeps the channels named, whatever their place in the drain."""
         drain = self.build.downlink([(LEVEL, NS, 1.0), (RECEIVED, NS, 2.0)])
@@ -200,3 +205,130 @@ class TestDecodeContract:
 
         assert list(self.build.edge.decode([first, second])) == [LEVEL, RECEIVED], "oldest first write first"
         assert list(self.build.edge.decode([second, first])) == [RECEIVED, LEVEL], "the drains' order decides it"
+
+
+class Flown(NamedTuple):
+    """A build's flight software, booted, and the ground's radio edge to it.
+
+    Attributes:
+        edge: the radio edge.
+        tick: steps the flight software one frame, `(t_ns, messages_by_role)`.
+    """
+
+    edge: RadioEdge
+    tick: Callable[[int, dict[str, Any]], Any]
+
+
+@pytest.fixture(params=["python", "fprime"])
+def flown(request: pytest.FixtureRequest, tmp_path: Path) -> Flown:
+    """Each build's `MockActuation`, booted; the F´ build skips unbuilt.
+
+    Args:
+        request: the build's name.
+        tmp_path: where the Python build's record is written.
+
+    Returns:
+        The build's edge and its tick.
+    """
+    if request.param == "fprime":
+        adapter, station = request.getfixturevalue("mock_actuation_adapter")
+        return Flown(station, adapter.tick)
+    record = tmp_path / "run_0000.prm.json"
+    record.write_text(json.dumps({"MockActuation.actuator": {}}))
+    runner = FrameRunner("MockActuation", record, (Actuator,), contract=MOCK)
+    runner.boot()
+    return Flown(runner, runner.tick)
+
+
+class TestBothBuildsDownlinkAlike:
+    """What the ground reads from each build flying one stimulus."""
+
+    def test_a_channel_written_twice_in_a_frame_downlinks_its_last_write(self, flown: Flown):
+        """`actuator.tally` comes down once per frame, at its last write, whatever wrote it.
+
+        `actuator.mark` counts one, as a step does. A mark is uplinked before each of two ticks, and
+        the mock steps at the first only, so the first frame writes the tally twice and the second
+        once. The tally counts 1, 2, 3 in write order, and the ground reads 2 then 3.
+
+        Args:
+            flown: the build.
+        """
+        for tick in (1, 2):
+            flown.edge.uplink("actuator.mark", {}, tick)
+            flown.tick(tick * NS, {})
+
+        times, tallies = flown.edge.decode([flown.edge.telemetry()], ["actuator.tally"])["actuator.tally"]
+
+        assert times.tolist() == [NS, 2 * NS], "one write per frame, at its frame's tag"
+        assert tallies.tolist() == [2, 3], "the frame's last write"
+
+
+class TestBothBuildsDownlinkTheGnc:
+    """What the ground reads from each build of a configuration flying one stimulus."""
+
+    @pytest.fixture(autouse=True)
+    def _flown(
+        self,
+        fprime_configuration: str,
+        algorithm_instances: Callable[[str], tuple[Instance, ...]],
+        messages_by_role: dict[str, Any],
+        tmp_path: Path,
+    ) -> None:
+        """Flies both builds of the configuration on one record and one stimulus, and keeps the channels' decodes.
+
+        The record gives each parameter the next of 0.5, 1.5, 2.5, ..., so a float channel the members
+        compute from them is not zero, and the arrange ends by checking one is.
+
+        Args:
+            fprime_configuration: the configuration.
+            algorithm_instances: each configuration's algorithm instances.
+            messages_by_role: a message for each sensor role the configuration takes.
+            tmp_path: where the record is written.
+        """
+        if not built(fprime_configuration):
+            pytest.skip(f"the F´ build of {fprime_configuration} is absent; run `just fsw`")
+        contract = contract_model()
+        prm_record = parameters.write(
+            {
+                instance.name: _parameters(contract, instance.component, lambda count: [n + 0.5 for n in range(count)])
+                for instance in algorithm_instances(fprime_configuration)
+            },
+            tmp_path / "run_0000.prm.json",
+        )
+        model = configuration_model(fprime_configuration)
+        self.channels = [
+            f"{instance.name.split('.', 1)[1]}.{channel.name}"
+            for group in members(model, fprime_configuration).values()
+            for instance in group
+            for channel in model.components[instance.component].channels
+        ]
+        python = FrameRunner(fprime_configuration, prm_record, member_classes(fprime_configuration))
+        adapter = Adapter(fprime_configuration, prm_record)
+        fprime = FprimeStation(adapter, adapter.dictionary)
+        python.boot()
+        adapter.boot()
+        for frame in range(1, FRAMES + 1):
+            python.tick(frame * NS, messages_by_role)
+            adapter.tick(frame * NS, messages_by_role)
+        self.decoded = {
+            "python": python.decode([python.telemetry()], self.channels),
+            "fprime": fprime.decode([fprime.telemetry()], self.channels),
+        }
+        floats = [writes.values for writes in self.decoded["python"].values() if writes.values.dtype.kind == "f"]
+        assert all(np.isfinite(values).all() for values in floats), "the stimulus keeps every float channel finite"
+        assert not floats or any(np.any(values != 0) for values in floats), "the stimulus makes a float channel nonzero"
+
+    def test_each_gnc_channel_downlinks_alike_on_both_builds(self):
+        """Both builds write the same channels, as many times and at the same times, with values within rounding."""
+        python, fprime = self.decoded["python"], self.decoded["fprime"]
+
+        assert python, "the configuration's channels come down"
+        assert {name: writes.times.tolist() for name, writes in fprime.items()} == {
+            name: writes.times.tolist() for name, writes in python.items()
+        }, "the builds write the same channels, as many times and at the same time tags"
+        differing = {
+            name: difference
+            for name, writes in python.items()
+            if (difference := channel_difference(writes.values, fprime[name].values))
+        }
+        assert not differing, f"values that differ beyond rounding: {differing}"

@@ -85,13 +85,14 @@ class TestStationCodec:
 
     @pytest.fixture(autouse=True)
     def _station(self, mock_dictionary: Dictionary) -> None:
-        """Holds the mock's dictionary, a station on no deployment, and a packer on the dictionary.
+        """Holds the mock's dictionary, the pins of no deployment, a station on them, and a packer on the dictionary.
 
         Args:
             mock_dictionary: the mock's dictionary.
         """
         self.dictionary = mock_dictionary
-        self.station = FprimeStation(ModuleType("no_deployment"), mock_dictionary)
+        self.pins: Any = ModuleType("no_deployment")
+        self.station = FprimeStation(self.pins, mock_dictionary)
         self.packer = TlmPacker(mock_dictionary)
 
     def test_a_command_packet_is_f_prime_s(self):
@@ -159,15 +160,67 @@ class TestStationCodec:
             decoded["mock.mounting"].values, [np.arange(9.0).reshape(3, 3)], err_msg="a matrix keeps its shape"
         )
 
-    def test_a_channel_written_twice_across_packets_keeps_every_value_in_order(self):
-        """Two entries of one channel in one packet and a third in the next all come back in order."""
-        first = self.packer.packet([(GAIN, NS, 0.5), (GAIN, NS, 0.25)])
-        second = self.packer.packet([(GAIN, NS, 0.125)])
+    def test_a_string_channel_comes_back_as_its_text(self):
+        """A string is its text, the empty one included, and the entry after it is read where it ends."""
+        first = self.packer.packet([("mock.note", NS, "v4.4.2"), (GAIN, NS, 0.5)])
+        second = self.packer.packet([("mock.note", 2 * NS, ""), (GAIN, 2 * NS, 0.25)])
 
-        writes = self.station.decode([self.packer.downlink([first, second])])[GAIN]
+        decoded = self.station.decode([self.packer.downlink([first, second])])
 
-        assert writes.times.tolist() == [NS] * 3, "no entry is dropped for sharing a tag"
-        assert writes.values.tolist() == [0.5, 0.25, 0.125], "the entries keep the order downlinked"
+        assert decoded["mock.note"].times.tolist() == [NS, 2 * NS], "each text keeps its time tag"
+        assert decoded["mock.note"].values.tolist() == ["v4.4.2", ""], "a text, and the empty one, come back as written"
+        assert decoded[GAIN].values.tolist() == [0.5, 0.25], "the entry after a string is read where the string ends"
+
+    @pytest.mark.parametrize("several", [False, True], ids=["no-frame", "several-frames"])
+    def test_a_drain_comes_back_as_the_packets_its_frames_carry(self, several: bool):
+        """The pins' framed bytes come back deframed, as the packets and their sizes.
+
+        Args:
+            several: whether the drain holds several frames, or none.
+        """
+        packets = (
+            [
+                self.packer.packet([(GAIN, NS, 0.5)]),
+                self.packer.packet([("mock.offset", 2 * NS, [1, 2, 3]), (GAIN, 2 * NS, 0.25)]),
+            ]
+            if several
+            else []
+        )
+        self.pins.telemetry = lambda: self.packer.frames(packets)
+
+        assert self.station.telemetry() == self.packer.downlink(packets), "the drain is the frames' packets, as sized"
+
+    def _drain_of_two_frames(self, damaged: Callable[[bytes], bytes]) -> int:
+        """Pins a drain of two one-packet frames, damaged, and gives the last frame's size.
+
+        Args:
+            damaged: gives the drain's bytes as the station is to read them, from the whole drain.
+
+        Returns:
+            The last frame's size in bytes.
+        """
+        packets = [self.packer.packet([(GAIN, NS, 0.5)]), self.packer.packet([(GAIN, 2 * NS, 0.25)])]
+        frames = self.packer.frames(packets)
+        self.pins.telemetry = lambda: damaged(frames)
+        return len(self.packer.frames(packets[-1:]))
+
+    def test_a_drain_cut_inside_its_last_frame_is_refused_keeping_the_cut_bytes(self):
+        """A drain whose last frame is cut raises, naming the frame's remaining bytes left over and none discarded."""
+        last = self._drain_of_two_frames(lambda frames: frames[:-5])
+
+        with pytest.raises(
+            ValueError, match=rf"the drain does not deframe whole: {last - 5} bytes left over, 0 discarded"
+        ):
+            self.station.telemetry()
+
+    def test_a_drain_whose_last_frame_fails_its_crc_is_refused_discarding_it(self):
+        """A drain whose last frame has a corrupted CRC byte raises, naming bytes discarded."""
+        self._drain_of_two_frames(lambda frames: frames[:-3] + bytes([frames[-3] ^ 0xFF]) + frames[-2:])
+
+        with pytest.raises(
+            ValueError, match=r"the drain does not deframe whole: \d+ bytes left over, [1-9]\d* discarded"
+        ):
+            self.station.telemetry()
 
     @pytest.mark.parametrize("descriptor", ["FW_PACKET_LOG", "FW_PACKET_COMMAND", "FW_PACKET_FILE"])
     def test_a_downlinked_packet_that_is_not_telemetry_is_refused(self, descriptor: str):
@@ -219,7 +272,7 @@ class TestStationCodec:
         Args:
             above: whether the ID is above every ID the dictionary holds, or below.
         """
-        ids = [channel.id for channel in self.dictionary.channels_by_id.values()]
+        ids = [*self.dictionary.channels_by_id, *(string.id for string in self.dictionary.strings.values())]
         assert min(ids) > 0, "an ID below the smallest exists only while the smallest is above 0"
         unknown_id = max(ids) + 1 if above else min(ids) - 1
         good = self.packer.packet([(GAIN, NS, 0.5)])
@@ -229,14 +282,6 @@ class TestStationCodec:
             ValueError, match=rf"downlinked packet 1 holds channel ID {unknown_id:#x}, not in the dictionary"
         ):
             self.station.decode([self.packer.downlink([good, unknown])])
-
-    def test_a_downlink_whose_packet_sizes_disagree_with_its_bytes_is_refused(self):
-        """Sizes summing to other than the byte count raise `ValueError` naming both."""
-        packet = self.packer.packet([(GAIN, NS, 0.5)])
-        sizes = np.array([len(packet) + 3], np.uint32).tobytes()
-
-        with pytest.raises(ValueError, match=rf"packet sizes sum to {len(packet) + 3} bytes, not its {len(packet)}"):
-            self.station.decode([(packet, sizes)])
 
     @pytest.mark.parametrize(
         "length",
@@ -270,6 +315,24 @@ class TestStationCodec:
 
         with pytest.raises(ValueError, match=r"downlinked packet 1 is cut short"):
             self.station.decode([self.packer.downlink([good, two[: length(*sizes)]])])
+
+    @pytest.mark.parametrize(
+        "text", ["", "ab"], ids=["inside-a-string-s-length-prefix", "a-string-s-text-overruns-by-a-byte"]
+    )
+    def test_a_string_entry_cut_short_is_refused_naming_its_index(self, text: str):
+        """A packet cut inside a string's length prefix, or short of its text, raises `ValueError`.
+
+        The cut is one byte short of an entry for `text`: of an empty one, the end of the length prefix;
+        of a non-empty one, the end of the text. The packet is the second of two, so the message names index 1.
+
+        Args:
+            text: the string entry's text.
+        """
+        good = self.packer.packet([(GAIN, NS, 0.5)])
+        noted = self.packer.packet([("mock.note", NS, text)])
+
+        with pytest.raises(ValueError, match=r"downlinked packet 1 is cut short"):
+            self.station.decode([self.packer.downlink([good, noted[:-1]])])
 
     @pytest.mark.parametrize(
         ("change", "response"),
@@ -322,3 +385,17 @@ class TestStationCodec:
 
         assert station.responses() == [(7, response, None)], "F´ answers the bad packet by name, with no reason"
         assert _gnc_writes(decoded(station), configuration) == expected, "the GNC runs as if untouched"
+
+
+def test_an_entry_of_an_uncoded_channel_is_refused_naming_it(dictionary: Dictionary):
+    """A packet whose one entry holds the ID of an F´ subtopology's struct channel raises, naming the channel.
+
+    Args:
+        dictionary: the configuration's real dictionary, which holds the subtopologies' struct channels.
+    """
+    packer = TlmPacker(dictionary)
+    coded = packer.packet([("cmdDisp.CommandsDispatched", NS, 1)])
+    uncoded = packer.with_channel_id(coded, min(dictionary.uncoded))
+
+    with pytest.raises(ValueError, match=r"version\.CustomVersion\d\d"):
+        FprimeStation(ModuleType("no_deployment"), dictionary).decode([packer.downlink([uncoded])])

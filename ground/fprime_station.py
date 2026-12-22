@@ -1,14 +1,16 @@
 """The F´ ground station: the F´ build's radio edge, the only F´ packet codec in the repository.
 
 It does a ground data system's job against the deployment's pins: commands go up as F´'s command
-packets, responses come down as `Fw.CmdResponse` names, and telemetry comes down as F´'s telemetry
-packets, which `decode` turns into values in one batch per channel.
+packets, responses come down as `Fw.CmdResponse` names, and telemetry comes down as F´'s frames, which
+fprime-gds's deframer unframes into telemetry packets and `decode` turns into values in one batch per
+channel.
 """
 
 from collections.abc import Collection, Mapping, Sequence
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
+from fprime_gds.common.communication.framing import FpFramerDeframer
 
 from fsw.codegen.dictionary import ChannelWrites, Dictionary
 
@@ -18,6 +20,8 @@ _TIME_U32_SIZE = 4
 """Bytes of one U32 of an `Fw.TimeValue`, its seconds or its microseconds."""
 _SECONDS_AND_MICROSECONDS_SIZE = 2 * _TIME_U32_SIZE
 """Bytes of an `Fw.TimeValue`'s seconds and microseconds, which end every entry's header."""
+_STRING = -1
+"""A string channel's value size in `_value_sizes`: its size is read from the entry."""
 
 
 class FprimeStation:
@@ -38,6 +42,7 @@ class FprimeStation:
             dictionary: the deployment's dictionary.
         """
         self._fsw = fsw
+        self._deframer = FpFramerDeframer()
         self.dictionary = dictionary
         self._descriptor = dictionary.type("FwPacketDescriptorType")
         self._opcode = dictionary.type("FwOpcodeType")
@@ -47,9 +52,12 @@ class FprimeStation:
         self._responses = {value: name for name, value in dictionary.responses.items()}
         self._apids = apids
         self._telem_descriptor = apids["FW_PACKET_TELEM"]
-        channels = sorted(dictionary.channels_by_id.values(), key=lambda c: c.id)
-        self._ids = np.array([c.id for c in channels])
-        self._value_sizes = np.array([c.type.dtype.itemsize for c in channels])
+        sized = {c.id: c.type.dtype.itemsize for c in dictionary.channels_by_id.values()}
+        self._strings = {c.id: c for c in dictionary.strings.values()}
+        sized |= dict.fromkeys(self._strings, _STRING)
+        self._ids = np.array(sorted(sized))
+        self._value_sizes = np.array([sized[cid] for cid in sorted(sized)])
+        self._size_prefix = dictionary.type("FwSizeStoreType").dtype.itemsize
         self._id_type = dictionary.type("FwChanIdType")
         id_size = self._id_type.dtype.itemsize
         time_base_and_context = sum(
@@ -114,12 +122,24 @@ class FprimeStation:
         return [(context, self._responses[code], None) for context, code in self._fsw.responses()]
 
     def telemetry(self) -> tuple[bytes, bytes]:
-        """The deployment's downlink since the last call, raw.
+        """The deployment's downlink since the last call, deframed.
 
         Returns:
             The telemetry packets back to back, oldest first, and each packet's size as native U32.
+
+        Raises:
+            ValueError: when the downlink does not deframe whole, naming the bytes left over and the bytes
+                discarded.
         """
-        return self._fsw.telemetry()
+        downlink = self._fsw.telemetry()
+        # fprime-gds annotates bytes but re-slices data per frame; a memoryview's slices copy nothing,
+        # so the deframe is linear.
+        packets, leftover, discarded = self._deframer.deframe_all(cast("bytes", memoryview(downlink)), no_copy=True)
+        if leftover or discarded:
+            raise ValueError(
+                f"the drain does not deframe whole: {len(leftover)} bytes left over, {len(discarded)} discarded"
+            )
+        return b"".join(packets), np.array([len(packet) for packet in packets], np.uint32).tobytes()
 
     def decode(
         self, downlinks: Sequence[tuple[bytes, bytes]], names: Collection[str] | None = None
@@ -128,8 +148,8 @@ class FprimeStation:
 
         Each packet is an F´ `TlmPacket`: a `FwPacketDescriptorType` holding `FW_PACKET_TELEM`, then
         entries of a `FwChanIdType`, an `Fw.TimeValue` (time base, time context, seconds and microseconds)
-        and the value's bytes, whose size the channel's type gives. Every entry is kept, in the order
-        downlinked.
+        and the value's bytes, whose size the channel's type gives, or for a string a length prefix and its
+        text. Every entry is kept, in the order downlinked.
 
         Args:
             downlinks: as `telemetry` gave them, oldest first.
@@ -141,15 +161,13 @@ class FprimeStation:
 
         Raises:
             ValueError: for bytes that are not `TlmPacket`s: a packet whose descriptor is not
-                `FW_PACKET_TELEM`, an entry whose channel ID is not in the dictionary, packet sizes
-                that do not sum to the bytes, and a packet cut short. Each message names the packet.
+                `FW_PACKET_TELEM`, an entry whose channel ID is not in the dictionary or is an F´
+                subtopology's struct channel the dictionary does not code, and a packet cut short. Each
+                message names the packet or the channel.
         """
         sizes = []
-        for packets, packet_sizes in downlinks:
-            drain_sizes = np.frombuffer(packet_sizes, np.uint32).astype(np.int64)
-            if drain_sizes.sum() != len(packets):
-                raise ValueError(f"a downlink's packet sizes sum to {drain_sizes.sum()} bytes, not its {len(packets)}")
-            sizes.append(drain_sizes)
+        for _, packet_sizes in downlinks:
+            sizes.append(np.frombuffer(packet_sizes, np.uint32).astype(np.int64))
         if not sizes:
             return {}
         sizes = np.concatenate(sizes)
@@ -168,7 +186,7 @@ class FprimeStation:
         if not position.size:
             return {}
         if names is not None:
-            wanted = np.isin(chan, [self.dictionary.channel(name).id for name in names])
+            wanted = np.isin(chan, [self.dictionary.telemetry_channel(name).id for name in names])
             position, chan = position[wanted], chan[wanted]
         seconds = _be_uint(data, position + self._seconds_at, _TIME_U32_SIZE)
         useconds = _be_uint(data, position + self._seconds_at + _TIME_U32_SIZE, _TIME_U32_SIZE)
@@ -176,8 +194,12 @@ class FprimeStation:
         unique, first = np.unique(chan, return_index=True)
         decoded = {}
         for cid in unique[np.argsort(first)].tolist():
-            channel = self.dictionary.channels_by_id[cid]
             mine = chan == cid
+            if cid in self._strings:
+                string = self._strings[cid]
+                decoded[string.name] = ChannelWrites(t_ns[mine], string.from_raw(self._texts(data, position[mine])))
+                continue
+            channel = self.dictionary.channels_by_id[cid]
             size = channel.type.dtype.itemsize
             value_bytes = data[(position[mine] + self._entry_header)[:, None] + np.arange(size)]
             raw = np.frombuffer(np.ascontiguousarray(value_bytes).tobytes(), channel.type.dtype)
@@ -198,8 +220,8 @@ class FprimeStation:
             Each entry's offset and its channel ID, oldest first.
 
         Raises:
-            ValueError: for an entry whose channel ID is not in the dictionary, or that overruns its
-                packet, naming the packet.
+            ValueError: for an entry whose channel ID is not in the dictionary or is an uncoded channel's,
+                or that overruns its packet, naming the packet.
         """
         positions, ids = [], []
         id_size = self._id_type.dtype.itemsize
@@ -214,10 +236,21 @@ class FprimeStation:
             unknown = (known >= self._ids.size) | (self._ids[np.minimum(known, self._ids.size - 1)] != entry_ids)
             if unknown.any():
                 packet = np.flatnonzero(live)[unknown][0]
+                uncoded = self.dictionary.uncoded.get(int(entry_ids[unknown][0]))
+                if uncoded is not None:
+                    raise ValueError(f"downlinked packet {packet} holds channel {uncoded}, which is not coded")
                 raise ValueError(
                     f"downlinked packet {packet} holds channel ID {entry_ids[unknown][0]:#x}, not in the dictionary"
                 )
-            after = at + self._entry_header + self._value_sizes[known]
+            sizes = self._value_sizes[known]
+            text = sizes == _STRING
+            if text.any():
+                prefixed = at[text] + self._entry_header + self._size_prefix
+                holding_text = live.copy()
+                holding_text[live] = text
+                self._refuse_cut_short(prefixed > ends[holding_text], holding_text)
+                sizes[text] = self._size_prefix + _be_uint(data, prefixed - self._size_prefix, self._size_prefix)
+            after = at + self._entry_header + sizes
             self._refuse_cut_short(after > ends[live], live)
             positions.append(at)
             ids.append(entry_ids)
@@ -227,6 +260,23 @@ class FprimeStation:
         position, chan = np.concatenate(positions), np.concatenate(ids)
         order = np.argsort(position, kind="stable")
         return position[order], chan[order]
+
+    def _texts(self, data: np.ndarray, position: np.ndarray) -> list[bytes]:
+        """The bytes of each string entry's text, without its length prefix.
+
+        Args:
+            data: every packet's bytes, back to back.
+            position: where each entry starts.
+
+        Returns:
+            The text of each entry.
+        """
+        starts = position + self._entry_header + self._size_prefix
+        lengths = _be_uint(data, starts - self._size_prefix, self._size_prefix)
+        return [
+            data[start : start + length].tobytes()
+            for start, length in zip(starts.tolist(), lengths.tolist(), strict=True)
+        ]
 
     @staticmethod
     def _refuse_cut_short(cut: np.ndarray, live: np.ndarray | None = None) -> None:

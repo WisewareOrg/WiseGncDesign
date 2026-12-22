@@ -1,0 +1,22 @@
+active: true
+derived: false
+header: |
+  Telemetry downlink: every frame
+level: 3.1
+links:
+- SYS003: VdvYG-B_FsK4y05uU6VPmLxr3_YajZk7IyJ5Nz8TmE8=
+normative: true
+rationale: |
+  The ground knows each channel's value only from what reaches it, so a value held back past its frame leaves the
+  ground working from a state the flight software has already left. A value overwritten within the frame that
+  wrote it is not obliged, since no frame ends holding it.
+ref: ''
+reviewed: flAsvShmik8uTRNlJaMk79en6iYYHZOzQ-N-JDBcQ80=
+status: proposed
+text: |
+  By the end of every frame, the flight software shall have downlinked to the ground the latest value, and the time
+  it was written, of each telemetry channel it has written.
+verification-justification: |
+  Settled by the tests TST004<!-- Each frame's telemetry --> references, from what the ground receives. It does not
+  establish frames heavier than any tested.
+verification-method: test

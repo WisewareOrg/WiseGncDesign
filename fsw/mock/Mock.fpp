@@ -27,6 +27,7 @@ module Mock {
     telemetry count: U8
     telemetry offset: Gnc.Vector3 format "{} m"
     telemetry mounting: Gnc.Matrix3
+    telemetry note: string size 20 format "{} tag"
 
     include "Extra.fppi"
 

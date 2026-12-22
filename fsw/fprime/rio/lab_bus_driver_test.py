@@ -1,18 +1,24 @@
-"""LabBusDriver moves bus bytes through fixed buffers made at boot; an undeliverable push raises.
+"""LabBusDriver moves bus bytes through fixed buffers made at boot; an undeliverable push ends the flight.
 
 On a booted copy of the deployment, for every sensor role a configuration takes: a receive buffer
 one byte short of the role's message, and one over, each trip F´'s own assert at the step, which
-raises in Python, and a buffer is made only before the first step, once per port. Back the other
-way, each step returns which transmit buffers its GNC wrote, holding the bytes it sent, flown on the
-test mock `MockActuation`; bytes of another size than a port's transmit buffer, or for a port with
-none, trip F´'s assert. Skipped without the deployment `just fsw` builds, as the `boot` and
-`bus_by_role` fixtures skip.
+takes F´'s fatal route and ends the flight, and a buffer is made only before the first step, once
+per port. Back the other way, each step returns which transmit buffers its GNC wrote, holding the
+bytes it sent, flown on the test mock `MockActuation`; bytes of another size than a port's
+transmit buffer, or for a port with none, trip F´'s assert. Skipped without the deployment
+`just fsw` builds, as the `boot` and `bus_by_role` fixtures skip.
 """
 
+import os
+import re
+import resource
+import signal
+import warnings
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 from types import ModuleType
-from typing import Any
+from typing import Any, NamedTuple
 
 import pytest
 
@@ -31,12 +37,72 @@ _TOPOLOGY = r'^Assert: "[^"]*FswTopologyAc\.cpp:\d+"'
 """An assert the deployment's generated port calls raise: bytes too short."""
 
 
+DEADLINE_S = 10
+"""s a flight run by `_ended_by` has to end before it is stopped."""
+
+
+class Ended(NamedTuple):
+    """How a flight ended.
+
+    Attributes:
+        signal: the signal that ended the flight's process, `None` when it returned or raised.
+        output: what the process wrote to its standard output and error.
+    """
+
+    signal: int | None
+    output: str
+
+
+def _ended_by(run: Callable[[], object]) -> Ended:
+    """Runs a flight in a forked child, which ends the child, and reports how it ended.
+
+    The child only steps a copy booted in the parent and exits; it never returns into pytest. A
+    flight that does not end by the deadline is ended by `SIGALRM`, which is not `SIGABRT`.
+
+    Args:
+        run: steps the flight.
+
+    Returns:
+        The signal that ended the child, and what it wrote.
+    """
+    read, write = os.pipe()
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", DeprecationWarning)
+        pid = os.fork()
+    if pid == 0:
+        try:
+            os.close(read)
+            resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+            signal.alarm(DEADLINE_S)
+            os.dup2(write, 1)
+            os.dup2(write, 2)
+            run()
+        finally:
+            os._exit(0)
+    os.close(write)
+    with os.fdopen(read, "rb") as pipe:
+        output = pipe.read().decode(errors="replace")
+    _, status = os.waitpid(pid, 0)
+    return Ended(os.WTERMSIG(status) if os.WIFSIGNALED(status) else None, output)
+
+
+def _assert_ended_with_fatal(ended: Ended, source: str) -> None:
+    """The flight ended by `SIGABRT`, after F´'s fatal text of the assert expected.
+
+    Args:
+        ended: how the flight ended.
+        source: the assert expected, by its file.
+    """
+    assert ended.signal == signal.SIGABRT, f"ended by signal {ended.signal}; wrote {ended.output!r}"
+    assert re.search(source, ended.output, re.MULTILINE), f"F´'s fatal text lacks {source}: {ended.output!r}"
+
+
 @pytest.mark.parametrize(
     ("change", "source"),
     [(lambda data: data[:-1], _TOPOLOGY), (lambda data: data + bytes(1), _DRIVER)],
     ids=["one-short", "one-over"],
 )
-def test_a_receive_buffer_lab_bus_driver_cannot_deliver_raises_at_the_step(
+def test_a_receive_buffer_lab_bus_driver_cannot_deliver_ends_its_flight_with_f_prime_s_fatal(
     configuration: str,
     boot: Callable[..., tuple[ModuleType, Any]],
     wire: Callable[..., Any],
@@ -44,12 +110,12 @@ def test_a_receive_buffer_lab_bus_driver_cannot_deliver_raises_at_the_step(
     change: Callable[[bytes], bytes],
     source: str,
 ) -> None:
-    """Each role's buffer of another size than its message trips F´'s assert in Python.
+    """Each role's buffer of another size than its message trips F´'s assert, which ends the flight.
 
     One short of the role's message fails the connected port's deserialization, and one over
-    fails LabBusDriver's check that the port consumed every byte. A copy that raised is never
-    reused, so each flies a copy of its own; a copy whose buffer fits steps first, so the raise
-    comes from the size under test.
+    fails LabBusDriver's check that the port consumed every byte. The flight ends, so each size
+    flies a copy of its own; a copy whose buffer fits steps first, so the fatal text comes from
+    the size under test.
 
     Args:
         configuration: the configuration.
@@ -67,8 +133,7 @@ def test_a_receive_buffer_lab_bus_driver_cannot_deliver_raises_at_the_step(
         fsw, _ = boot(configuration)
         step = wire(fsw, configuration, [(port, change(data))])
 
-        with pytest.raises(RuntimeError, match=source):
-            step(NS)
+        _assert_ended_with_fatal(_ended_by(partial(step, NS)), source)
 
 
 def test_a_buffer_is_made_once_per_port_and_only_before_the_first_step(
@@ -170,10 +235,10 @@ def test_each_step_returns_only_the_transmit_buffers_its_gnc_wrote(
 
 
 @pytest.mark.parametrize("change", [-1, 1, None], ids=["one-short", "one-over", "no-buffer"])
-def test_a_command_that_does_not_fit_its_transmit_buffer_raises_at_the_step(
+def test_a_command_that_does_not_fit_its_transmit_buffer_ends_its_flight_with_f_prime_s_fatal(
     mock_actuation: tuple[str, Role, Any, Path], boot: Callable[..., tuple[ModuleType, Any]], change: int | None
 ) -> None:
-    """A command of another size than its port's transmit buffer, or on a port with none, raises.
+    """A command of another size than its port's transmit buffer, or on a port with none, ends the flight.
 
     Args:
         mock_actuation: the configuration, its role, the Python build's command and the record.
@@ -186,5 +251,4 @@ def test_a_command_that_does_not_fit_its_transmit_buffer_raises_at_the_step(
     if change is not None:
         fsw.transmit_buffer(port, len(serialize(command)) + change)
 
-    with pytest.raises(RuntimeError, match=_DRIVER):
-        fsw.step(NS)
+    _assert_ended_with_fatal(_ended_by(partial(fsw.step, NS)), _DRIVER)

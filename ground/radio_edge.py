@@ -59,7 +59,7 @@ class RadioEdge(Protocol):
     def decode(self, downlinks: Sequence[Any], names: Collection[str] | None = None) -> dict[str, ChannelWrites]:
         """Downlinks as each channel's values, each channel decoded in one batch.
 
-        Every write is kept, in the order written.
+        Gives each channel's last write of each frame, frame by frame, with its time tag.
 
         Args:
             downlinks: as `telemetry` gave them, oldest first.

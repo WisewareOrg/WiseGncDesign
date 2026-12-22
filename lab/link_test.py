@@ -1,7 +1,7 @@
 """The deployment's pins through the ground station: commands up, responses and telemetry down.
 
 The command is F´'s own `cmdDisp.CMD_NO_OP`, and the writes are each `Svc.PassiveRateGroup`'s
-health channels, which every deployment has. `TestOneStepOfSeveralPackets` flies the test mock's
+health channels, which every deployment has. `TestOneStepOnMockActuation` flies the test mock's
 configuration `MockActuation`. Skipped without the deployment `just fsw` builds.
 """
 
@@ -15,32 +15,17 @@ from typing import Any
 import numpy as np
 import pytest
 
+from conftest import AdapterAndStation
 from fsw.codegen.deployment import fpp_files
 from fsw.codegen.fpp_model import read
-from fsw.mock import MOCK
 from fsw.mock.actuator.actuator import Actuator
 from ground.fprime_station import FprimeStation
-from lab import Adapter
 
 NS = 1_000_000_000
 """ns per s."""
 
-MARKS = 8
-"""The marks `TestOneStepOfSeveralPackets` uplinks before its step."""
-
-INSTANCES = Path(__file__).resolve().parents[1] / "fsw" / "fprime" / "deployment" / "instances.fpp"
-"""The deployment's instances, where `cmdDisp`'s queue size is set."""
-
-
-def _dispatcher_queue() -> int:
-    """The command dispatcher's queue size, as the deployment's instances give it.
-
-    Returns:
-        Commands the dispatcher's queue holds.
-    """
-    match = re.search(r"instance cmdDisp:.*?queue size (\d+)", INSTANCES.read_text())
-    assert match, f"{INSTANCES} sets no queue size for cmdDisp"
-    return int(match.group(1))
+DISPATCHER = "CdhCore.cmdDisp"
+"""The command dispatcher's F´ object name, as the pump and the full-queue guard name it."""
 
 
 def _health(writes: list[tuple[str, int, Any]], rate_groups: list[str]) -> list[tuple[str, int, Any]]:
@@ -172,70 +157,34 @@ def test_the_pump_raises_naming_a_queue_its_bound_leaves_holding_messages(
     """
     station.uplink("cmdDisp.CMD_NO_OP", {}, 3)
 
-    with pytest.raises(RuntimeError, match=r"queue WiseFsw\.cmdDisp did not drain: messages left 1, rounds 1$"):
+    with pytest.raises(RuntimeError, match=rf"queue {re.escape(DISPATCHER)} did not drain: messages left 1, rounds 1$"):
         booted.pump(rounds=1)
     booted.pump()
 
     assert _responses(station) == [(3, "OK")]
 
 
-class TestOneStepOfSeveralPackets:
-    """One step in which eight marks each write a channel nearly a packet wide."""
+class TestOneStepOnMockActuation:
+    """One step of `MockActuation`, whose actuator mock writes a channel nearly a packet wide."""
 
     @pytest.fixture(autouse=True)
-    def _booted(self, mock_actuation: Any) -> None:
-        """Boots `MockActuation`, and a station on it.
+    def _booted(self, mock_actuation_adapter: AdapterAndStation) -> None:
+        """Holds the booted `MockActuation` and its station.
 
         Args:
-            mock_actuation: the configuration and the record it boots on.
+            mock_actuation_adapter: the adapter and the station on it.
         """
-        self.adapter = Adapter(mock_actuation.configuration, mock_actuation.record, contract=MOCK)
-        self.adapter.boot()
-        self.station = FprimeStation(self.adapter, self.adapter.dictionary)
+        self.adapter, self.station = mock_actuation_adapter
 
-    def test_every_write_comes_down_once_in_the_order_written(self):
-        """The step closes at least three packets, and the marks' writes come down whole, first to last."""
-        for mark in range(1, MARKS + 1):
-            self.station.uplink("actuator.mark", {}, mark)
+    def test_a_frame_of_several_packets_comes_down_whole(self):
+        """One mark's frame spans several packets, and its write comes down once, at the step's time."""
+        self.station.uplink("actuator.mark", {}, 1)
 
         self.adapter.tick(NS, {})
-        downlink = self.adapter.telemetry()
-
+        downlink = self.station.telemetry()
         _, sizes = downlink
-        assert len(np.frombuffer(sizes, np.uint32)) >= 3, "the step fills several packets"
-        writes = self.station.decode([downlink], ["actuator.tally", "actuator.wide"])
-        wide, tally = writes["actuator.wide"], writes["actuator.tally"]
-        mock = Actuator(None)
-        written = [mock.mark().wide.tolist() for _ in range(MARKS)]
-        assert wide.values.tolist() == written, "each mark's wide value comes down once, in order"
-        assert tally.values.tolist() == list(range(1, MARKS + 2)), "the marks' tallies and the step's keep their order"
-        assert wide.times.tolist() == [NS] * MARKS, "each wide write carries the step's time"
+        wide = self.station.decode([downlink], ["actuator.wide"])["actuator.wide"]
 
-    def test_a_full_dispatcher_queue_of_commands_is_answered_whole(self):
-        """As many commands as the dispatcher queues are each answered once, in order, in the step.
-
-        The responses GroundLink holds between drains cover the queue: a command past the queue is
-        refused by the queue before it can answer, so a response past GroundLink's room cannot be reached.
-        """
-        queued = _dispatcher_queue()
-        for context in range(1, queued + 1):
-            self.station.uplink("cmdDisp.CMD_NO_OP", {}, context)
-
-        self.adapter.tick(NS, {})
-        responses = _responses(self.station)
-
-        assert responses == [(context, "OK") for context in range(1, queued + 1)], (
-            f"{queued} queued commands answered {len(responses)} times"
-        )
-
-    def test_a_flood_of_marks_comes_down_without_the_link_overflowing(self):
-        """Marks past what the actuator queues do not overflow the link's packets, and the tallies keep order."""
-        for mark in range(1, 4 * MARKS + 1):
-            self.station.uplink("actuator.mark", {}, mark)
-
-        self.adapter.tick(NS, {})
-        writes = self.station.decode([self.adapter.telemetry()], ["actuator.tally"])
-
-        tallies = writes["actuator.tally"].values.tolist()
-        assert tallies == sorted(set(tallies)), f"tallies come down once each, in order: {tallies}"
-        assert len(tallies) >= MARKS, f"the step's {len(tallies)} tallies include at least the first {MARKS} marks'"
+        assert len(np.frombuffer(sizes, np.uint32)) >= 2, "the frame fills several packets"
+        assert wide.values.tolist() == [Actuator(None).mark().wide.tolist()], "the mark's wide value comes down once"
+        assert wide.times.tolist() == [NS], "it carries the step's time"

@@ -69,3 +69,4 @@ fly notebook *args: fsw
 # Run wise-ci's check-python, as CI does, on a fresh F´ build, whose stubs ty reads.
 python: fsw
     uv run --locked check-python
+

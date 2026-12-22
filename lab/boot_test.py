@@ -264,6 +264,8 @@ def test_the_sandbox_is_the_case_s_directory(
 ):
     """PrmDb saves to the case's file and loads one beside it, but none from another directory.
 
+    Each command is uplinked and stepped alone, so no step holds more than one command's events.
+
     Args:
         fsw: the test's copy.
         station: the station on it.
@@ -286,10 +288,13 @@ def test_the_sandbox_is_the_case_s_directory(
     fsw.boot(prm, parameter_ids)
     dat.unlink()
 
+    step = wire(fsw, configuration, bus)
     station.uplink("prmDb.PRM_SAVE_FILE", {}, 1)
+    step(NS)
     fsw.uplink(_load_file(station, dictionary, Path("elsewhere/outside.dat")), 2)
+    step(2 * NS)
     fsw.uplink(_load_file(station, dictionary, Path("case/beside.dat")), 3)
-    wire(fsw, configuration, bus)(NS)
+    step(3 * NS)
 
     assert station.responses() == [(1, "OK", None), (2, "EXECUTION_ERROR", None), (3, "OK", None)]
     assert dat.exists()

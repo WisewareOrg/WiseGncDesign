@@ -71,9 +71,11 @@ case, generated into a temp dir as ADR 0004 rev 3 records.
 
 ### Requirements and missions
 
-`docs/requirements/` is a Doorstop tree: SYS items are capabilities, SRS items are rungs of
-performance with `x`, `p` and `c` as attributes, and TST items are scenarios linked to the rungs they
-evaluate. Its items and values are placeholders for exercising the tooling. `just reqs` checks that
+`docs/requirements/` is a Doorstop tree. SYS items are capabilities, and SRS items are the rungs
+under them: a performance rung carries `x`, `p` and `c` as attributes and is judged over flights in
+the scenarios, the TST items, linked to it; a binary rung carries none, is met or not, and its TST
+item is a test case referencing the automated tests that verify it. Its items and values, the
+telemetry downlink's apart, are placeholders for exercising the tooling. `just reqs` checks that
 every item and link is reviewed and that no file a TST references has changed since.
 
 A mission is a value in a notebook: `Mission(vehicle=…, gnc=…, build=…, scenarios=…)`, with

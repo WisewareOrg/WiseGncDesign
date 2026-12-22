@@ -4,8 +4,9 @@ from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
+from fprime_gds.common.communication.framing import FpFramerDeframer
 
-from fsw.codegen.dictionary import Dictionary
+from fsw.codegen.dictionary import Dictionary, StringChannel
 
 NS = 1_000_000_000
 """ns per s."""
@@ -47,13 +48,18 @@ class TlmPacker:
         number = constants[descriptor] if isinstance(descriptor, str) else descriptor
         packet = np.array(number, self.dictionary.type("FwPacketDescriptorType").dtype).tobytes()
         for name, t_ns, value in writes:
-            channel = self.dictionary.channel(name)
             seconds, remainder = divmod(t_ns, NS)
+            channel = self.dictionary.telemetry_channel(name)
+            if isinstance(channel, StringChannel):
+                text = value.encode()
+                value_bytes = np.array(len(text), self.dictionary.type("FwSizeStoreType").dtype).tobytes() + text
+            else:
+                value_bytes = np.asarray(value, dtype=channel.type.dtype.base).tobytes()
             packet += np.array(channel.id, self.dictionary.type("FwChanIdType").dtype).tobytes()
             packet += np.array(0, self.dictionary.type("FwTimeBaseStoreType").dtype).tobytes()
             packet += np.array(0, self.dictionary.type("FwTimeContextStoreType").dtype).tobytes()
             packet += np.array([seconds, remainder // 1000], ">u4").tobytes()
-            packet += np.asarray(value, dtype=channel.type.dtype.base).tobytes()
+            packet += value_bytes
         return packet
 
     def downlink(self, packets: Sequence[bytes]) -> tuple[bytes, bytes]:
@@ -66,6 +72,17 @@ class TlmPacker:
             The packets back to back, and each packet's size as native U32.
         """
         return b"".join(packets), np.array([len(packet) for packet in packets], np.uint32).tobytes()
+
+    def frames(self, packets: Sequence[bytes]) -> bytes:
+        """The packets framed as the deployment's pins give them: one F´ frame each, back to back.
+
+        Args:
+            packets: each packet's bytes, oldest first.
+
+        Returns:
+            The frames, framed by fprime-gds's `FpFramerDeframer`, the library the station deframes with.
+        """
+        return b"".join(FpFramerDeframer().frame(packet) for packet in packets)
 
     def with_channel_id(self, packet: bytes, channel_id: int) -> bytes:
         """A packet of one entry with that entry's channel ID replaced.

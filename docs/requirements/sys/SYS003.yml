@@ -1,0 +1,18 @@
+active: true
+derived: false
+header: |
+  Downlink of telemetry
+level: 3
+links: []
+normative: true
+rationale: |
+  The ground knows what the flight software did only from the telemetry the flight software downlinks.
+ref: ''
+reviewed: VdvYG-B_FsK4y05uU6VPmLxr3_YajZk7IyJ5Nz8TmE8=
+status: proposed
+text: |
+  The flight software shall downlink its telemetry to the ground.
+verification-justification: |
+  Settled by its child, verified by the automated tests its verification item references. It does not settle
+  whether the telemetry the flight software writes is the telemetry the ground needs.
+verification-method: test

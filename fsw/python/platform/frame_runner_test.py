@@ -22,7 +22,6 @@ from fsw.codegen.dictionary import Dictionary
 from fsw.codegen.fpp_types import named
 from fsw.codegen.roles import Role, roles
 from fsw.mock import MOCK, device_contract, exposure
-from fsw.mock.actuator.actuator import Actuator
 from fsw.mock.mock_gnc import LOG, Sink, Source
 from fsw.payloads import payload_type
 from fsw.python import FrameRunner
@@ -142,8 +141,8 @@ def test_commands_run_by_name_before_the_step_and_answer_with_f_prime_s_response
     ]
     assert runner.responses() == []
     times, levels = runner.decode([runner.telemetry()], ["source.level"])["source.level"]
-    assert times.tolist() == [NS // 2, NS // 2]
-    assert levels.tolist() == [1.5, 1.5]
+    assert times.tolist() == [NS // 2]
+    assert levels.tolist() == [1.5]
 
 
 def test_the_telemetry_decodes_to_each_channel_s_time_tags_and_values(runner: FrameRunner):
@@ -161,81 +160,12 @@ def test_the_telemetry_decodes_to_each_channel_s_time_tags_and_values(runner: Fr
     assert list(decoded) == ["source.level", "sink.received"]
     times, levels = decoded["source.level"]
     assert times.dtype == np.int64
-    assert times.tolist() == [NS // 2, NS // 2, NS]
-    assert levels.tolist() == [2.0, 2.0, 2.0]
+    assert times.tolist() == [NS // 2, NS]
+    assert levels.tolist() == [2.0, 2.0]
     [t_ns], received = decoded["sink.received"]
     assert t_ns in (NS // 2, NS)
     np.testing.assert_array_equal(received, [2.5 * 2.0 + t_ns / NS + 0.25])
     assert runner.decode([runner.telemetry()]) == {}
-
-
-def test_a_channel_written_twice_in_a_frame_keeps_both_writes_in_write_order(runner: FrameRunner):
-    """Two commands and the step write one channel three times in a frame; all three come down.
-
-    Each write carries its frame's time tag, and the next frame's writes follow.
-
-    Args:
-        runner: the frame runner.
-    """
-    runner.uplink("source.setLevel", {"level": 1.0}, 1)
-    runner.uplink("source.setLevel", {"level": 2.0}, 2)
-    runner.tick(NS // 2, {})
-    runner.uplink("source.setLevel", {"level": 3.0}, 3)
-    runner.tick(NS, {})
-
-    times, levels = runner.decode([runner.telemetry()])["source.level"]
-
-    assert times.tolist() == [NS // 2] * 3 + [NS] * 2
-    assert levels.tolist() == [1.0, 2.0, 2.0, 3.0, 3.0]
-
-
-def test_the_actuator_mock_tallies_a_mark_and_a_step_in_one_frame_as_its_cpp_does(tmp_path: Path):
-    """`actuator.tally` comes down twice in the frame the mock steps in, and once in a mark-only frame.
-
-    `actuator.mark` counts one, as a step does. A mark is uplinked before each of two ticks, and
-    the mock steps at the first only, so the first frame holds a mark and a step, and the second a
-    mark alone. The tally counts 1, 2, 3, as the F´ build's does.
-
-    Args:
-        tmp_path: where the case's record is written.
-    """
-    record = tmp_path / "run_0000.prm.json"
-    record.write_text(json.dumps({"MockActuation.actuator": {}}))
-    runner = FrameRunner("MockActuation", record, (Actuator,), contract=MOCK)
-    runner.boot()
-
-    for tick in (1, 2):
-        runner.uplink("actuator.mark", {}, tick)
-        runner.tick(tick * NS, {})
-
-    times, tallies = runner.decode([runner.telemetry()], ["actuator.tally"])["actuator.tally"]
-
-    assert times.tolist() == [NS, NS, 2 * NS], "each write keeps its frame's time tag"
-    assert tallies.tolist() == [1, 2, 3], "every write comes down, in write order"
-
-
-def test_decode_takes_the_named_channels_and_several_drains_in_order(runner: FrameRunner):
-    """`names` keeps only those channels; drains decode as one, empty ones adding nothing.
-
-    Args:
-        runner: the frame runner.
-    """
-    runner.uplink("source.setLevel", {"level": 1.0}, 1)
-    runner.tick(NS // 2, {})
-    first = runner.telemetry()
-    empty = runner.telemetry()
-    runner.uplink("source.setLevel", {"level": 4.0}, 2)
-    runner.tick(NS, {})
-    second = runner.telemetry()
-
-    decoded = runner.decode([first, empty, second], ["source.level"])
-
-    assert list(decoded) == ["source.level"]
-    times, levels = decoded["source.level"]
-    assert times.tolist() == [NS // 2, NS // 2, NS, NS]
-    assert levels.tolist() == [1.0, 1.0, 4.0, 4.0]
-    assert runner.decode([empty, empty]) == {}
-    assert runner.decode([]) == {}
 
 
 def test_boot_drops_every_command_response_and_write_not_yet_drained(runner: FrameRunner):

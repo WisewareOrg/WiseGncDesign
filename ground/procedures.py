@@ -222,8 +222,8 @@ class Ground(sysModel.SysModel):
     def tlm(self, name: str) -> Any:
         """One channel's latest write.
 
-        A name the dictionary lacks raises `KeyError`, as `Dictionary.channel` does, so a mistyped
-        channel fails rather than reading `None` forever. Each drain is decoded at most once per
+        A name the dictionary has no coded channel of raises `KeyError`, as `Dictionary.channel` does,
+        so a mistyped channel fails rather than reading `None` forever. Each drain is decoded at most once per
         channel read.
 
         Args:
@@ -301,7 +301,7 @@ class Ground(sysModel.SysModel):
             )
 
     def telemetry_datasets(self) -> dict[str, tuple[np.ndarray, str]]:
-        """Every telemetry write of the run, as run-file datasets, each channel decoded in one batch.
+        """Every telemetry write the radio edge reports, as run-file datasets, each channel decoded in one batch.
 
         The downlink the radio edge still holds is taken first, so a write after the module's last
         tick is recorded too.
@@ -313,6 +313,6 @@ class Ground(sysModel.SysModel):
         self._downlinks.append(self._edge.telemetry())
         datasets = {}
         for name, (times, values) in self._edge.decode(self._downlinks).items():
-            datasets[f"tlm/{name}"] = (values, self._edge.dictionary.channel(name).units)
+            datasets[f"tlm/{name}"] = (values, self._edge.dictionary.telemetry_channel(name).units)
             datasets[f"tlm_t/{name}"] = (times / _NANOSECONDS_PER_SECOND, "s")
         return datasets

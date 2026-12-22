@@ -3,7 +3,6 @@
 #include <stdexcept>
 #include <utility>
 
-#include "Fw/Types/Assert.hpp"
 #include "Os/Os.hpp"
 #include "config/FppConstantsAc.hpp"
 #include "fsw/fprime/platform/Cooperative.hpp"
@@ -19,18 +18,13 @@ bool g_stepped = false;
 
 //! What the flight downlinked and answered since Python last took it, copied from GroundLink as it fills.
 std::vector<U8> g_downlink;
-std::vector<U32> g_packetSizes;
 std::vector<Response> g_responses;
 
-//! Copies GroundLink's closed packets and responses out and empties it.
+//! Copies GroundLink's frames and responses out and empties it.
 void drain() {
     Cdh::GroundLink& link = WiseFsw::groundLink;
     const Fw::ConstByteArray bytes = link.downlinked();
     g_downlink.insert(g_downlink.end(), bytes.bytes, bytes.bytes + bytes.size);
-    U32 size = 0;
-    while (link.dequeuePacketSize(size) == Fw::Success::SUCCESS) {
-        g_packetSizes.push_back(size);
-    }
     link.clearDownlink();
     Cdh::GroundLink::Response response{};
     while (link.dequeueResponse(response) == Fw::Success::SUCCESS) {
@@ -53,9 +47,16 @@ void checkBufferPort(FwIndexType port, bool (Bus::LabBusDriver::*has)(FwIndexTyp
     }
 }
 
-//! Runs the active components for `rounds` rounds, and raises a queue that did not drain, naming it.
+//! Runs the active components for `rounds` rounds, and raises a queue that reached its depth or did not drain,
+//! naming it.
 void pumpOrRaise(int rounds = Sim::Cooperative::MAX_ROUNDS) {
     const Os::Queue* stuck = g_cooperative.pump(rounds);
+    const Os::Queue* full = g_cooperative.full();
+    if (full != nullptr) {
+        throw std::runtime_error("queue " + std::string(full->getName().toChar()) + " reached its depth " +
+                                 std::to_string(full->getDepth()) +
+                                 ": a message past it is dropped or asserts");
+    }
     if (stuck != nullptr) {
         throw std::runtime_error("queue " + std::string(stuck->getName().toChar()) + " did not drain: messages left " +
                                  std::to_string(stuck->getMessagesAvailable()) + ", rounds " +
@@ -63,28 +64,10 @@ void pumpOrRaise(int rounds = Sim::Cooperative::MAX_ROUNDS) {
     }
 }
 
-//! doAssert throws through F´'s and the flight code's frames, which are compiled with -fno-exceptions. That unwinds
-//! because gcc emits unwind tables by default (-fasynchronous-unwind-tables); a flag that drops them makes an assert
-//! std::terminate. Destructors in the skipped frames do not run, so a copy that asserted is never used again.
-class RaisingAssertHook final : public Fw::AssertHook {
-  public:
-    void printAssert(const CHAR* msg) override { this->m_text = msg; }
-    void doAssert() override { throw std::runtime_error(this->m_text); }
-
-  private:
-    std::string m_text{};
-};
-
-RaisingAssertHook g_assertHook;
-
 }  // namespace
 
 int defaultRounds() {
     return Sim::Cooperative::MAX_ROUNDS;
-}
-
-void registerAssertHook() {
-    g_assertHook.registerHook();
 }
 
 void boot(const std::string& prm_path, const std::vector<FwPrmIdType>& parameter_ids) {
@@ -146,6 +129,7 @@ U32 step(U64 t_ns) {
     pumpOrRaise();
     WiseFsw::labBusDriver.push();
     WiseFsw::simTime.tick();
+    pumpOrRaise();
     drain();
     return WiseFsw::labBusDriver.takeWritten();
 }
@@ -155,15 +139,11 @@ void pump(int rounds) {
     drain();
 }
 
-Telemetry takeTelemetry() {
-    // A step whose pump raised on a stuck queue left its packets in GroundLink; they come out first, so the flush
-    // has room.
+std::vector<U8> takeTelemetry() {
+    // A step whose pump raised on a stuck queue left its frames in GroundLink; they come out first.
     drain();
-    WiseFsw::groundLink.flush();
-    drain();
-    Telemetry taken{std::move(g_downlink), std::move(g_packetSizes)};
+    std::vector<U8> taken = std::move(g_downlink);
     g_downlink.clear();
-    g_packetSizes.clear();
     return taken;
 }
 

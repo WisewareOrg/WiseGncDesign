@@ -7,24 +7,33 @@ module WiseFsw {
   deployment topology @CONFIGURATION@Fsw {
 
     instance @CONFIGURATION@.Gnc
+    instance CdhCore.Subtopology
+    instance ComFprime.Subtopology
 
     instance simTime
     instance groundLink
     instance labBusDriver
     instance cdh
-    instance cmdDisp
     instance prmDb
+    instance frameDriver
+    instance commRateGroup
 
+    command connections instance CdhCore.cmdDisp
+    event connections instance CdhCore.events
+    telemetry connections instance CdhCore.tlmSend
+    text event connections instance CdhCore.textLogger
+    health connections instance CdhCore.$health
+    param connections instance prmDb
     time connections instance simTime
 
-    command connections instance cmdDisp
-
-    param connections instance prmDb
-
-    telemetry connections instance groundLink
-
     connections RateGroups {
-      simTime.CycleOut -> @CONFIGURATION@.Gnc.tickIn
+      simTime.CycleOut -> frameDriver.CycleIn
+      frameDriver.CycleOut[0] -> @CONFIGURATION@.Gnc.tickIn
+      frameDriver.CycleOut[1] -> commRateGroup.CycleIn
+      commRateGroup.RateGroupMemberOut[0] -> CdhCore.Subtopology.tlmSendRun
+      commRateGroup.RateGroupMemberOut[1] -> ComFprime.Subtopology.comQueueRun
+      commRateGroup.RateGroupMemberOut[2] -> CdhCore.Subtopology.cmdDispRun
+      commRateGroup.RateGroupMemberOut[3] -> CdhCore.Subtopology.eventsRun
     }
 
     connections Simulation {
@@ -32,10 +41,15 @@ module WiseFsw {
     }
 
     connections Ground {
-      groundLink.cmdOut -> cmdDisp.seqCmdBuff[0]
-      cmdDisp.seqCmdStatus[0] -> groundLink.cmdResponseIn
+      groundLink.cmdOut -> CdhCore.Subtopology.seqCmdBuff[0]
+      CdhCore.Subtopology.seqCmdStatus[0] -> groundLink.cmdResponseIn
     }
 
+    connections Downlink {
+      CdhCore.Subtopology.tlmSendPktSend -> ComFprime.Subtopology.comPacketQueueIn[ComFprime.Ports_ComPacketQueue.TELEMETRY]
+      ComFprime.Subtopology.drvSendOut -> groundLink.$send
+      groundLink.ready -> ComFprime.Subtopology.drvConnected
+    }
   }
 
 }

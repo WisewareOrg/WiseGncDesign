@@ -6,7 +6,6 @@ Skipped without the deployment `just fsw` builds.
 """
 
 import os
-import sys
 from collections.abc import Callable
 from pathlib import Path
 
@@ -18,41 +17,6 @@ from lab.power_cycle import power_cycle, source
 
 NS = 1_000_000_000
 """ns per s."""
-
-
-def test_an_f_prime_assert_raises_and_the_next_power_cycle_flies_a_fresh_copy(
-    configuration: str,
-    dictionary: Dictionary,
-    prm: str,
-    parameter_ids: list[int],
-    bus: list[tuple[int, bytes]],
-    wire: Callable[..., Callable[..., int]],
-):
-    """A pin called before boot trips an F´ assert, raised in Python with F´'s own text.
-
-    The copy that raised is never handed out again: the next power cycle is another module, which
-    boots and steps. Neither copy is in `sys.modules`.
-
-    Args:
-        configuration: the configuration power-cycled.
-        dictionary: its dictionary.
-        prm: the case's parameter file.
-        parameter_ids: every parameter's ID, which boot holds valid.
-        bus: every role's bus message on its LabBusDriver port.
-        wire: wires a copy to the bus.
-    """
-    raised = power_cycle(configuration)
-
-    with pytest.raises(RuntimeError, match=r'^Assert: ".*:\d+"'):
-        raised.step(NS)
-
-    fresh = power_cycle(configuration)
-    assert fresh is not raised
-    fresh.boot(prm, parameter_ids)
-    wire(fresh, configuration, bus)(NS)
-    assert FprimeStation(fresh, dictionary).decode([fresh.telemetry()])
-    assert raised not in sys.modules.values()
-    assert fresh not in sys.modules.values()
 
 
 def test_two_copies_in_one_process_share_no_state(

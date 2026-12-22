@@ -12,7 +12,8 @@ class SimTask final : public Os::TaskInterface {
     Status join() override;
     void suspend(SuspensionType suspensionType) override;
     void resume() override;
-    //! Asserts: a cooperative task never sleeps.
+    //! Returns at once: no other task runs while a cooperative task waits, and simulated time moves only on the
+    //! tick, so a delay has nothing to wait for.
     Status _delay(const Fw::TimeInterval& interval) override;
     bool isCooperative() override;
     Os::TaskHandle* getHandle() override;

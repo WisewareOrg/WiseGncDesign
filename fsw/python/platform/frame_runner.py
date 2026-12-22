@@ -227,7 +227,8 @@ class FrameRunner:
     ) -> dict[str, ChannelWrites]:
         """Downlinks as each channel's values, each channel packed in one batch.
 
-        Every write is kept, in the order written.
+        Each channel's last write of each tick, as F´'s telemetry database downlinks it; a tick is one
+        frame.
 
         Args:
             downlinks: as `telemetry` gave them, oldest first.
@@ -243,8 +244,11 @@ class FrameRunner:
                 for channel, value in zip(channels, values, strict=True):
                     if value is not None and (names is None or channel in names):
                         times, written = merged.setdefault(channel, ([], []))
-                        times.append(t_ns)
-                        written.append(value)
+                        if times and times[-1] == t_ns:
+                            written[-1] = value
+                        else:
+                            times.append(t_ns)
+                            written.append(value)
         return {
             channel: ChannelWrites(np.array(times, dtype=np.int64), self.dictionary.channel(channel).pack_many(written))
             for channel, (times, written) in merged.items()

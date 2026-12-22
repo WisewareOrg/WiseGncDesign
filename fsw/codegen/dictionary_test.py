@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from fsw.codegen.dictionary import Dictionary
+from fsw.codegen.dictionary import Channel, Dictionary, StringChannel
 from fsw.codegen.fpp_model import Instance
 from fsw.mock import ARGS
 
@@ -422,3 +422,67 @@ def test_a_configuration_s_dictionary_is_its_own_deployment_generated_once_per_c
 
     assert generated.metadata["deploymentName"] == f"Py{configuration}.Py{configuration}"
     assert Dictionary.from_sub_topology(configuration) is generated
+
+
+def test_a_deployment_s_f_prime_struct_channels_load_into_uncoded(dictionary: Dictionary):
+    """The subtopologies' struct channels are held by ID and name, apart from the coded channels.
+
+    Args:
+        dictionary: the configuration's real dictionary.
+    """
+    assert set(dictionary.uncoded.values()) == {f"version.CustomVersion{n:02d}" for n in range(1, 11)}, (
+        "the framework's ten struct channels are the uncoded ones"
+    )
+    assert not set(dictionary.uncoded) & set(dictionary.channels_by_id), "an uncoded channel is not also coded"
+
+
+class TestStringChannels:
+    """A string channel is read by name, not through the coded channels."""
+
+    @pytest.fixture(autouse=True)
+    def _mock(self, mock_dictionary: Dictionary) -> None:
+        """Holds the mock's dictionary.
+
+        Args:
+            mock_dictionary: the mock's dictionary, whose `note` is a string channel.
+        """
+        self.mock = mock_dictionary
+
+    def test_a_string_channel_loads_into_strings_with_its_units(self):
+        """`note` is one `StringChannel` of its ID, name and units, and no coded channel."""
+        assert list(self.mock.strings) == ["mock.note"], "the mock's one string channel is `note`"
+        assert tuple(self.mock.strings["mock.note"]) == (0x1006, "mock.note", "tag"), "`note` holds its ID and units"
+        assert 0x1006 not in self.mock.channels_by_id, "a string channel is not a coded one"
+
+    @pytest.mark.parametrize(
+        ("name", "record", "units"),
+        [
+            ("mock.gain", lambda dictionary: dictionary.channel("mock.gain"), "rad"),
+            ("mock.note", lambda dictionary: dictionary.strings["mock.note"], "tag"),
+        ],
+        ids=["channel", "string"],
+    )
+    def test_a_telemetry_channel_is_a_channel_s_or_a_string_channel_s(
+        self, name: str, record: Callable[[Dictionary], Channel | StringChannel], units: str
+    ):
+        """`telemetry_channel` gives the coded channel or the string channel its name holds, with its units.
+
+        Args:
+            name: the channel.
+            record: reads the channel's own record from the dictionary.
+            units: the units its format gives.
+        """
+        found = self.mock.telemetry_channel(name)
+
+        assert found == record(self.mock), f"{name} is the dictionary's own record of it"
+        assert found.units == units, f"{name} has the units its format gives"
+
+    def test_a_telemetry_channel_that_is_not_in_the_dictionary_is_refused_listing_both_kinds(self):
+        """An unknown name raises `KeyError` naming it and listing the coded and the string channels."""
+        with pytest.raises(KeyError) as refused:
+            self.mock.telemetry_channel("mock.absent")
+
+        message = str(refused.value)
+        assert "mock.absent" in message, "the message names the missing channel"
+        assert "mock.gain" in message, "the message lists the coded channels"
+        assert "mock.note" in message, "the message lists the string channels"

@@ -212,10 +212,10 @@ def test_the_deployment_reads_back_with_every_connection_its_topology_declares(c
         targets = {(c.to_instance, c.to_port) for c in connections if c.from_instance == member.name}
         sent = {(c.from_instance, c.from_port) for c in connections if c.to_instance == member.name}
         if component.commands:
-            assert ("WiseFsw.cmdDisp", "compCmdReg") in targets, member.name
-            assert ("WiseFsw.cmdDisp", "compCmdSend") in sent, member.name
+            assert ("CdhCore.cmdDisp", "compCmdReg") in targets, member.name
+            assert ("CdhCore.cmdDisp", "compCmdSend") in sent, member.name
         if component.channels:
-            assert ("WiseFsw.groundLink", "tlmIn") in targets, member.name
+            assert ("CdhCore.tlmSend", "TlmRecv") in targets, member.name
             assert ("WiseFsw.simTime", "timeGetPort") in targets, member.name
         if component.parameters:
             assert ("WiseFsw.prmDb", "getPrm") in targets, member.name
@@ -234,7 +234,8 @@ def test_the_deployment_reads_back_with_every_connection_its_topology_declares(c
 def test_an_imported_sub_topology_s_connections_are_the_deployment_s_in_port_order(mock: Model):
     """The deployment holds the imported group's connections, ordered by their from-numbers.
 
-    The sub-topology's ports are read as the instance port each exposes, keyed `<topology>.<port>`.
+    The sub-topology's ports are read as the instance port each exposes, keyed `<topology>.<port>`;
+    the framework's sub-topologies' ports are read beside it.
 
     Args:
         mock: the mock model.
@@ -248,7 +249,11 @@ def test_an_imported_sub_topology_s_connections_are_the_deployment_s_in_port_ord
     assert mock.topologies["Gnc.Gnc"] == mock.topologies["Top.Deploy"][:3]
     assert mock.instances["Gnc.rg"] == Instance("Gnc.rg", "Gnc.RateGroup", 0x4000)
     assert mock.instances["Top.drv"] == Instance("Top.drv", "Top.Driver", 0x100)
-    assert mock.ports == {"Gnc.Gnc.tickIn": TopologyPort("Gnc.rg", "CycleIn")}
+    gnc_ports = {name: port for name, port in mock.ports.items() if name.startswith("Gnc.Gnc.")}
+    assert gnc_ports == {"Gnc.Gnc.tickIn": TopologyPort("Gnc.rg", "CycleIn")}, "the Gnc topology exposes only `tickIn`"
+    assert mock.ports["CdhCore.Subtopology.cmdDispRun"] == TopologyPort("CdhCore.cmdDisp", "run"), (
+        "the framework sub-topology's ports are read beside the deployment's"
+    )
 
 
 def test_numeric_constants_are_read_by_qualified_name_and_others_are_not(mock: Model):
