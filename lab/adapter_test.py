@@ -323,17 +323,26 @@ class TestTheAdapterWithAStation:
         assert times.tolist() == [0]
         assert values.tolist() == [pinned_tag]
 
-    def test_the_telemetry_is_the_downlink_of_the_ticks_drained_since_the_last_call(self):
-        """Two ticks' downlink comes down together, each value tagged with its tick, then none."""
+    def test_the_telemetry_is_the_downlink_of_the_ticks_drained_since_the_last_call(self, rate_groups: list[str]):
+        """Two ticks' downlink comes down together, each GNC value tagged with its tick, then none.
+
+        The channels read are the rate groups' cycle counts, which the GNC writes every tick.
+
+        Args:
+            rate_groups: the configuration's rate groups.
+        """
         self.adapter.tick(NS, self.messages)
         self.station.telemetry()
         self.adapter.tick(2 * NS, self.messages)
         self.adapter.tick(3 * NS, self.messages)
+        names = [f"{group}.CycleCount" for group in rate_groups]
+        assert names
 
-        downlink = self.station.telemetry()
+        decoded = self.station.decode([self.station.telemetry()], names)
 
-        tags = {t for times, _ in self.station.decode([downlink]).values() for t in times.tolist()}
-        assert tags == {2 * NS, 3 * NS}
+        assert {name: writes.times.tolist() for name, writes in decoded.items()} == {
+            name: [2 * NS, 3 * NS] for name in names
+        }
         assert self.station.decode([self.station.telemetry()]) == {}
 
     def test_a_boot_drops_the_downlink_an_earlier_copy_left_undrained(self):
