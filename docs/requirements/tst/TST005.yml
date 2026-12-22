@@ -8,7 +8,28 @@ links:
 normative: true
 rationale: ''
 ref: ''
-reviewed: 0VK6niagbFA0cwbis6ILKY0gbTiPvlwlwKyXDAZnZgI=
+references:
+- keyword: def test_the_first_frame_downlinks_boot_s_events_tagged_with_boot_s_time
+  path: lab/events_test.py
+  sha: 6342996e0a4ec2f5c185dca5149b3073051a7d503cf363a464b2b74774188c0c
+  type: file
+- keyword: def test_a_command_s_events_come_down_in_the_frame_that_ran_it_tagged_with_its_time
+  path: lab/events_test.py
+  sha: 6342996e0a4ec2f5c185dca5149b3073051a7d503cf363a464b2b74774188c0c
+  type: file
+- keyword: def test_an_event_the_default_filter_suppresses_does_not_come_down
+  path: lab/events_test.py
+  sha: 6342996e0a4ec2f5c185dca5149b3073051a7d503cf363a464b2b74774188c0c
+  type: file
+- keyword: def test_a_frame_that_raises_no_event_downlinks_none
+  path: lab/events_test.py
+  sha: 6342996e0a4ec2f5c185dca5149b3073051a7d503cf363a464b2b74774188c0c
+  type: file
+- keyword: v4.4.2
+  path: fsw/fprime/fprime-tag
+  sha: 58e17e7e5017be0a801c555cd55fac1f94fb00df6f845799c3cdb68323cad265
+  type: file
+reviewed: oTJbxDG79KhB3F5EMNHte2K5dGxhAxJoa7NnKjxxmmQ=
 status: proposed
 text: |
   - **Given:** the flight software, booted.

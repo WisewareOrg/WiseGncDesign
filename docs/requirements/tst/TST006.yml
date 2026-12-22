@@ -8,7 +8,52 @@ links:
 normative: true
 rationale: ''
 ref: ''
-reviewed: EgnqO-CD-iQnSDNp5FZ63wkK3XZW3bmn9QuKW-RUrRY=
+references:
+- keyword: def test_decode_skips_event_packets_and_decodes_the_telemetry_around_them
+  path: ground/fprime_station_test.py
+  sha: b000345d2c848036b4fc9e72be1821177418eb92863d2cb9d110915dc194810a
+  type: file
+- keyword: def test_events_decodes_each_kind_of_argument_as_fprime_gds_does
+  path: ground/fprime_station_test.py
+  sha: b000345d2c848036b4fc9e72be1821177418eb92863d2cb9d110915dc194810a
+  type: file
+- keyword: def test_events_come_in_downlink_order_across_drains_among_telemetry_packets
+  path: ground/fprime_station_test.py
+  sha: b000345d2c848036b4fc9e72be1821177418eb92863d2cb9d110915dc194810a
+  type: file
+- keyword: def test_events_of_a_downlink_holding_none_is_empty
+  path: ground/fprime_station_test.py
+  sha: b000345d2c848036b4fc9e72be1821177418eb92863d2cb9d110915dc194810a
+  type: file
+- keyword: def test_a_packet_that_is_not_exactly_one_whole_event_is_refused_naming_it
+  path: ground/fprime_station_test.py
+  sha: b000345d2c848036b4fc9e72be1821177418eb92863d2cb9d110915dc194810a
+  type: file
+- keyword: def test_every_event_is_recorded_in_downlink_order_with_its_tag_in_seconds
+  path: ground/procedures_test.py
+  sha: 6bc96e6cde8815ebb94c0bbe516fb5f7e563d18f4240fb17fa2175e8e718c5de
+  type: file
+- keyword: def test_a_run_with_no_event_has_no_events_group
+  path: ground/procedures_test.py
+  sha: 6bc96e6cde8815ebb94c0bbe516fb5f7e563d18f4240fb17fa2175e8e718c5de
+  type: file
+- keyword: def test_the_event_datasets_reach_the_run_file
+  path: ground/procedures_test.py
+  sha: 6bc96e6cde8815ebb94c0bbe516fb5f7e563d18f4240fb17fa2175e8e718c5de
+  type: file
+- keyword: def test_the_ground_records_the_real_boot_events_in_its_datasets
+  path: lab/events_test.py
+  sha: 6342996e0a4ec2f5c185dca5149b3073051a7d503cf363a464b2b74774188c0c
+  type: file
+- keyword: def test_a_dictionary_holds_the_file_it_was_read_from_and_a_generated_one_s_file_lasts
+  path: fsw/codegen/dictionary_test.py
+  sha: d903632ef0c06ef22033bdec45bcc458cafa39a58a4bc1c9337eae5db7c0c227
+  type: file
+- keyword: v4.4.2
+  path: fsw/fprime/fprime-tag
+  sha: 58e17e7e5017be0a801c555cd55fac1f94fb00df6f845799c3cdb68323cad265
+  type: file
+reviewed: Kj7JQIfibWRxcqsguhLs5py-7deRbrIKctuKY6A6XDI=
 status: proposed
 text: |
   - **Given:** a run in which the flight software has downlinked events.
