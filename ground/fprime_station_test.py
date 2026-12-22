@@ -167,9 +167,9 @@ class TestStationCodec:
 
         decoded = self.station.decode([self.packer.downlink([first, second])])
 
-        assert decoded["mock.note"].times.tolist() == [NS, 2 * NS]
-        assert decoded["mock.note"].values.tolist() == ["v4.4.2", ""]
-        assert decoded[GAIN].values.tolist() == [0.5, 0.25]
+        assert decoded["mock.note"].times.tolist() == [NS, 2 * NS], "each text keeps its time tag"
+        assert decoded["mock.note"].values.tolist() == ["v4.4.2", ""], "a text, and the empty one, come back as written"
+        assert decoded[GAIN].values.tolist() == [0.5, 0.25], "the entry after a string is read where the string ends"
 
     @pytest.mark.parametrize("several", [False, True], ids=["no-frame", "several-frames"])
     def test_a_drain_comes_back_as_the_packets_its_frames_carry(self, several: bool):
@@ -188,7 +188,7 @@ class TestStationCodec:
         )
         self.pins.telemetry = lambda: self.packer.frames(packets)
 
-        assert self.station.telemetry() == self.packer.downlink(packets)
+        assert self.station.telemetry() == self.packer.downlink(packets), "the drain is the frames' packets, as sized"
 
     @pytest.mark.parametrize(
         ("damage", "leftover", "discarded"),
@@ -314,6 +314,24 @@ class TestStationCodec:
 
         with pytest.raises(ValueError, match=r"downlinked packet 1 is cut short"):
             self.station.decode([self.packer.downlink([good, two[: length(*sizes)]])])
+
+    @pytest.mark.parametrize(
+        "text", ["", "ab"], ids=["inside-a-string-s-length-prefix", "a-string-s-text-overruns-by-a-byte"]
+    )
+    def test_a_string_entry_cut_short_is_refused_naming_its_index(self, text: str):
+        """A packet cut inside a string's length prefix, or short of its text, raises `ValueError`.
+
+        The cut is one byte short of an entry for `text`: of an empty one, the end of the length prefix;
+        of a non-empty one, the end of the text. The packet is the second of two, so the message names index 1.
+
+        Args:
+            text: the string entry's text.
+        """
+        good = self.packer.packet([(GAIN, NS, 0.5)])
+        noted = self.packer.packet([("mock.note", NS, text)])
+
+        with pytest.raises(ValueError, match=r"downlinked packet 1 is cut short"):
+            self.station.decode([self.packer.downlink([good, noted[:-1]])])
 
     @pytest.mark.parametrize(
         ("change", "response"),

@@ -196,10 +196,10 @@ class TestOneStepOnMockActuation:
 
         self.adapter.tick(NS, {})
         downlink = self.station.telemetry()
-
         _, sizes = downlink
-        assert len(np.frombuffer(sizes, np.uint32)) >= 2, "the frame fills several packets"
         wide = self.station.decode([downlink], ["actuator.wide"])["actuator.wide"]
+
+        assert len(np.frombuffer(sizes, np.uint32)) >= 2, "the frame fills several packets"
         assert wide.values.tolist() == [Actuator(None).mark().wide.tolist()], "the mark's wide value comes down once"
         assert wide.times.tolist() == [NS], "it carries the step's time"
 

@@ -94,9 +94,7 @@ class StubEdge:
         return {
             name: ChannelWrites(
                 np.array(times, dtype=np.int64),
-                (
-                    self.dictionary.strings[name] if name in self.dictionary.strings else self.dictionary.channel(name)
-                ).pack_many(values),
+                self.dictionary.telemetry_channel(name).pack_many(values),
             )
             for name, (times, values) in merged.items()
         }
@@ -511,8 +509,8 @@ def test_a_string_channel_is_recorded_with_its_units(edge: StubEdge):
 
     values, units = ground.telemetry_datasets()["tlm/mock.note"]
 
-    assert values.tolist() == ["v4.4.2"]
-    assert units == "tag"
+    assert values.tolist() == ["v4.4.2"], "the string is recorded as its text"
+    assert units == "tag", "the recording carries the string channel's units"
 
 
 def test_polling_tlm_decodes_each_downlink_at_most_once_per_channel(edge: StubEdge):

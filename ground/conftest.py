@@ -6,7 +6,7 @@ from typing import Any
 import numpy as np
 from fprime_gds.common.communication.framing import FpFramerDeframer
 
-from fsw.codegen.dictionary import Dictionary
+from fsw.codegen.dictionary import Dictionary, StringChannel
 
 NS = 1_000_000_000
 """ns per s."""
@@ -49,16 +49,13 @@ class TlmPacker:
         packet = np.array(number, self.dictionary.type("FwPacketDescriptorType").dtype).tobytes()
         for name, t_ns, value in writes:
             seconds, remainder = divmod(t_ns, NS)
-            string = self.dictionary.strings.get(name)
-            if string:
+            channel = self.dictionary.telemetry_channel(name)
+            if isinstance(channel, StringChannel):
                 text = value.encode()
-                channel_id = string.id
                 value_bytes = np.array(len(text), self.dictionary.type("FwSizeStoreType").dtype).tobytes() + text
             else:
-                channel = self.dictionary.channel(name)
-                channel_id = channel.id
                 value_bytes = np.asarray(value, dtype=channel.type.dtype.base).tobytes()
-            packet += np.array(channel_id, self.dictionary.type("FwChanIdType").dtype).tobytes()
+            packet += np.array(channel.id, self.dictionary.type("FwChanIdType").dtype).tobytes()
             packet += np.array(0, self.dictionary.type("FwTimeBaseStoreType").dtype).tobytes()
             packet += np.array(0, self.dictionary.type("FwTimeContextStoreType").dtype).tobytes()
             packet += np.array([seconds, remainder // 1000], ">u4").tobytes()

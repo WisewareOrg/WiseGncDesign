@@ -280,9 +280,9 @@ def test_the_build_names_the_pinned_framework_tag_and_the_project_version(adapte
     """
     build = adapter.build
 
-    assert build["host"] == "lab.Adapter"
-    assert build["frameworkVersion"] == pinned_tag
-    assert build["projectVersion"]
+    assert build["host"] == "lab.Adapter", "the build names its host"
+    assert build["frameworkVersion"] == pinned_tag, "the build names the pinned framework tag"
+    assert build["projectVersion"], "the build names the project version"
 
 
 class TestTheAdapterWithAStation:
@@ -303,11 +303,11 @@ class TestTheAdapterWithAStation:
     def test_a_command_goes_up_to_the_current_copy_and_its_response_comes_back(self):
         """Through the station on the adapter, a command runs at the next tick, answered by context."""
         self.station.uplink("prmDb.PRM_SAVE_FILE", {}, 4)
-        assert self.station.responses() == []
+        assert self.station.responses() == [], "no response comes before the tick"
         self.adapter.tick(NS, self.messages)
 
-        assert self.station.responses() == [(4, "OK", None)]
-        assert self.station.period_s == self.adapter.period_s
+        assert self.station.responses() == [(4, "OK", None)], "the command is answered OK by its context"
+        assert self.station.period_s == self.adapter.period_s, "the station holds the adapter's period"
 
     def test_the_first_frame_downlinks_boot_s_framework_version(self, pinned_tag: str):
         """After one tick, the first frame carries the framework version F´ wrote at boot, tagged 0.
@@ -320,13 +320,14 @@ class TestTheAdapterWithAStation:
         version = self.station.decode([self.station.telemetry()], ["version.FrameworkVersion"])
         times, values = version["version.FrameworkVersion"]
 
-        assert times.tolist() == [0]
-        assert values.tolist() == [pinned_tag]
+        assert times.tolist() == [0], "the version is tagged with boot's time"
+        assert values.tolist() == [pinned_tag], "the version is the pinned F´ tag"
 
     def test_the_telemetry_is_the_downlink_of_the_ticks_drained_since_the_last_call(self, rate_groups: list[str]):
         """Two ticks' downlink comes down together, each GNC value tagged with its tick, then none.
 
-        The channels read are the rate groups' cycle counts, which the GNC writes every tick.
+        The channels read are the rate groups' cycle counts, which the GNC writes every tick, and the
+        framework version, which F´ wrote at boot and the first frame already carried.
 
         Args:
             rate_groups: the configuration's rate groups.
@@ -336,14 +337,16 @@ class TestTheAdapterWithAStation:
         self.adapter.tick(2 * NS, self.messages)
         self.adapter.tick(3 * NS, self.messages)
         names = [f"{group}.CycleCount" for group in rate_groups]
-        assert names
+        assert names, "the configuration has rate groups"
 
-        decoded = self.station.decode([self.station.telemetry()], names)
+        decoded = self.station.decode([self.station.telemetry()], [*names, "version.FrameworkVersion"])
+        drained = self.station.decode([self.station.telemetry()])
 
-        assert {name: writes.times.tolist() for name, writes in decoded.items()} == {
+        assert "version.FrameworkVersion" not in decoded, "a channel not written since the previous frame is not sent"
+        assert {name: writes.times.tolist() for name, writes in decoded.items() if name in names} == {
             name: [2 * NS, 3 * NS] for name in names
-        }
-        assert self.station.decode([self.station.telemetry()]) == {}
+        }, "each cycle count comes down once per drained tick, tagged with its tick"
+        assert drained == {}, "a drain empties the downlink"
 
     def test_a_boot_drops_the_downlink_an_earlier_copy_left_undrained(self):
         """A power cycle keeps no frame of the copy before it.
@@ -352,12 +355,14 @@ class TestTheAdapterWithAStation:
         in the copy that the boot replaces.
         """
         self.adapter.tick(NS, self.messages)
-        assert self.station.decode([self.station.telemetry()])
+        first = self.station.decode([self.station.telemetry()])
         self.adapter.tick(2 * NS, self.messages)
 
         self.adapter.boot()
+        after = self.station.decode([self.station.telemetry()])
 
-        assert self.station.decode([self.station.telemetry()]) == {}
+        assert first, "a tick downlinks"
+        assert after == {}, "the boot keeps no frame of the copy before it"
 
 
 def test_each_tick_returns_each_actuator_command_its_gnc_sent_as_its_message(

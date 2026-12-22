@@ -250,6 +250,9 @@ def test_an_imported_sub_topology_s_connections_are_the_deployment_s_in_port_ord
     assert mock.instances["Gnc.rg"] == Instance("Gnc.rg", "Gnc.RateGroup", 0x4000)
     assert mock.instances["Top.drv"] == Instance("Top.drv", "Top.Driver", 0x100)
     assert mock.ports["Gnc.Gnc.tickIn"] == TopologyPort("Gnc.rg", "CycleIn")
+    assert mock.ports["CdhCore.Subtopology.cmdDispRun"] == TopologyPort("CdhCore.cmdDisp", "run"), (
+        "the framework sub-topology's ports are read beside the deployment's"
+    )
 
 
 def test_numeric_constants_are_read_by_qualified_name_and_others_are_not(mock: Model):
