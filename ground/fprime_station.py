@@ -32,7 +32,11 @@ class FprimeStation:
     """The ground's radio edge to an F´ deployment, through the deployment's pins.
 
     The event codec is fprime-gds's `EventDecoder`, which the station loads from the dictionary's file
-    into fprime-gds's process-wide configuration, as `ground.parameters` does for parameters.
+    into fprime-gds's process-wide configuration, as `ground.parameters` does for parameters. That
+    configuration holds the event id, time and string-prefix widths fprime-gds reads at every decode, so
+    a station decodes with the widths of whichever dictionary any station or `ground.parameters` loaded
+    last; `events` checks each packet's bytes against the station's own widths for that reason. What the
+    load prints is discarded.
 
     Attributes:
         dictionary: the deployment's dictionary.
@@ -42,6 +46,9 @@ class FprimeStation:
 
     def __init__(self, fsw: Any, dictionary: Dictionary) -> None:
         """Holds the deployment's pins and reads the packet's types from its dictionary.
+
+        Loads the dictionary into fprime-gds's process-wide configuration, which replaces what an
+        earlier load set.
 
         Args:
             fsw: the pins: anything with the extension's `uplink`, `responses` and `telemetry`,
@@ -165,9 +172,10 @@ class FprimeStation:
         prefix and its text. Every entry is kept, in the order downlinked. Log packets are skipped: they
         are events, not telemetry.
 
-        Bytes that are not `TlmPacket`s raise `ValueError` naming the packet or the channel: what `_route`
-        refuses, an entry whose channel ID is not in the dictionary or is an F´ subtopology's struct
-        channel the dictionary does not code, and an entry cut short.
+        Bytes that are not `TlmPacket`s raise `ValueError` naming the packet or the channel: a packet
+        whose descriptor is neither `FW_PACKET_TELEM` nor `FW_PACKET_LOG`, an entry whose channel ID is not
+        in the dictionary or is an F´ subtopology's struct channel the dictionary does not code, and a
+        packet cut short.
 
         Args:
             downlinks: as `telemetry` gave them, oldest first.
@@ -179,6 +187,8 @@ class FprimeStation:
         """
         data, starts, ends, descriptors = self._route(downlinks)
         head = self._descriptor.dtype.itemsize
+        # A log packet's cursor starts at its end, so `_entries` reads none of it and names packets by
+        # their index among all downlinked packets.
         cursors = np.where(descriptors == self._telem_descriptor, starts + head, ends)
         position, chan = self._entries(data, cursors, ends)
         if not position.size:

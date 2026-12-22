@@ -309,9 +309,8 @@ class Ground(sysModel.SysModel):
         Returns:
             For each channel written at least once, `tlm/<instance>.<channel>` to its values and
             units, and `tlm_t/<instance>.<channel>` to each write's flight software time tag in s;
-            when the radio edge reported any event, `events/t_s` (each event's flight software time
-            tag in s), `events/name`, `events/severity` and `events/text`, one row per event in the
-            order downlinked.
+            when the radio edge reported any event, the `events/` datasets `harness.runs.read_run`
+            describes.
         """
         self._downlinks.append(self._edge.telemetry())
         datasets = {}

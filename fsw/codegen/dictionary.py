@@ -64,9 +64,15 @@ _generated: dict[str, "Dictionary"] = {}
 """The dictionaries `from_component` and `from_sub_topology` generated in this process, by the hash
 of their inputs."""
 
-_generated_files: tempfile.TemporaryDirectory[str] | None = None
-"""The directory the generated dictionaries' files are written in, created on first generation and
-removed when the interpreter exits."""
+
+@functools.cache
+def _generated_files() -> tempfile.TemporaryDirectory[str]:
+    """The directory the generated dictionaries' files are written in.
+
+    Returns:
+        The directory, created on first use and removed when the interpreter exits.
+    """
+    return tempfile.TemporaryDirectory()
 
 
 @functools.cache
@@ -178,12 +184,12 @@ class ChannelWrites(NamedTuple):
 
 
 class EventRecord(NamedTuple):
-    """One event as the ground downlinked it.
+    """One downlinked event, as the ground decoded it.
 
     Attributes:
         t_ns: the flight software time tag in ns.
         name: `<instance>.<event>`.
-        severity: the event's severity, such as `COMMAND`.
+        severity: the name of fprime-gds's `EventSeverity` of the event, such as `WARNING_LO`.
         text: the event's display text, its format filled with its arguments.
     """
 
@@ -502,10 +508,7 @@ class Dictionary:
         key = digest.hexdigest()
         if key not in _generated:
             tool = Path(sys.executable).parent / "fpp-to-dict"
-            global _generated_files
-            if _generated_files is None:
-                _generated_files = tempfile.TemporaryDirectory()
-            out = Path(_generated_files.name) / key
+            out = Path(_generated_files().name) / key
             out.mkdir(exist_ok=True)
             written = out / "deployment.fpp"
             written.write_text(deployment)
