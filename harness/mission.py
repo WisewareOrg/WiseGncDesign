@@ -197,9 +197,6 @@ def member_classes(gnc: str, *, contract: Contract = CONTRACT) -> tuple[type, ..
 
     Returns:
         The classes.
-
-    Raises:
-        ValueError: as `_configuration` does for the Python build.
     """
     return _configuration(gnc, "python", contract).classes
 
