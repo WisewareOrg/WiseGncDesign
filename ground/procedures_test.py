@@ -13,7 +13,7 @@ import pytest
 from wise_dynamics.basilisk import FswHost, ImuSpacecraft
 from wise_dynamics.basilisk.scenarios.leo500 import Leo500
 
-from fsw.codegen.dictionary import ChannelWrites, Dictionary
+from fsw.codegen.dictionary import ChannelWrites, Dictionary, EventRecord
 from ground.procedures import CommandFailed, Ground
 
 NS = 1_000_000_000
@@ -40,7 +40,7 @@ class StubEdge:
         self.dictionary = dictionary
         self.uplinked: list[tuple[str, Mapping[str, Any], int]] = []
         self.answers: list[tuple[int, str, str | None]] = []
-        self.writes: list[tuple[str, int, Any]] = []
+        self.writes: list[tuple[str, int, Any] | EventRecord] = []
         self.drains_decoded = 0
 
     def uplink(self, name: str, args: Mapping[str, Any], context: int) -> None:
@@ -62,17 +62,17 @@ class StubEdge:
         drained, self.answers = self.answers, []
         return drained
 
-    def telemetry(self) -> list[tuple[str, int, Any]]:
-        """Drains the queued downlink.
+    def telemetry(self) -> list[tuple[str, int, Any] | EventRecord]:
+        """Drains the queued downlink, which holds events among the writes, as the real drain holds event packets.
 
         Returns:
-            `(channel name, time tag in ns, value)` triples.
+            `(channel name, time tag in ns, value)` triples and `EventRecord`s, in the order queued.
         """
         drained, self.writes = self.writes, []
         return drained
 
     def decode(
-        self, downlinks: Sequence[list[tuple[str, int, Any]]], names: Collection[str] | None = None
+        self, downlinks: Sequence[list[tuple[str, int, Any] | EventRecord]], names: Collection[str] | None = None
     ) -> dict[str, ChannelWrites]:
         """Decodes downlinks as the Python build does, packing each channel's values in one batch.
 
@@ -86,7 +86,10 @@ class StubEdge:
         self.drains_decoded += len(downlinks)
         merged: dict[str, tuple[list[int], list[Any]]] = {}
         for downlink in downlinks:
-            for name, t_ns, value in downlink:
+            for write in downlink:
+                if isinstance(write, EventRecord):
+                    continue
+                name, t_ns, value = write
                 if names is None or name in names:
                     times, values = merged.setdefault(name, ([], []))
                     times.append(t_ns)
@@ -98,6 +101,17 @@ class StubEdge:
             )
             for name, (times, values) in merged.items()
         }
+
+    def events(self, downlinks: Sequence[list[tuple[str, int, Any] | EventRecord]]) -> list[EventRecord]:
+        """The events among downlinks.
+
+        Args:
+            downlinks: as `telemetry` gave them, oldest first.
+
+        Returns:
+            Every `EventRecord` they hold, oldest first.
+        """
+        return [write for downlink in downlinks for write in downlink if isinstance(write, EventRecord)]
 
 
 @pytest.fixture

@@ -17,7 +17,7 @@ import numpy as np
 import pytest
 
 from fsw.codegen.deployment import gnc_instances
-from fsw.codegen.dictionary import Dictionary
+from fsw.codegen.dictionary import Dictionary, EventRecord
 from fsw.mock import ARGS
 from ground.conftest import NS, TlmPacker
 from ground.fprime_station import FprimeStation
@@ -29,6 +29,32 @@ TEST_COMMAND = "cmdDisp.CMD_TEST_CMD_1"
 
 GAIN = "mock.gain"
 """A channel of the mock whose value is an F32."""
+
+EVENT_KINDS = [
+    ("mock.Numbers", [7, -3], 1_500_007_000, "WARNING_LO", "a 7 b -3"),
+    ("mock.Moded", ["fast", True], 2 * NS, "COMMAND", "mode fast ok True"),
+    ("mock.Said", ["hello"], 0, "ACTIVITY_LO", "said hello"),
+]
+"""The mock's events: name, arguments, time tag in ns, severity and the text its format gives them."""
+
+MALFORMED = [
+    (
+        "unknown_id",
+        lambda packer: packer.event_packet("mock.Numbers", NS, [7, -3], event_id=0x1003),
+        r"downlinked packet 1 is not a decodable event: ",
+    ),
+    (
+        "shorter_than_an_id",
+        lambda packer: packer.event_packet("mock.Numbers", NS, [7, -3])[:4],
+        r"downlinked packet 1 is not one whole event: 0 decoded, 0 of 2 bytes",
+    ),
+    (
+        "one_trailing_byte",
+        lambda packer: packer.event_packet("mock.Numbers", NS, [7, -3]) + b"\0",
+        r"downlinked packet 1 is not one whole event: 1 decoded, 23 of 24 bytes",
+    ),
+]
+"""Each way a packet is not one whole event: its id, its bytes from the packer, and the refusal's message."""
 
 
 def _test_command(dictionary: Dictionary) -> bytes:
@@ -397,6 +423,69 @@ class TestStationCodec:
 
         assert station.responses() == [(7, response, None)], "F´ answers the bad packet by name, with no reason"
         assert _gnc_writes(decoded(station), configuration) == expected, "the GNC runs as if untouched"
+
+    @pytest.mark.parametrize(
+        ("name", "args", "t_ns", "severity", "text"),
+        EVENT_KINDS,
+        ids=["numbers", "enum_and_bool", "string"],
+    )
+    def test_events_decodes_each_kind_of_argument_as_fprime_gds_does(
+        self, name: str, args: list, t_ns: int, severity: str, text: str
+    ):
+        """An event comes back with its module-less name, its tag to the ns, its severity and its text.
+
+        Args:
+            name: the event, `<instance>.<event>`.
+            args: its arguments.
+            t_ns: its time tag in ns.
+            severity: the severity's name.
+            text: the text its format string gives its arguments.
+        """
+        packet = self.packer.event_packet(name, t_ns, args)
+
+        found = self.station.events([self.packer.downlink([packet])])
+
+        assert found == [EventRecord(t_ns, name, severity, text)], "the event is read whole"
+
+    def test_events_come_in_downlink_order_across_drains_among_telemetry_packets(self):
+        """Telemetry packets are skipped, events keep their order across drains, and equal tags merge none."""
+        first = self.packer.event_packet("mock.Numbers", NS, [1, 2])
+        telemetry = self.packer.packet([(GAIN, NS, 0.5)])
+        second = self.packer.event_packet("mock.Said", 2 * NS, ["a"])
+        third = self.packer.event_packet("mock.Said", 2 * NS, ["b"])
+
+        found = self.station.events([self.packer.downlink([first, telemetry, second]), self.packer.downlink([third])])
+
+        assert found == [
+            EventRecord(NS, "mock.Numbers", "WARNING_LO", "a 1 b 2"),
+            EventRecord(2 * NS, "mock.Said", "ACTIVITY_LO", "said a"),
+            EventRecord(2 * NS, "mock.Said", "ACTIVITY_LO", "said b"),
+        ], "every event is kept, in the order downlinked"
+
+    def test_events_of_a_downlink_holding_none_is_empty(self):
+        """A drain of telemetry only gives no event."""
+        telemetry = self.packer.packet([(GAIN, NS, 0.5)])
+
+        assert self.station.events([self.packer.downlink([telemetry])]) == []
+
+    @pytest.mark.parametrize(
+        ("bad", "match"), [(row[1], row[2]) for row in MALFORMED], ids=[row[0] for row in MALFORMED]
+    )
+    def test_a_packet_that_is_not_exactly_one_whole_event_is_refused_naming_it(
+        self, bad: Callable[[TlmPacker], bytes], match: str
+    ):
+        """A packet that is not one whole event raises `ValueError` naming it, after a good packet.
+
+        The packet is the second of two, so the message names index 1.
+
+        Args:
+            bad: gives the bad packet's bytes from the packer.
+            match: the message.
+        """
+        good = self.packer.event_packet("mock.Numbers", NS, [7, -3])
+
+        with pytest.raises(ValueError, match=match):
+            self.station.events([self.packer.downlink([good, bad(self.packer)])])
 
 
 def test_an_entry_of_an_uncoded_channel_is_refused_naming_it(dictionary: Dictionary):
