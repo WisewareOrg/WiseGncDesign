@@ -313,6 +313,6 @@ class Ground(sysModel.SysModel):
         self._downlinks.append(self._edge.telemetry())
         datasets = {}
         for name, (times, values) in self._edge.decode(self._downlinks).items():
-            datasets[f"tlm/{name}"] = (values, self._edge.dictionary.channel(name).units)
+            datasets[f"tlm/{name}"] = (values, self._edge.dictionary.units(name))
             datasets[f"tlm_t/{name}"] = (times / _NANOSECONDS_PER_SECOND, "s")
         return datasets
