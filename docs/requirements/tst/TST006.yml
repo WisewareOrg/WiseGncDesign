@@ -31,15 +31,15 @@ references:
   type: file
 - keyword: def test_every_event_is_recorded_in_downlink_order_with_its_tag_in_seconds
   path: ground/procedures_test.py
-  sha: 6bc96e6cde8815ebb94c0bbe516fb5f7e563d18f4240fb17fa2175e8e718c5de
+  sha: bdb314c8b838025947d7bfa4c85e0bacccf250dd4ef7b04e43bed2323dd5c70e
   type: file
 - keyword: def test_a_run_with_no_event_has_no_events_group
   path: ground/procedures_test.py
-  sha: 6bc96e6cde8815ebb94c0bbe516fb5f7e563d18f4240fb17fa2175e8e718c5de
+  sha: bdb314c8b838025947d7bfa4c85e0bacccf250dd4ef7b04e43bed2323dd5c70e
   type: file
 - keyword: def test_the_event_datasets_reach_the_run_file
   path: ground/procedures_test.py
-  sha: 6bc96e6cde8815ebb94c0bbe516fb5f7e563d18f4240fb17fa2175e8e718c5de
+  sha: bdb314c8b838025947d7bfa4c85e0bacccf250dd4ef7b04e43bed2323dd5c70e
   type: file
 - keyword: def test_the_ground_records_the_real_boot_events_in_its_datasets
   path: lab/events_test.py
@@ -53,7 +53,7 @@ references:
   path: fsw/fprime/fprime-tag
   sha: 58e17e7e5017be0a801c555cd55fac1f94fb00df6f845799c3cdb68323cad265
   type: file
-reviewed: Kj7JQIfibWRxcqsguhLs5py-7deRbrIKctuKY6A6XDI=
+reviewed: Mk20fTTqWEkPVdPF7kBjXQY_S4NoRM21ZIkuP7E3Gt4=
 status: proposed
 text: |
   - **Given:** a run in which the flight software has downlinked events.

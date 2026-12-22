@@ -778,7 +778,9 @@ class TestEventRecording:
 
         datasets = self.record(1)
 
-        assert sorted(datasets) == ["tlm/mock.gain", "tlm_t/mock.gain"], "the telemetry datasets are as before"
+        assert sorted(datasets) == ["tlm/mock.gain", "tlm_t/mock.gain"], (
+            "a run without events has the telemetry datasets only"
+        )
 
     def test_the_event_datasets_reach_the_run_file(self, tmp_path: Path):
         """Two events written through the run-file writer read back one row each, first and last intact.
