@@ -1,10 +1,9 @@
 """The Python build's ground link: the commands the ground uplinks and the telemetry it drains.
 
-As F´'s comm stack downlinks the F´ build's telemetry, this holds the queue of commands
-uplinked since the last tick, their responses and an entry per component per frame, each tagged
-with the tick it was written at. CDH runs the queue through `cdh.commands` and logs what each algorithm
-wrote through `cdh.telemetry`; the frame runner expands the entries and packs the values with the
-dictionary.
+This holds the queue of commands uplinked since the last tick, their responses and an entry per component
+per frame, each tagged with the tick it was written at. CDH runs the queue through `cdh.commands` and logs
+what each algorithm wrote through `cdh.telemetry`; the frame runner expands the entries and packs the
+values with the dictionary.
 """
 
 from __future__ import annotations

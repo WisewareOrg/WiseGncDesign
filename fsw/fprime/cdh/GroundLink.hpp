@@ -19,8 +19,7 @@ class GroundLink final : public GroundLinkComponentBase {
     //! holds this at or above that depth, so the margin is none. One more asserts.
     static constexpr FwSizeType RESPONSES = 10;
 
-    //! Room, in largest frames, for the bytes of a step, between drains. A frame past it asserts. A step's frames are
-    //! its packets, about one, and the first frame's channels fit a few. 32 is a round bound above it.
+    //! Room, in largest frames, for the bytes of a step, between drains. A frame past it asserts.
     static constexpr FwSizeType FRAMES = 32;
 
     //! One command's response: the ground's context and the Fw::CmdResponse value.

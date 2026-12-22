@@ -1,7 +1,7 @@
 module WiseFsw {
 
   instance simTime: Sim.SimTime base id 0x100
-  @ The radio driver stand-in, and the ground's command shortcut until the uplink flies F´'s comm stack
+  @ The radio driver stand-in, which also hands the ground's commands to the dispatcher
   instance groundLink: Cdh.GroundLink base id 0x200 \
   {
     phase Fpp.ToCpp.Phases.startTasks """

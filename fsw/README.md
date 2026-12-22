@@ -32,7 +32,7 @@ in `fsw/python/<partition>/`, and FPP gives each its structure:
 - **CDH** dispatches each command by name to its algorithm's method of that name, with F´'s
   responses, converts each sensor role's bus struct to its GNC input and each actuator role's GNC
   output to its bus struct, passing the arrays through uncopied, logs every telemetry write tagged
-  with the tick's time (its decode keeps each channel's last write of a tick), and reads each
+  with the tick's time, and reads each
   algorithm's parameters from the case's record at boot. Its
   `GroundLink` holds what the ground uplinks and drains, and the frame runner presents the radio
   edge through it. `Cdh.BusConverter` in `fsw/fpp/interfaces/Cdh.fpp` pairs each role, as its
@@ -57,9 +57,8 @@ The Python build presents the radio edge itself, through its CDH. The F´ build 
 the F´ ground station, `ground.fprime_station.FprimeStation`, on the lab adapter's pins: the only
 F´ packet codec in the repository and the part F´'s real ground data system replaces. F´ frames
 exist only between it and the configuration's extension, `_wise_fsw_<configuration>`. The F´ build's
-comm stack, `CdhCore`'s `tlmSend` through `ComFprime`, downlinks each channel's last write of a
-frame, with its time tag, and the station deframes and decodes it. `Cdh.GroundLink` is the radio
-driver that holds the frames.
+comm stack, `CdhCore`'s `tlmSend` through `ComFprime`, downlinks telemetry as SRS007<!-- Telemetry downlink: every frame --> states, and the
+station deframes and decodes it. `Cdh.GroundLink` is the radio driver that holds the frames.
 
 Each build also has `build`, its build identity, which the harness records in the flight's
 `flight.json`, as

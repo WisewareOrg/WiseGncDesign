@@ -15,8 +15,7 @@ class Cooperative final : public Os::TaskRegistry, public Os::QueueRegistry {
     //! The rounds pump() runs by default before it gives up on a queue.
     static constexpr FwSignedSizeType MAX_ROUNDS = 1000;
 
-    //! The tasks and the queues a deployment may have; one more asserts, at boot. The deployment has 5 tasks and 6
-    //! queues at most; 64 is a round bound above it.
+    //! The tasks and the queues a deployment may have; one more asserts, at boot.
     static constexpr FwSizeType CAPACITY = 64;
 
     //! Adds a task, in start() order.

@@ -1,7 +1,7 @@
 module Cdh {
 
   @ The radio driver stand-in on the downlink: takes F´'s framed bytes within the step and holds them for the lab's
-  @ receiver. Until the uplink flies F´'s comm stack it also hands the ground's commands to the dispatcher.
+  @ receiver. It also hands the ground's commands to the dispatcher.
   passive component GroundLink {
     @ Command packets to the dispatcher
     output port cmdOut: Fw.Com
