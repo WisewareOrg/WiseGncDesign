@@ -32,6 +32,7 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 fprime_add_validation_flags()
 add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions;-fno-rtti>")
 fprime_setup_included_code()
+add_fprime_subdirectory("${CMAKE_CURRENT_LIST_DIR}/config")
 # F´'s headers are system headers to what is written and generated here.
 include_directories(SYSTEM "${CMAKE_CURRENT_LIST_DIR}/lib/fprime" "${CMAKE_BINARY_DIR}/F-Prime")
 
