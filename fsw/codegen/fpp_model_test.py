@@ -7,10 +7,18 @@ shape fails here. Needs the F´ framework clone `just _sync` fetches, not an F´
 import json
 import subprocess
 from pathlib import Path
+from typing import Any
 
 import pytest
 
-from fsw.codegen.deployment import algorithm_components, fpp_files, framework_files
+from fsw.codegen import fpp_model
+from fsw.codegen.deployment import (
+    CONTRACT,
+    algorithm_components,
+    configuration_model,
+    fpp_files,
+    framework_files,
+)
 from fsw.codegen.fpp_model import (
     _FPP,
     Argument,
@@ -453,3 +461,137 @@ def test_a_renamed_analysis_key_fails_the_read(tmp_path: Path, key: str):
 
     with pytest.raises(KeyError, match=key):
         parse(out)
+
+
+@pytest.fixture
+def to_json_runs(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
+    """Counts the `fpp to-json` runs, which still run.
+
+    Args:
+        monkeypatch: wraps `subprocess.run`.
+
+    Returns:
+        A list that gains one entry for each `to-json` run.
+    """
+    runs: list[Any] = []
+    run = subprocess.run
+
+    def counting(command: Any, *args: Any, **kwargs: Any) -> Any:
+        """Notes a `to-json` run, then runs it.
+
+        Args:
+            command: the command.
+            *args: its other arguments.
+            **kwargs: its keywords.
+
+        Returns:
+            What `subprocess.run` returns.
+        """
+        runs.extend(command[:1] if "to-json" in command else [])
+        return run(command, *args, **kwargs)
+
+    monkeypatch.setattr(fpp_model.subprocess, "run", counting)
+    return runs
+
+
+class TestReadCache:
+    """`read` runs `fpp to-json` once for the same files, and again for any change that reaches the model."""
+
+    @pytest.fixture(autouse=True)
+    def _setup(self, tmp_path: Path, to_json_runs: list[Any]) -> None:
+        """Holds the directory and the count of `to-json` runs.
+
+        Args:
+            tmp_path: where the case's models are written.
+            to_json_runs: gains an entry for each `to-json` run.
+        """
+        self.directory = tmp_path
+        self.runs = to_json_runs
+
+    def write_model(self, directory: Path, value: int = 1) -> Path:
+        """A model of a component, a constant and an included constant in a subdirectory.
+
+        Args:
+            directory: where the model is written.
+            value: the constants' value.
+
+        Returns:
+            The model's `.fpp` file.
+        """
+        (directory / "sub").mkdir(parents=True, exist_ok=True)
+        main = directory / "main.fpp"
+        main.write_text(f'passive component Holder {{}}\nconstant Given = {value}\ninclude "sub/constants.fppi"\n')
+        (directory / "sub" / "constants.fppi").write_text(f"constant Answer = {value}\n")
+        return main
+
+    def test_the_same_files_read_twice_run_to_json_once(self):
+        """A second read of the same files gives the model of the first, without running `to-json`."""
+        main = self.write_model(self.directory)
+
+        first, second = read([main]), read([main])
+
+        assert second == first
+        assert len(self.runs) == 1
+
+    @pytest.mark.parametrize(
+        ("edited_file", "constant"),
+        [("main.fpp", "Given"), ("sub/constants.fppi", "Answer")],
+        ids=["given-file", "included-file-in-a-subdirectory"],
+    )
+    def test_an_edited_source_file_gives_the_new_model(self, edited_file: str, constant: str):
+        """A change to a file `to-json` read, given or included, is in the next read's model.
+
+        Args:
+            edited_file: the file edited, relative to the model's directory.
+            constant: the constant the file holds.
+        """
+        main = self.write_model(self.directory)
+        assert read([main]).constants[constant] == 1
+        source = self.directory / edited_file
+        source.write_text(source.read_text().replace(f"{constant} = 1", f"{constant} = 2"))
+
+        assert read([main]).constants[constant] == 2
+        assert len(self.runs) == 2
+
+    def test_the_same_content_at_another_path_is_a_separate_model(self):
+        """Two directories of the same content give two models, each holding its own files' paths."""
+        directories = [self.directory / "one", self.directory / "two"]
+        mains = [self.write_model(directory) for directory in directories]
+
+        models = [read([main]) for main in mains]
+
+        assert [model.components["Holder"].file.parent for model in models] == directories
+        assert len(self.runs) == 2
+
+    def test_a_model_fpp_rejects_is_not_cached(self):
+        """A model `to-json` rejects raises on each read, and once fixed in place reads."""
+        main = self.write_model(self.directory)
+        constants = self.directory / "sub" / "constants.fppi"
+        constants.write_text("constant Answer = Missing\n")
+        with pytest.raises(RuntimeError, match="Missing"):
+            read([main])
+        with pytest.raises(RuntimeError, match="Missing"):
+            read([main])
+
+        self.write_model(self.directory)
+
+        assert read([main]).constants["Answer"] == 1
+        assert len(self.runs) == 3
+
+
+def test_a_configuration_s_model_is_read_once_whether_or_not_the_contract_is_named(
+    fprime_configuration: str, to_json_runs: list[Any]
+):
+    """Leaving the repository's own contract unnamed gives the model already read, without running `to-json`.
+
+    Args:
+        fprime_configuration: the configuration, whose F´ build the case needs.
+        to_json_runs: gains an entry for each `to-json` run.
+    """
+    first = configuration_model(fprime_configuration, contract=CONTRACT)
+    before = len(to_json_runs)
+
+    second = configuration_model(fprime_configuration)
+
+    assert second == first
+    assert len(to_json_runs) == before
