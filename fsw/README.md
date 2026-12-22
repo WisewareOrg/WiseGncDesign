@@ -57,8 +57,8 @@ The Python build presents the radio edge itself, through its CDH. The F´ build 
 the F´ ground station, `ground.fprime_station.FprimeStation`, on the lab adapter's pins: the only
 F´ packet codec in the repository and the part F´'s real ground data system replaces. F´ frames
 exist only between it and the configuration's extension, `_wise_fsw_<configuration>`. The F´ build's
-comm stack, `CdhCore`'s `tlmSend` through `ComFprime`, downlinks telemetry as SRS007<!-- Telemetry downlink: every frame --> states, and the
-station deframes and decodes it. `Cdh.GroundLink` is the radio driver that holds the frames.
+comm stack, `CdhCore`'s `tlmSend` and `events` through `ComFprime`, downlinks telemetry as SRS007<!-- Telemetry downlink: every frame --> states and events as SRS008<!-- Event downlink: every frame --> states, and the
+station deframes and decodes both; the ground records each event as SRS009<!-- Event recording: every downlinked event --> states. `Cdh.GroundLink` is the radio driver that holds the frames.
 
 Each build also has `build`, its build identity, which the harness records in the flight's
 `flight.json`, as

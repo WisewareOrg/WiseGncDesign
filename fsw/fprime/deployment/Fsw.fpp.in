@@ -46,6 +46,7 @@ module WiseFsw {
     }
 
     connections Downlink {
+      CdhCore.Subtopology.eventsPktSend -> ComFprime.Subtopology.comPacketQueueIn[ComFprime.Ports_ComPacketQueue.EVENTS]
       CdhCore.Subtopology.tlmSendPktSend -> ComFprime.Subtopology.comPacketQueueIn[ComFprime.Ports_ComPacketQueue.TELEMETRY]
       ComFprime.Subtopology.drvSendOut -> groundLink.$send
       groundLink.ready -> ComFprime.Subtopology.drvConnected

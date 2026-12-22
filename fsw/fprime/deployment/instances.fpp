@@ -19,7 +19,7 @@ module WiseFsw {
     """
   }
 
-  @ The comm rate group: sends the frame's telemetry down and runs the comm stack's schedule, after the GNC
+  @ The comm rate group: sends the frame's telemetry and events down and runs the comm stack's schedule, after the GNC
   instance commRateGroup: Svc.PassiveRateGroup base id 0x900 \
   {
     phase Fpp.ToCpp.Phases.configComponents """
