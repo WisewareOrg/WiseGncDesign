@@ -18,6 +18,8 @@ _TIME_U32_SIZE = 4
 """Bytes of one U32 of an `Fw.TimeValue`, its seconds or its microseconds."""
 _SECONDS_AND_MICROSECONDS_SIZE = 2 * _TIME_U32_SIZE
 """Bytes of an `Fw.TimeValue`'s seconds and microseconds, which end every entry's header."""
+_STRING = -1
+"""A string channel's value size in `_value_sizes`: its size is read from the entry."""
 
 
 class FprimeStation:
@@ -47,9 +49,12 @@ class FprimeStation:
         self._responses = {value: name for name, value in dictionary.responses.items()}
         self._apids = apids
         self._telem_descriptor = apids["FW_PACKET_TELEM"]
-        channels = sorted(dictionary.channels_by_id.values(), key=lambda c: c.id)
-        self._ids = np.array([c.id for c in channels])
-        self._value_sizes = np.array([c.type.dtype.itemsize for c in channels])
+        sized = {c.id: c.type.dtype.itemsize for c in dictionary.channels_by_id.values()}
+        self._strings = {c.id: c for c in dictionary.strings.values()}
+        sized |= dict.fromkeys(self._strings, _STRING)
+        self._ids = np.array(sorted(sized))
+        self._value_sizes = np.array([sized[cid] for cid in sorted(sized)])
+        self._size_prefix = dictionary.type("FwSizeStoreType").dtype.itemsize
         self._id_type = dictionary.type("FwChanIdType")
         id_size = self._id_type.dtype.itemsize
         time_base_and_context = sum(
@@ -128,7 +133,7 @@ class FprimeStation:
 
         Each packet is an F´ `TlmPacket`: a `FwPacketDescriptorType` holding `FW_PACKET_TELEM`, then
         entries of a `FwChanIdType`, an `Fw.TimeValue` (time base, time context, seconds and microseconds)
-        and the value's bytes, whose size the channel's type gives. Every entry is kept, in the order
+        and the value's bytes, whose size the channel's type gives, or for a string a length prefix and its text. Every entry is kept, in the order
         downlinked.
 
         Args:
@@ -168,7 +173,7 @@ class FprimeStation:
         if not position.size:
             return {}
         if names is not None:
-            wanted = np.isin(chan, [self.dictionary.channel(name).id for name in names])
+            wanted = np.isin(chan, [self._id(name) for name in names])
             position, chan = position[wanted], chan[wanted]
         seconds = _be_uint(data, position + self._seconds_at, _TIME_U32_SIZE)
         useconds = _be_uint(data, position + self._seconds_at + _TIME_U32_SIZE, _TIME_U32_SIZE)
@@ -176,8 +181,12 @@ class FprimeStation:
         unique, first = np.unique(chan, return_index=True)
         decoded = {}
         for cid in unique[np.argsort(first)].tolist():
-            channel = self.dictionary.channels_by_id[cid]
             mine = chan == cid
+            if cid in self._strings:
+                string = self._strings[cid]
+                decoded[string.name] = ChannelWrites(t_ns[mine], string.from_raw(self._texts(data, position[mine])))
+                continue
+            channel = self.dictionary.channels_by_id[cid]
             size = channel.type.dtype.itemsize
             value_bytes = data[(position[mine] + self._entry_header)[:, None] + np.arange(size)]
             raw = np.frombuffer(np.ascontiguousarray(value_bytes).tobytes(), channel.type.dtype)
@@ -217,7 +226,15 @@ class FprimeStation:
                 raise ValueError(
                     f"downlinked packet {packet} holds channel ID {entry_ids[unknown][0]:#x}, not in the dictionary"
                 )
-            after = at + self._entry_header + self._value_sizes[known]
+            sizes = self._value_sizes[known]
+            text = sizes == _STRING
+            if text.any():
+                prefixed = at[text] + self._entry_header + self._size_prefix
+                holding_text = live.copy()
+                holding_text[live] = text
+                self._refuse_cut_short(prefixed > ends[holding_text], holding_text)
+                sizes[text] = self._size_prefix + _be_uint(data, prefixed - self._size_prefix, self._size_prefix)
+            after = at + self._entry_header + sizes
             self._refuse_cut_short(after > ends[live], live)
             positions.append(at)
             ids.append(entry_ids)
@@ -227,6 +244,39 @@ class FprimeStation:
         position, chan = np.concatenate(positions), np.concatenate(ids)
         order = np.argsort(position, kind="stable")
         return position[order], chan[order]
+
+    def _id(self, name: str) -> int:
+        """A channel's ID, coded or a string.
+
+        Args:
+            name: `<instance>.<channel>`.
+
+        Returns:
+            Its ID.
+
+        Raises:
+            KeyError: when the dictionary has no such channel.
+        """
+        if name in self.dictionary.strings:
+            return self.dictionary.strings[name].id
+        return self.dictionary.channel(name).id
+
+    def _texts(self, data: np.ndarray, position: np.ndarray) -> list[bytes]:
+        """The bytes of each string entry's text, without its length prefix.
+
+        Args:
+            data: every packet's bytes, back to back.
+            position: where each entry starts.
+
+        Returns:
+            The text of each entry.
+        """
+        starts = position + self._entry_header + self._size_prefix
+        lengths = _be_uint(data, starts - self._size_prefix, self._size_prefix)
+        return [
+            data[start : start + length].tobytes()
+            for start, length in zip(starts.tolist(), lengths.tolist(), strict=True)
+        ]
 
     @staticmethod
     def _refuse_cut_short(cut: np.ndarray, live: np.ndarray | None = None) -> None:
