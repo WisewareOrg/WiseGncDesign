@@ -11,7 +11,7 @@ ref: ''
 references:
 - keyword: def test_each_frame_s_rate_group_writes_are_downlinked_within_its_step
   path: lab/link_test.py
-  sha: a0e2189670062de38759015f779931a862b7565b82f5d0f498b2293b747f3d8a
+  sha: 76305a106cdf151a611805d063246bdcb1105bf1a826448fe5533b2682ab7909
   type: file
 - keyword: def test_the_first_frame_downlinks_boot_s_framework_version
   path: lab/adapter_test.py
@@ -19,7 +19,7 @@ references:
   type: file
 - keyword: def test_a_frame_of_several_packets_comes_down_whole
   path: lab/link_test.py
-  sha: a0e2189670062de38759015f779931a862b7565b82f5d0f498b2293b747f3d8a
+  sha: 76305a106cdf151a611805d063246bdcb1105bf1a826448fe5533b2682ab7909
   type: file
 - keyword: def test_a_channel_written_twice_in_a_frame_downlinks_its_last_write
   path: ground/radio_edge_test.py
@@ -37,7 +37,7 @@ references:
   path: fsw/fprime/fprime-tag
   sha: 58e17e7e5017be0a801c555cd55fac1f94fb00df6f845799c3cdb68323cad265
   type: file
-reviewed: wD7tiVkYf47EFAs01k_bmsP889TBZEudcN5cQun0AI8=
+reviewed: fB1ajpUmIi8SO1UgtL5BbyZUmRjklm6nBdmfP_4l6sc=
 status: proposed
 text: |
   - **Given:** the flight software, booted.
