@@ -7,10 +7,11 @@ that is missing from the output raises `KeyError`. Every name is FPP's qualified
 module reads `to-json` directly is in ADR 0004 rev 3.
 """
 
+import hashlib
 import json
 import subprocess
 import tempfile
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -289,8 +290,34 @@ class _Node(NamedTuple):
     annotation: tuple[str, ...]
 
 
+_read: dict[tuple[Path, ...], tuple[Model, dict[Path, str]]] = {}
+"""The models `read` returned in this process, by the resolved given files in order, each with the
+sha256 of every source file `to-json` read for it."""
+
+
+def _digests(files: Iterable[Path]) -> dict[Path, str]:
+    """The sha256 of each file, `""` for one that cannot be read.
+
+    Args:
+        files: the files.
+
+    Returns:
+        Each file's hex digest.
+    """
+    digests = {}
+    for file in files:
+        try:
+            digests[file] = hashlib.sha256(file.read_bytes()).hexdigest()
+        except OSError:
+            digests[file] = ""
+    return digests
+
+
 def read(files: Sequence[Path]) -> Model:
     """The model of FPP files, through `fpp to-json` run in a temporary directory.
+
+    A model is read once per process: the same files, in order, give the model read before, unless a
+    source file `to-json` read for it, an included `.fppi` among them, has changed or gone since.
 
     Args:
         files: the model's `.fpp` files, the framework's it uses among them; `to-json` follows
@@ -302,12 +329,20 @@ def read(files: Sequence[Path]) -> Model:
     Raises:
         RuntimeError: `to-json` rejected the model, with its stderr.
     """
+    key = tuple(Path(file).resolve() for file in files)
+    cached = _read.get(key)
+    if cached is not None:
+        model, digests = cached
+        if _digests(digests) == digests:
+            return model
     with tempfile.TemporaryDirectory() as out:
         command = [str(_FPP), "to-json", "-d", out, *map(str, files)]
         result = subprocess.run(command, capture_output=True, text=True)
         if result.returncode:
             raise RuntimeError(f"fpp to-json rejected the model:\n{result.stderr}")
-        return parse(Path(out))
+        model, sources = _parse(Path(out))
+    _read[key] = (model, _digests(sources))
+    return model
 
 
 def parse(directory: Path) -> Model:
@@ -322,6 +357,18 @@ def parse(directory: Path) -> Model:
 
     Returns:
         The model.
+    """
+    return _parse(directory)[0]
+
+
+def _parse(directory: Path) -> tuple[Model, set[Path]]:
+    """The model in `to-json`'s output, and the source files `to-json` read.
+
+    Args:
+        directory: where `to-json` wrote its output, as `parse` takes it.
+
+    Returns:
+        The model, and the `file` of each entry of `fpp-loc-map.json`.
     """
     analysis = json.loads((directory / "fpp-analysis.json").read_text())["analysis"]
     ast = json.loads((directory / "fpp-ast.json").read_text())["ast"]
@@ -367,7 +414,8 @@ def parse(directory: Path) -> Model:
         components[component.name] = component
 
     annotations = {n.name: n.annotation for n in nodes.values() if n.kind in _ANNOTATED}
-    return Model(instances, topologies, ports, constants, types, components, annotations)
+    sources = {Path(location["file"]) for location in locations.values()}
+    return Model(instances, topologies, ports, constants, types, components, annotations), sources
 
 
 def struct_named(types: Types, name: str) -> Struct:
