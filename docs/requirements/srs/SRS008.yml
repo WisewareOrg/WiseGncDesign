@@ -1,0 +1,23 @@
+active: true
+derived: false
+header: |
+  Event downlink: every frame
+level: 3.2
+links:
+- SYS004: 3ysqMN8BdTc_e5gvxLXZSx8lSeTrlOpIpdcAVQmDLuY=
+normative: true
+rationale: |
+  The ground knows what the flight software reported only from the events that reach it, and the per-frame bound is
+  what makes "reaches it" falsifiable and keeps an event beside the telemetry of the frame that raised it, as the
+  telemetry requirement does for channels. That the stock rate-group order meets the bound (events drained after the
+  queue sends, within one step) is shown in the software design, not here.
+ref: ''
+reviewed: vfcxIBSJlxW1ew_Qx3gKVEjyTyAZLIwuTaioCGe4NX4=
+status: proposed
+text: |
+  By the end of every frame, the flight software shall have downlinked to the ground each event it emitted in that
+  frame, other than those its event filtering suppresses.
+verification-justification: |
+  Settled by the tests its verification item references, from what the ground receives. It does not establish frames
+  heavier than any tested.
+verification-method: test

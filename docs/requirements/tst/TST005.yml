@@ -1,0 +1,31 @@
+active: true
+derived: false
+header: |
+  Each frame's events
+level: 1.5
+links:
+- SRS008: Ob8NRGcVoJ_2iAIz0uNqcFc34V8sfphIkxZsNymV-cc=
+normative: true
+rationale: ''
+ref: ''
+reviewed: 0VK6niagbFA0cwbis6ILKY0gbTiPvlwlwKyXDAZnZgI=
+status: proposed
+text: |
+  - **Given:** the flight software, booted.
+  - **When:** it emits events over successive frames.
+  - **Then:** what the ground has received by each frame's end holds each event emitted in that frame that its event
+    filtering admits, with its time tag and values, and holds none that the filtering suppresses.
+  - **Input classes:**
+    - the first frame, carrying boot's events;
+    - several events emitted in one frame;
+    - an event the filtering admits, including one a command's completion raises;
+    - an event the filtering suppresses by default;
+    - an event with no arguments, numeric arguments and text arguments;
+    - a frame emitting no event.
+  - **Boundaries:** the first frame; the last frame.
+verification-justification: |
+  Settles each class from what the ground receives, with F´'s and fprime-gds's parts resting on their own tests, run
+  upstream at the versions the pinned F´ tag fixes. It leaves unproven the throttle boundary, which sits in the emitting
+  component and is not provokable from the ground; so also a build that emits no events (the Python build) and frames
+  heavier than any tested.
+verification-method: test

@@ -1,0 +1,29 @@
+active: true
+derived: false
+header: |
+  Events in the run file
+level: 1.6
+links:
+- SRS009: dmVSEAM7S8V7HMtigxyovG1Vd8lGAXjMuzihq4snFaw=
+normative: true
+rationale: ''
+ref: ''
+reviewed: EgnqO-CD-iQnSDNp5FZ63wkK3XZW3bmn9QuKW-RUrRY=
+status: proposed
+text: |
+  - **Given:** a run in which the flight software has downlinked events.
+  - **When:** the run ends and its run file is read.
+  - **Then:** the run file holds each downlinked event, with the value of each argument it reports and its time tag, and
+    no event that was not downlinked.
+  - **Input classes:**
+    - one event; several events in one frame; events across several frames;
+    - events of different kinds in one run;
+    - events with no arguments, numeric arguments and text arguments;
+    - events with equal time tags;
+    - a run in which no event is downlinked.
+  - **Boundaries:** the first event of the run; the last event of the run.
+verification-justification: |
+  Settles each class from the run file's content, taking the downlinked events as given. It does not settle that the
+  flight software downlinked them, which the verification item for event downlink settles, and does not establish a run
+  longer than any tested.
+verification-method: test
