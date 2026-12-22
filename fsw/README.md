@@ -61,7 +61,7 @@ station decodes them.
 
 Each build also has `build`, its build identity, which the harness records in the flight's
 `flight.json`, as
-[ADR 0003 rev 4](../docs/decisions/0003-fly-the-fprime-flight-software-inside-the-basilisk-process.md)
+[ADR 0003 rev 5](../docs/decisions/0003-fly-the-fprime-flight-software-inside-the-basilisk-process.md)
 records. How commands and telemetry travel between the ground and each build, and why every
 downlinked write is pushed rather than sampled, is in
 [ADR 0004 rev 4](../docs/decisions/0004-hold-both-builds-to-one-fpp-contract-spoken-in-fprime-s-names.md).
@@ -266,7 +266,7 @@ stub `Os::RawTime`, so its cycle times read 0. Each case flies a fresh copy of t
 every case reproduces its rate-group datasets from the seed, as it does nav's.
 
 The reasoning is in
-[ADR 0003 rev 4](../docs/decisions/0003-fly-the-fprime-flight-software-inside-the-basilisk-process.md),
+[ADR 0003 rev 5](../docs/decisions/0003-fly-the-fprime-flight-software-inside-the-basilisk-process.md),
 [ADR 0004 rev 4](../docs/decisions/0004-hold-both-builds-to-one-fpp-contract-spoken-in-fprime-s-names.md),
 [ADR 0005 rev 2](../docs/decisions/0005-partition-each-build-into-rio-cdh-gnc-and-platform-one-frame-per-tick.md)
 and [ADR 0006 rev 2](../docs/decisions/0006-meet-the-sim-as-a-hardware-in-the-loop-rig-on-bus-bytes.md).

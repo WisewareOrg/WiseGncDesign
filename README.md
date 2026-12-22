@@ -45,7 +45,7 @@ GitHub whenever uv rebuilds the F´ toolchain's metadata: with a fresh uv cache 
 Each sync rebuilds the F´ build cache from scratch, which needs no network. The build also writes
 the gitignored type stubs ty reads. The lock takes the F´ toolchain's versions from the
 `requirements.txt` at the F´ tag over the network. Why by tag, and why one pin, is in
-[ADR 0003 rev 4](docs/decisions/0003-fly-the-fprime-flight-software-inside-the-basilisk-process.md).
+[ADR 0003 rev 5](docs/decisions/0003-fly-the-fprime-flight-software-inside-the-basilisk-process.md).
 
 Test runs queue on one lock through `.claude/hooks/guard-tests.sh`. A queued run that gives up exits 75
 with the reason; retry it, never work around the lock.
@@ -57,7 +57,7 @@ kernel that loaded it refuses to fly once it is rebuilt; restart the kernel. A P
 no F´ build, and the F´ build's tests skip when it is absent; where a Python build's dictionary
 comes from is in [`fsw/README.md`](fsw/README.md#the-dictionary). Why the F´ build flies inside
 the simulation is in
-[ADR 0003 rev 4](docs/decisions/0003-fly-the-fprime-flight-software-inside-the-basilisk-process.md),
+[ADR 0003 rev 5](docs/decisions/0003-fly-the-fprime-flight-software-inside-the-basilisk-process.md),
 and how it meets the sim in
 [ADR 0006 rev 2](docs/decisions/0006-meet-the-sim-as-a-hardware-in-the-loop-rig-on-bus-bytes.md);
 how it is commanded, how its telemetry is recorded and where the dictionary comes from are in
