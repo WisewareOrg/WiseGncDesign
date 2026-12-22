@@ -41,6 +41,10 @@ references:
   path: ground/procedures_test.py
   sha: 1485567fe2ea5c4956c4cae809dab1831a2057f8880cbc1c1d4f47982f2f9213
   type: file
+- keyword: def test_a_command_s_events_come_down_in_the_frame_that_ran_it_tagged_with_its_time
+  path: lab/events_test.py
+  sha: 2a47ab5049b53231ae4c6a74f22c04d9ba90d850131cbd288753a56e3c40a4f7
+  type: file
 - keyword: def test_the_ground_records_the_real_boot_events_in_its_datasets
   path: lab/events_test.py
   sha: 2a47ab5049b53231ae4c6a74f22c04d9ba90d850131cbd288753a56e3c40a4f7
@@ -53,7 +57,7 @@ references:
   path: fsw/fprime/fprime-tag
   sha: 58e17e7e5017be0a801c555cd55fac1f94fb00df6f845799c3cdb68323cad265
   type: file
-reviewed: jKF-8ZNCa_XU9aCzqzA8hqEvwtDKtva_0f1oipvTUhM=
+reviewed: HjXgNxEpYB68Z8fSux_q19dFNIluZTwSFFLE2uOoDDw=
 status: proposed
 text: |
   - **Given:** a run in which the flight software has downlinked events.
