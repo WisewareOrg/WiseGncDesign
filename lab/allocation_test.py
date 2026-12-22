@@ -90,14 +90,16 @@ class TestTheDeploymentAllocatesNothingAfterItsFirstStep:
         self.station = station
         self.step = wire(booted, configuration, bus)
         self.responses: list[str] = []
+        self.downlinked: list[bool] = []
 
     def uplink_and_step(self) -> None:
-        """Uplinks a command each step, then steps and drains the ground's side."""
+        """Uplinks a command each step, then steps and drains the ground's side, noting each drain's telemetry."""
         for tick in range(2, STEPS + 2):
             self.station.uplink("cmdDisp.CMD_NO_OP", {}, tick)
             self.step(tick * NS)
             self.responses.extend(response for _, response, _ in self.station.responses())
-            self.station.telemetry()
+            packets, _ = self.station.telemetry()
+            self.downlinked.append(bool(packets))
 
     def test_each_step_after_the_first_with_a_command_up_and_its_response_and_telemetry_down(
         self, flight_allocations: Callable[[Callable[[], object]], list[str]]
@@ -113,6 +115,7 @@ class TestTheDeploymentAllocatesNothingAfterItsFirstStep:
 
         assert allocations == [], f"{len(allocations)} flight allocations after the first step: {allocations}"
         assert self.responses == ["OK"] * STEPS, "every step's command ran"
+        assert self.downlinked == [True] * STEPS, "every step downlinked telemetry"
 
 
 def test_boot_allocations_are_attributed_to_the_flight_software(

@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
+from fprime_gds.common.communication.framing import FpFramerDeframer
 
 from fsw.codegen.dictionary import Dictionary
 
@@ -71,6 +72,17 @@ class TlmPacker:
             The packets back to back, and each packet's size as native U32.
         """
         return b"".join(packets), np.array([len(packet) for packet in packets], np.uint32).tobytes()
+
+    def frames(self, packets: Sequence[bytes]) -> bytes:
+        """The packets framed as the deployment's pins give them: one F´ frame each, back to back.
+
+        Args:
+            packets: each packet's bytes, oldest first.
+
+        Returns:
+            The frames, framed by fprime-gds's `FpFramerDeframer`, the library the station deframes with.
+        """
+        return b"".join(FpFramerDeframer().frame(packet) for packet in packets)
 
     def with_channel_id(self, packet: bytes, channel_id: int) -> bytes:
         """A packet of one entry with that entry's channel ID replaced.

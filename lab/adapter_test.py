@@ -14,13 +14,13 @@ import pytest
 from Basilisk.architecture.messaging.SCStatesMsgPayload import SCStatesMsgPayload
 
 import lab.adapter as adapter_module
+from conftest import AdapterAndStation, MockActuationCase
 from fsw.codegen.deployment import (
     REPOSITORY,
     configuration_model,
     tick_period,
 )
-from fsw.codegen.roles import Role, taken
-from fsw.mock import MOCK
+from fsw.codegen.roles import taken
 from fsw.payloads import payload_type
 from ground.fprime_station import FprimeStation
 from lab import Adapter, built
@@ -257,109 +257,104 @@ def test_a_tick_that_is_not_a_whole_microsecond_is_refused_naming_its_time(
         adapter.tick(whole + 500, messages_by_role)
 
 
-def test_the_build_names_the_pinned_framework_tag_and_the_project_version(adapter: Adapter):
-    """`build` is the adapter, the F´ tag the justfile pins and the dictionary's project version.
+@pytest.fixture(scope="module")
+def pinned_tag() -> str:
+    """The F´ tag the justfile pins.
 
-    Args:
-        adapter: the configuration's adapter, booted.
+    Returns:
+        The tag.
     """
-    build = adapter.build
-
     tag = subprocess.run(
         ["just", "--evaluate", "fprime_tag"], cwd=REPOSITORY, capture_output=True, text=True
     ).stdout.strip()
     assert tag
+    return tag
+
+
+def test_the_build_names_the_pinned_framework_tag_and_the_project_version(adapter: Adapter, pinned_tag: str):
+    """`build` is the adapter, the F´ tag the justfile pins and the dictionary's project version.
+
+    Args:
+        adapter: the configuration's adapter, booted.
+        pinned_tag: the F´ tag the justfile pins.
+    """
+    build = adapter.build
+
     assert build["host"] == "lab.Adapter"
-    assert build["frameworkVersion"] == tag
+    assert build["frameworkVersion"] == pinned_tag
     assert build["projectVersion"]
 
 
-def test_a_command_goes_up_to_the_current_copy_and_its_response_comes_back(
-    messages_by_role: dict[str, Any], adapter: Adapter
-):
-    """Through the station on the adapter, a command runs at the next tick, answered by context.
+class TestTheAdapterWithAStation:
+    """The adapter flown through a ground station on its dictionary."""
 
-    Args:
-        messages_by_role: a message for each sensor role the configuration takes.
-        adapter: the configuration's adapter, booted.
-    """
-    station = FprimeStation(adapter, adapter.dictionary)
+    @pytest.fixture(autouse=True)
+    def _station(self, adapter: Adapter, messages_by_role: dict[str, Any]) -> None:
+        """Holds the adapter, the vehicle's messages and a station on the adapter.
 
-    station.uplink("prmDb.PRM_SAVE_FILE", {}, 4)
-    assert station.responses() == []
-    adapter.tick(NS, messages_by_role)
+        Args:
+            adapter: the configuration's adapter, booted.
+            messages_by_role: a message for each sensor role the configuration takes.
+        """
+        self.adapter = adapter
+        self.messages = messages_by_role
+        self.station = FprimeStation(adapter, adapter.dictionary)
 
-    assert station.responses() == [(4, "OK", None)]
-    assert station.period_s == adapter.period_s
+    def test_a_command_goes_up_to_the_current_copy_and_its_response_comes_back(self):
+        """Through the station on the adapter, a command runs at the next tick, answered by context."""
+        self.station.uplink("prmDb.PRM_SAVE_FILE", {}, 4)
+        assert self.station.responses() == []
+        self.adapter.tick(NS, self.messages)
 
+        assert self.station.responses() == [(4, "OK", None)]
+        assert self.station.period_s == self.adapter.period_s
 
-def test_the_telemetry_is_the_downlink_of_the_ticks_drained_since_the_last_call(
-    messages_by_role: dict[str, Any], adapter: Adapter
-):
-    """Two ticks' downlink comes down together, each value tagged with its tick, then none.
+    def test_the_first_frame_downlinks_boot_s_framework_version(self, pinned_tag: str):
+        """After one tick, the first frame carries the framework version F´ wrote at boot, tagged 0.
 
-    Args:
-        messages_by_role: a message for each sensor role the configuration takes.
-        adapter: the configuration's adapter, booted.
-    """
-    station = FprimeStation(adapter, adapter.dictionary)
-    adapter.tick(NS, messages_by_role)
-    adapter.tick(2 * NS, messages_by_role)
+        Args:
+            pinned_tag: the F´ tag the justfile pins.
+        """
+        self.adapter.tick(NS, self.messages)
 
-    downlink = adapter.telemetry()
+        version = self.station.decode([self.station.telemetry()], ["version.FrameworkVersion"])
+        times, values = version["version.FrameworkVersion"]
 
-    tags = {t for times, _ in station.decode([downlink]).values() for t in times.tolist()}
-    assert tags == {NS, 2 * NS}
-    assert station.decode([adapter.telemetry()]) == {}
+        assert times.tolist() == [0]
+        assert values.tolist() == [pinned_tag]
 
+    def test_the_telemetry_is_the_downlink_of_the_ticks_drained_since_the_last_call(self):
+        """Two ticks' downlink comes down together, each value tagged with its tick, then none."""
+        self.adapter.tick(NS, self.messages)
+        self.station.telemetry()
+        self.adapter.tick(2 * NS, self.messages)
+        self.adapter.tick(3 * NS, self.messages)
 
-def test_a_boot_drops_the_downlink_an_earlier_copy_left_undrained(messages_by_role: dict[str, Any], adapter: Adapter):
-    """A power cycle keeps no packet of the copy before it.
+        downlink = self.station.telemetry()
 
-    The first tick's packets are drained, which shows a tick downlinks; the second tick's are left
-    in the copy that the boot replaces.
+        tags = {t for times, _ in self.station.decode([downlink]).values() for t in times.tolist()}
+        assert tags == {2 * NS, 3 * NS}
+        assert self.station.decode([self.station.telemetry()]) == {}
 
-    Args:
-        messages_by_role: a message for each sensor role the configuration takes.
-        adapter: the configuration's adapter, booted.
-    """
-    station = FprimeStation(adapter, adapter.dictionary)
-    adapter.tick(NS, messages_by_role)
-    assert station.decode([adapter.telemetry()])
-    adapter.tick(2 * NS, messages_by_role)
+    def test_a_boot_drops_the_downlink_an_earlier_copy_left_undrained(self):
+        """A power cycle keeps no frame of the copy before it.
 
-    adapter.boot()
+        The first tick's frames are drained, which shows a tick downlinks; the second tick's are left
+        in the copy that the boot replaces.
+        """
+        self.adapter.tick(NS, self.messages)
+        assert self.station.decode([self.station.telemetry()])
+        self.adapter.tick(2 * NS, self.messages)
 
-    assert station.decode([adapter.telemetry()]) == {}
+        self.adapter.boot()
 
-
-def test_a_channel_written_twice_in_a_frame_keeps_both_writes(mock_actuation: tuple[str, Role, Any, Path]):
-    """`actuator.tally` comes down twice in the frame the mock steps in, and once in a command-only frame.
-
-    `actuator.mark` counts one, as a step does. A mark is uplinked before each of two ticks, and
-    the mock steps at the first only, so the first frame holds a mark and a step, and the second a
-    mark alone. The writes keep the order written: the tally counts 1, 2, 3.
-
-    Args:
-        mock_actuation: the configuration, its role, the Python build's command and the record.
-    """
-    configuration, _, _, record = mock_actuation
-    adapter = Adapter(configuration, record, contract=MOCK)
-    adapter.boot()
-    station = FprimeStation(adapter, adapter.dictionary)
-
-    for tick in (1, 2):
-        station.uplink("actuator.mark", {}, tick)
-        adapter.tick(tick * NS, {})
-
-    times, tallies = station.decode([adapter.telemetry()], ["actuator.tally"])["actuator.tally"]
-
-    assert times.tolist() == [NS, NS, 2 * NS]
-    assert tallies.tolist() == [1, 2, 3]
+        assert self.station.decode([self.station.telemetry()]) == {}
 
 
 def test_each_tick_returns_each_actuator_command_its_gnc_sent_as_its_message(
-    mock_actuation: tuple[str, Role, Any, Path], holds: Callable[[Any, Mapping[str, Any]], None]
+    mock_actuation: MockActuationCase,
+    mock_actuation_adapter: AdapterAndStation,
+    holds: Callable[[Any, Mapping[str, Any]], None],
 ):
     """MockActuation's adapter returns, each tick, the role's payload the Python build makes.
 
@@ -369,11 +364,11 @@ def test_each_tick_returns_each_actuator_command_its_gnc_sent_as_its_message(
 
     Args:
         mock_actuation: the configuration, its role, the Python build's command and the record.
+        mock_actuation_adapter: the booted adapter, and a station on it.
         holds: asserts a payload holds values.
     """
-    configuration, role, python, record = mock_actuation
-    adapter = Adapter(configuration, record, contract=MOCK)
-    adapter.boot()
+    adapter = mock_actuation_adapter.adapter
+    role, python = mock_actuation.role, mock_actuation.command
 
     ticks = []
     for k in (1, 3):

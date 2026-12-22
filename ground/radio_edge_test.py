@@ -207,9 +207,9 @@ class Flown(NamedTuple):
     tick: Callable[[int, dict[str, Any]], Any]
 
 
-@pytest.fixture(params=["python"])
+@pytest.fixture(params=["python", "fprime"])
 def flown(request: pytest.FixtureRequest, tmp_path: Path) -> Flown:
-    """Each build's `MockActuation`, booted.
+    """Each build's `MockActuation`, booted; the F´ build skips unbuilt.
 
     Args:
         request: the build's name.
@@ -218,6 +218,9 @@ def flown(request: pytest.FixtureRequest, tmp_path: Path) -> Flown:
     Returns:
         The build's edge and its tick.
     """
+    if request.param == "fprime":
+        adapter, station = request.getfixturevalue("mock_actuation_adapter")
+        return Flown(station, adapter.tick)
     record = tmp_path / "run_0000.prm.json"
     record.write_text(json.dumps({"MockActuation.actuator": {}}))
     runner = FrameRunner("MockActuation", record, (Actuator,), contract=MOCK)

@@ -424,6 +424,16 @@ def test_a_configuration_s_dictionary_is_its_own_deployment_generated_once_per_c
     assert Dictionary.from_sub_topology(configuration) is generated
 
 
+def test_a_deployment_s_f_prime_struct_channels_load_into_uncoded(dictionary: Dictionary):
+    """The subtopologies' struct channels are held by ID and name, apart from the coded channels.
+
+    Args:
+        dictionary: the configuration's real dictionary.
+    """
+    assert set(dictionary.uncoded.values()) == {f"version.CustomVersion{n:02d}" for n in range(1, 11)}
+    assert not set(dictionary.uncoded) & set(dictionary.channels_by_id)
+
+
 class TestStringChannels:
     """A string channel is read by name, not through the coded channels."""
 

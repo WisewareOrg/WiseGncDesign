@@ -212,10 +212,10 @@ def test_the_deployment_reads_back_with_every_connection_its_topology_declares(c
         targets = {(c.to_instance, c.to_port) for c in connections if c.from_instance == member.name}
         sent = {(c.from_instance, c.from_port) for c in connections if c.to_instance == member.name}
         if component.commands:
-            assert ("WiseFsw.cmdDisp", "compCmdReg") in targets, member.name
-            assert ("WiseFsw.cmdDisp", "compCmdSend") in sent, member.name
+            assert ("CdhCore.cmdDisp", "compCmdReg") in targets, member.name
+            assert ("CdhCore.cmdDisp", "compCmdSend") in sent, member.name
         if component.channels:
-            assert ("WiseFsw.groundLink", "tlmIn") in targets, member.name
+            assert ("CdhCore.tlmSend", "TlmRecv") in targets, member.name
             assert ("WiseFsw.simTime", "timeGetPort") in targets, member.name
         if component.parameters:
             assert ("WiseFsw.prmDb", "getPrm") in targets, member.name

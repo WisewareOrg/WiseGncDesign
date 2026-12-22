@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from fsw.codegen.fpp_model import Model
     from fsw.codegen.roles import Role
     from ground.fprime_station import FprimeStation
+    from lab import Adapter
     from lab.fsw_extension import FswExtension
 
 
@@ -485,6 +486,37 @@ def mock_actuation(tmp_path: Path, python_command: Callable[[Role, Any], Any]) -
     command = python_command(role, Actuator(None).step(0.0)[0][0])
     record = _write_record(_zero_parameters(configuration), tmp_path)
     return MockActuationCase(configuration, role, command, record)
+
+
+class AdapterAndStation(NamedTuple):
+    """`MockActuation`'s adapter, booted, and the ground station on it.
+
+    Attributes:
+        adapter: the adapter, on the case's record.
+        station: the station on it, on the adapter's dictionary.
+    """
+
+    adapter: Adapter
+    station: FprimeStation
+
+
+@pytest.fixture
+def mock_actuation_adapter(mock_actuation: MockActuationCase) -> AdapterAndStation:
+    """`MockActuation`'s adapter on the case's record, booted, and a station on it.
+
+    Args:
+        mock_actuation: the configuration, its role, the Python build's command and the record.
+
+    Returns:
+        The adapter and the station.
+    """
+    from fsw.mock import MOCK
+    from ground.fprime_station import FprimeStation
+    from lab import Adapter
+
+    adapter = Adapter(mock_actuation.configuration, mock_actuation.record, contract=MOCK)
+    adapter.boot()
+    return AdapterAndStation(adapter, FprimeStation(adapter, adapter.dictionary))
 
 
 class BusMessage(NamedTuple):
