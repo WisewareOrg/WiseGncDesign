@@ -10,10 +10,8 @@
 #include "Svc/Subtopologies/ComFprime/Ports_ComBufferQueueEnumAc.hpp"
 
 namespace PingEntries {
-//! Health's limits for the deployment's PrmDb: F´'s values for every entry CdhCore ships.
-struct WiseFsw_prmDb {
-    enum { WARN = 3, FATAL = 5 };
-};
+//! Health's limits for the deployment's PrmDb: the limits CdhCore gives its own entries.
+struct WiseFsw_prmDb : CdhCore_cmdDisp {};
 }  // namespace PingEntries
 
 namespace WiseFsw {

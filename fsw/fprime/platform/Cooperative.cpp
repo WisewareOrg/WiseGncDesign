@@ -19,19 +19,22 @@ void Cooperative::addTask(Os::Task* task) {
             matches++;
         }
     }
-    FW_ASSERT(matches == 1 && this->m_drainedCount < CAPACITY, static_cast<FwAssertArgType>(matches));
+    FW_ASSERT(matches == 1, static_cast<FwAssertArgType>(matches));
+    FW_ASSERT(this->m_drainedCount < CAPACITY, static_cast<FwAssertArgType>(this->m_drainedCount));
     this->m_drained[this->m_drainedCount++] = drained;
 }
 
 void Cooperative::removeTask(Os::Task* task) {
-    // The bound on i lets -Warray-bounds see the subscript stays inside the array.
+    // The bounds on i and kept let -Warray-bounds see the subscripts stay inside the arrays.
     FwSizeType kept = 0;
-    for (FwSizeType i = 0; i < this->m_taskCount && i < CAPACITY; i++) {
+    for (FwSizeType i = 0; i < this->m_taskCount && i < CAPACITY && kept < CAPACITY; i++) {
         if (this->m_tasks[i] != task) {
+            this->m_drained[kept] = this->m_drained[i];
             this->m_tasks[kept++] = this->m_tasks[i];
         }
     }
     this->m_taskCount = kept;
+    this->m_drainedCount = kept;
 }
 
 void Cooperative::registerQueue(Os::Queue* queue) {

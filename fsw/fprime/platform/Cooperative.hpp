@@ -18,7 +18,7 @@ class Cooperative final : public Os::TaskRegistry, public Os::QueueRegistry {
     //! The tasks and the queues a deployment may have; one more asserts, at boot.
     static constexpr FwSizeType CAPACITY = 64;
 
-    //! Adds a task, in start() order.
+    //! Adds a task, in start() order, paired with the one queue of its name; asserts when there is not exactly one.
     void addTask(Os::Task* task) override;
     void removeTask(Os::Task* task) override;
     void registerQueue(Os::Queue* queue) override;

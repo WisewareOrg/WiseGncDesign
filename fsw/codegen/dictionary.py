@@ -522,18 +522,25 @@ class Dictionary:
             raise KeyError(f"no channel {name!r}; the dictionary has {sorted(self._channels)}")
         return self._channels[name]
 
-    def units(self, name: str) -> str:
-        """A channel's units, whether it is coded or a string.
+    def telemetry_channel(self, name: str) -> Channel | StringChannel:
+        """One channel of either kind by its name.
 
         Args:
             name: `<instance>.<channel>`.
 
         Returns:
-            The units after the value's placeholder in its FPP `format`, else `""`.
+            The channel, a string channel or a coded one.
+
+        Raises:
+            KeyError: when the dictionary has no such channel.
         """
         if name in self.strings:
-            return self.strings[name].units
-        return self.channel(name).units
+            return self.strings[name]
+        if name not in self._channels:
+            raise KeyError(
+                f"no telemetry channel {name!r}; the dictionary has {sorted([*self._channels, *self.strings])}"
+            )
+        return self._channels[name]
 
     def command(self, name: str) -> Command:
         """One command by its name.

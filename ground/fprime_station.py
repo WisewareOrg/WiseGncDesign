@@ -186,7 +186,7 @@ class FprimeStation:
         if not position.size:
             return {}
         if names is not None:
-            wanted = np.isin(chan, [self._id(name) for name in names])
+            wanted = np.isin(chan, [self.dictionary.telemetry_channel(name).id for name in names])
             position, chan = position[wanted], chan[wanted]
         seconds = _be_uint(data, position + self._seconds_at, _TIME_U32_SIZE)
         useconds = _be_uint(data, position + self._seconds_at + _TIME_U32_SIZE, _TIME_U32_SIZE)
@@ -260,19 +260,6 @@ class FprimeStation:
         position, chan = np.concatenate(positions), np.concatenate(ids)
         order = np.argsort(position, kind="stable")
         return position[order], chan[order]
-
-    def _id(self, name: str) -> int:
-        """A channel's ID, coded or a string.
-
-        Args:
-            name: `<instance>.<channel>`.
-
-        Returns:
-            Its ID.
-        """
-        if name in self.dictionary.strings:
-            return self.dictionary.strings[name].id
-        return self.dictionary.channel(name).id
 
     def _texts(self, data: np.ndarray, position: np.ndarray) -> list[bytes]:
         """The bytes of each string entry's text, without its length prefix.
