@@ -331,8 +331,9 @@ def gnc_instances() -> tuple[Instance, ...]:
     )
 
 
+@functools.cache
 def contract_model() -> Model:
-    """The repository's contract's model.
+    """The repository's contract's model, read once per process.
 
     Returns:
         The model `fsw.codegen.fpp_model.read` gives of `contract_files()`.
@@ -340,8 +341,9 @@ def contract_model() -> Model:
     return read(contract_files())
 
 
+@functools.cache
 def configuration_model(configuration: str, *, contract: Contract = CONTRACT) -> Model:
-    """A configuration's model: the contract and its GNC sub-topology.
+    """A configuration's model: the contract and its GNC sub-topology, read once per process.
 
     Args:
         configuration: the configuration, the name of its GNC sub-topology in the contract's
