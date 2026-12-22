@@ -129,7 +129,3 @@ The flags are set in `fsw/fprime/CMakeLists.txt`.
 The Python bindings that host the flight software (`lab/pins/`, the pybind modules) are test
 equipment, not flight code: they may throw, use RTTI and allocate, and their allocations are not
 the flight software's.
-
-**An F´ assert takes F´'s fatal route.** The bindings do not hook F´'s asserts: an assert reaches
-`AssertFatalAdapter`, `FatalHandler` and `SIGABRT`, which ends the process flying the deployment.
-`pytest-xdist` confines that to the worker that flew it.
