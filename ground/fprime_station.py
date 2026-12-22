@@ -7,7 +7,7 @@ channel.
 """
 
 from collections.abc import Collection, Mapping, Sequence
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 from fprime_gds.common.communication.framing import FpFramerDeframer
@@ -132,7 +132,9 @@ class FprimeStation:
                 discarded.
         """
         downlink = self._fsw.telemetry()
-        packets, leftover, discarded = self._deframer.deframe_all(memoryview(downlink), no_copy=True)
+        # fprime-gds annotates bytes but re-slices data per frame; a memoryview's slices copy nothing,
+        # so the deframe is linear.
+        packets, leftover, discarded = self._deframer.deframe_all(cast("bytes", memoryview(downlink)), no_copy=True)
         if leftover or discarded:
             raise ValueError(
                 f"the drain does not deframe whole: {len(leftover)} bytes left over, {len(discarded)} discarded"
@@ -267,9 +269,6 @@ class FprimeStation:
 
         Returns:
             Its ID.
-
-        Raises:
-            KeyError: when the dictionary has no such channel.
         """
         if name in self.dictionary.strings:
             return self.dictionary.strings[name].id

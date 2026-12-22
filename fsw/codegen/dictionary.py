@@ -530,9 +530,6 @@ class Dictionary:
 
         Returns:
             The units after the value's placeholder in its FPP `format`, else `""`.
-
-        Raises:
-            KeyError: when the dictionary has no such channel.
         """
         if name in self.strings:
             return self.strings[name].units
