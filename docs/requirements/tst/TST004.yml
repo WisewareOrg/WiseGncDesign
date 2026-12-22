@@ -11,7 +11,7 @@ ref: ''
 references:
 - keyword: def test_each_frame_s_rate_group_writes_are_downlinked_within_its_step
   path: lab/link_test.py
-  sha: ce502949706859694d1bb47714d394f782a4e40f3c3e383a655c3dae7971ab97
+  sha: a0e2189670062de38759015f779931a862b7565b82f5d0f498b2293b747f3d8a
   type: file
 - keyword: def test_the_first_frame_downlinks_boot_s_framework_version
   path: lab/adapter_test.py
@@ -19,11 +19,11 @@ references:
   type: file
 - keyword: def test_a_frame_of_several_packets_comes_down_whole
   path: lab/link_test.py
-  sha: ce502949706859694d1bb47714d394f782a4e40f3c3e383a655c3dae7971ab97
+  sha: a0e2189670062de38759015f779931a862b7565b82f5d0f498b2293b747f3d8a
   type: file
 - keyword: def test_a_channel_written_twice_in_a_frame_downlinks_its_last_write
   path: ground/radio_edge_test.py
-  sha: dadc5a2da26d1f66b5415ed817d5b2ca1fcd13fe7aa31a559bae6d8b67e17c88
+  sha: 356e67d4d8ab1e0d16bb31e3046584186881b715fa2809b5c0f4b317a10de01d
   type: file
 - keyword: def test_the_telemetry_decodes_to_each_channel_s_time_tags_and_values
   path: fsw/python/platform/frame_runner_test.py
@@ -37,7 +37,7 @@ references:
   path: fsw/fprime/fprime-tag
   sha: 58e17e7e5017be0a801c555cd55fac1f94fb00df6f845799c3cdb68323cad265
   type: file
-reviewed: wRwDVhryhKqHrhDdYSbzIg1j29aCkBm3H9b4KFHqF5o=
+reviewed: hh8SypPOPjZb0yYeN-K_Vl_izM5Cz6HTW40Uwq7IWEA=
 status: proposed
 text: |
   - **Given:** each build of the flight software, booted.

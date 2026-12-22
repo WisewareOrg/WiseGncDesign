@@ -4,43 +4,34 @@ header: |
   Same telemetry from both builds
 level: 1.5
 links:
-- SRS008: 9ObeaHKd4E7QQyxNz7OTaBa0u4X9jqN5yWM7CYhgL8Y=
+- SRS008: wbf7GNCQmriUcueuc_AqBt7uyANLVZ3jryhn93-GN9s=
 normative: true
 rationale: ''
 ref: ''
 references:
+- keyword: def test_each_gnc_channel_downlinks_alike_on_both_builds
+  path: ground/radio_edge_test.py
+  sha: 356e67d4d8ab1e0d16bb31e3046584186881b715fa2809b5c0f4b317a10de01d
+  type: file
 - keyword: def test_a_channel_written_twice_in_a_frame_downlinks_its_last_write
   path: ground/radio_edge_test.py
-  sha: e50c8f971f33a9a9317a3a4a65a5a471dda94ea6c29a49b0b362d527fbeeb9c1
+  sha: 356e67d4d8ab1e0d16bb31e3046584186881b715fa2809b5c0f4b317a10de01d
   type: file
-- keyword: def test_every_write_comes_back_with_its_int64_tag_and_value
-  path: ground/radio_edge_test.py
-  sha: e50c8f971f33a9a9317a3a4a65a5a471dda94ea6c29a49b0b362d527fbeeb9c1
-  type: file
-- keyword: def test_several_drains_decode_together_oldest_first
-  path: ground/radio_edge_test.py
-  sha: e50c8f971f33a9a9317a3a4a65a5a471dda94ea6c29a49b0b362d527fbeeb9c1
-  type: file
-- keyword: def test_the_fprime_build_matches_the_notebook_reading_for_reading
-  path: algorithms/imu_dead_reckoning/fprime_test.py
-  sha: 1dddda782d5e3df462511a1189ba659386bd9d3053c98c97590d0770090d6702
-  type: file
-- keyword: def test_each_step_sends_the_notebook_s_command_and_writes_its_torque
-  path: algorithms/wheel_spinner/fprime_test.py
-  sha: d9421a286d6dce7ab62e24f8b182b53b3c0cfcf678293c960b28d793c3bce148
-  type: file
-reviewed: zckWhV1pRS9fhUn31JtPlbMm3KTK0O_Cg3HMCtHQcW8=
+reviewed: zAcmfzGNMTc9VZeunaIgNYWKt6FMqaEZsNXv8IHw9UM=
 status: proposed
 text: |
   - **Given:** the same inputs, applied to each build of the flight software.
   - **When:** each build downlinks its telemetry, and what the ground receives from each is compared.
-  - **Then:** for every channel of the GNC, the two hold the same number of values with the same time tags. The
-    values agree: floating-point values within the tolerance the check states, every other value exactly.
+  - **Then:** for every channel of the GNC, the two hold the same number of values with the same time tags;
+    floating-point values agree within the check's rounding tolerance, every other value exactly.
   - **Input classes:**
-    - a channel written once per frame;
+    - each GNC configuration both builds fly;
+    - a channel written once in a frame;
     - a channel written more than once in one frame;
     - floating-point and non-float values.
+  - **Boundaries:** the check's rounding tolerance.
 verification-justification: |
-  Settles agreement for the inputs and algorithms the tests apply, the same-frame
-  overwrite included. It does not establish non-finite values, which no test applies.
+  Settles each class over the GNC configurations and inputs the tests apply, and the same-frame
+  overwrite on a mock channel as well. It does not establish non-finite values, which no test applies,
+  or inputs the tests do not exercise.
 verification-method: test
