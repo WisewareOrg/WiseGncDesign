@@ -711,10 +711,10 @@ class TestEventRecording:
 
     @pytest.fixture(autouse=True)
     def _recording(self, edge: StubEdge) -> None:
-        """Holds the stub edge and a ground running a procedure that only waits, reset at t = 0.
+        """Holds the mock edge and a ground running a procedure that only waits, reset at t = 0.
 
         Args:
-            edge: the stub edge.
+            edge: the mock edge.
         """
 
         async def procedure(ground: Ground) -> None:
