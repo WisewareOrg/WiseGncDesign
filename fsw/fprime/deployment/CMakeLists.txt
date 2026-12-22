@@ -18,10 +18,6 @@ register_fprime_module(
     Svc_FprimeFramer
     Svc_ComStub
     Svc_BufferManager
-    Svc_Subtopologies_ComFprime
-    Svc_FrameAccumulator
-    Svc_FprimeDeframer
-    Svc_FprimeRouter
 )
 
 execute_process(

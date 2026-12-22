@@ -24,6 +24,44 @@ module WiseFsw {
     """
   }
 
+  @ SPIKE: the downlink queue; events disabled (depth 0), telemetry hand-set, no file queue
+  instance comQueue: Svc.ComQueue base id 0xB00 queue size 20 \
+  {
+    phase Fpp.ToCpp.Phases.configObjects """
+    Fw::MallocAllocator allocator;
+    """
+    phase Fpp.ToCpp.Phases.configComponents """
+    Svc::ComQueue::QueueConfigurationTable table;
+    table.entries[0].depth = 0;
+    table.entries[0].priority = 0;
+    table.entries[1].depth = 10;
+    table.entries[1].priority = 1;
+    table.entries[2].depth = 0;
+    table.entries[2].priority = 2;
+    WiseFsw::comQueue.configure(table, 0, ConfigObjects::WiseFsw_comQueue::allocator);
+    """
+  }
+
+  @ SPIKE: frames each packet in F´'s protocol
+  instance framer: Svc.FprimeFramer base id 0xC00
+
+  @ SPIKE: the com adapter between the framer and the radio driver
+  instance comStub: Svc.ComStub base id 0xD00
+
+  @ SPIKE: the framer's frame buffers
+  instance commsBufferManager: Svc.BufferManager base id 0xE00 \
+  {
+    phase Fpp.ToCpp.Phases.configObjects """
+    Fw::MallocAllocator allocator;
+    """
+    phase Fpp.ToCpp.Phases.configComponents """
+    Svc::BufferManager::BufferBins bins{};
+    bins.bins[0].bufferSize = FW_COM_BUFFER_MAX_SIZE + 12;
+    bins.bins[0].numBuffers = 2;
+    WiseFsw::commsBufferManager.setup(200, 0, ConfigObjects::WiseFsw_commsBufferManager::allocator, bins);
+    """
+  }
+
   @ Loads the case's parameter file at boot; its sandbox is the file's directory
   instance prmDb: Svc.PrmDb base id 0x600 queue size 10 \
   {
