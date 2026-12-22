@@ -422,3 +422,22 @@ def test_a_configuration_s_dictionary_is_its_own_deployment_generated_once_per_c
 
     assert generated.metadata["deploymentName"] == f"Py{configuration}.Py{configuration}"
     assert Dictionary.from_sub_topology(configuration) is generated
+
+
+class TestStringChannels:
+    """A string channel is read by name, not through the coded channels."""
+
+    @pytest.fixture(autouse=True)
+    def _mock(self, mock_dictionary: Dictionary) -> None:
+        """Holds the mock's dictionary.
+
+        Args:
+            mock_dictionary: the mock's dictionary, whose `note` is a string channel.
+        """
+        self.mock = mock_dictionary
+
+    def test_a_string_channel_loads_into_strings_with_its_units(self):
+        """`note` is one `StringChannel` of its ID, name and units, and no coded channel."""
+        assert list(self.mock.strings) == ["mock.note"]
+        assert tuple(self.mock.strings["mock.note"]) == (0x1006, "mock.note", "tag")
+        assert 0x1006 not in self.mock.channels_by_id
