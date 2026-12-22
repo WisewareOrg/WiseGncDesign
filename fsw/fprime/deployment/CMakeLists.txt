@@ -11,6 +11,13 @@ register_fprime_module(
     fsw_fprime_rio
     Svc_CmdDispatcher
     Svc_PrmDb
+    Svc_TlmChan
+    Svc_RateGroupDriver
+    Svc_PassiveRateGroup
+    Svc_ComQueue
+    Svc_FprimeFramer
+    Svc_ComStub
+    Svc_BufferManager
 )
 
 execute_process(

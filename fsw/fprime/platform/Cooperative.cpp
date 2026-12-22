@@ -39,6 +39,10 @@ const Os::Queue* Cooperative::pump(FwSignedSizeType rounds) {
     FW_ASSERT(this->m_taskCount <= CAPACITY);
     for (FwSignedSizeType round = 0; round < rounds; round++) {
         if (this->pending() == nullptr) {
+            this->m_lastRounds = round;
+            if (round > this->m_maxRounds) {
+                this->m_maxRounds = round;
+            }
             return nullptr;
         }
         for (FwSizeType i = 0; i < this->m_taskCount; i++) {

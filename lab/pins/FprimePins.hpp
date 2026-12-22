@@ -42,6 +42,9 @@ Telemetry takeTelemetry();
 //! Takes the command responses since the last take, oldest first.
 std::vector<Response> takeResponses();
 
+//! SPIKE: max pump rounds (any pump), max post-tick rounds, most frames and bytes one drain held.
+std::vector<long long> spikeStats();
+
 }  // namespace Pins
 
 #endif

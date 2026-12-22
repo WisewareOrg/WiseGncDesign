@@ -73,6 +73,17 @@ _FRAMEWORK = (
     "Svc/Ping/Ping.fpp",
     "Svc/RateGroupDriver/RateGroupDriver.fpp",
     "Svc/Sched/Sched.fpp",
+    "Drv/ByteStreamDriverModel/ByteStreamDriverModel.fpp",  # SPIKE
+    "Drv/Interfaces/ByteStreamDriver.fpp",  # SPIKE
+    "Fw/Ports/SuccessCondition/SuccessCondition.fpp",  # SPIKE
+    "Svc/BufferManager/BufferManager.fpp",  # SPIKE
+    "Svc/ComQueue/ComQueue.fpp",  # SPIKE
+    "Svc/ComStub/ComStub.fpp",  # SPIKE
+    "Svc/FprimeFramer/FprimeFramer.fpp",  # SPIKE
+    "Svc/Interfaces/Com.fpp",  # SPIKE
+    "Svc/Interfaces/Framer.fpp",  # SPIKE
+    "Svc/Ports/CommsPorts/CommsPorts.fpp",  # SPIKE
+    "Svc/TlmChan/TlmChan.fpp",  # SPIKE
     "cmake/platform/unix/Platform/PlatformTypes.fpp",
     "default/config/AcConstants.fpp",
     "default/config/ComCfg.fpp",

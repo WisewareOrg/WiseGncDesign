@@ -497,6 +497,10 @@ def _scenario_test(mission: Mission, scenario_id: str) -> _ScenarioTest:
             raise ground.failure from None
         ground.ensure_returned()
         datasets |= ground.telemetry_datasets()
+        if os.environ.get("SPIKE_STATS") and hasattr(getattr(fsw, "_fsw", None), "spike_stats"):
+            with open(os.environ["SPIKE_STATS"], "a") as out:
+                out.write(json.dumps({"case": str(sim_test_directory.name) + f"[{sim_case_index}]",
+                                      "stats": fsw._fsw.spike_stats()}) + "\n")
         path = sim_run_file(datasets, attrs={"commands": json.dumps(ground.command_log)})
         problems = [] if mission.check is None else mission.check(path)
         if problems:

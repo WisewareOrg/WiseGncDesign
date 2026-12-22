@@ -81,6 +81,8 @@ PYBIND11_MODULE(WISE_FSW_MODULE, m) {
         "Every telemetry packet downlinked since the last call, oldest first: (the packets back to back, each "
         "packet's size as native U32).");
 
+    m.def("spike_stats", []() { return Pins::spikeStats(); }, "SPIKE: pump and drain high waters.");
+
     m.def(
         "responses",
         []() {

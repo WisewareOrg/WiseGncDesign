@@ -9,6 +9,7 @@ from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
 import numpy as np
+from fprime_gds.common.communication.framing import FpFramerDeframer
 
 from fsw.codegen.dictionary import ChannelWrites, Dictionary
 
@@ -57,6 +58,7 @@ class FprimeStation:
         )
         self._entry_header = id_size + time_base_and_context + _SECONDS_AND_MICROSECONDS_SIZE
         self._seconds_at = self._entry_header - _SECONDS_AND_MICROSECONDS_SIZE
+        self._deframer = FpFramerDeframer()
 
     @property
     def period_s(self) -> float:
@@ -119,7 +121,12 @@ class FprimeStation:
         Returns:
             The telemetry packets back to back, oldest first, and each packet's size as native U32.
         """
-        return self._fsw.telemetry()
+        framed, _ = self._fsw.telemetry()
+        # SPIKE: deframed at take, as fprime-gds deframes; a drain holds whole frames only.
+        packets, left, discarded = self._deframer.deframe_all(framed, no_copy=True)
+        if left or discarded:
+            raise ValueError(f"a drain left {len(left)} bytes and discarded {len(discarded)}")
+        return b"".join(packets), np.array([len(p) for p in packets], np.uint32).tobytes()
 
     def decode(
         self, downlinks: Sequence[tuple[bytes, bytes]], names: Collection[str] | None = None

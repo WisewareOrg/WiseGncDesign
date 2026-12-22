@@ -16,6 +16,8 @@ namespace {
 Sim::Cooperative g_cooperative;
 bool g_booted = false;
 bool g_stepped = false;
+FwSignedSizeType g_postRounds = 0;
+FwSignedSizeType g_maxPostRounds = 0;
 
 //! What the flight downlinked and answered since Python last took it, copied from GroundLink as it fills.
 std::vector<U8> g_downlink;
@@ -118,6 +120,8 @@ void boot(const std::string& prm_path, const std::vector<FwPrmIdType>& parameter
     if (!invalid.empty()) {
         throw std::runtime_error("parameters " + invalid + " are not valid after loading " + prm_path);
     }
+    // SPIKE: the radio is ready from boot; the com stub's status reaches the queue at the first pump.
+    WiseFsw::groundLink.connect();
     drain();
 }
 
@@ -146,6 +150,12 @@ U32 step(U64 t_ns) {
     pumpOrRaise();
     WiseFsw::labBusDriver.push();
     WiseFsw::simTime.tick();
+    // SPIKE: the comm rate group's Run, the queue and the framer run here, within the step.
+    pumpOrRaise();
+    g_postRounds = g_cooperative.lastRounds();
+    if (g_postRounds > g_maxPostRounds) {
+        g_maxPostRounds = g_postRounds;
+    }
     drain();
     return WiseFsw::labBusDriver.takeWritten();
 }
@@ -159,8 +169,6 @@ Telemetry takeTelemetry() {
     // A step whose pump raised on a stuck queue left its packets in GroundLink; they come out first, so the flush
     // has room.
     drain();
-    WiseFsw::groundLink.flush();
-    drain();
     Telemetry taken{std::move(g_downlink), std::move(g_packetSizes)};
     g_downlink.clear();
     g_packetSizes.clear();
@@ -172,6 +180,12 @@ std::vector<Response> takeResponses() {
     std::vector<Response> taken = std::move(g_responses);
     g_responses.clear();
     return taken;
+}
+
+std::vector<long long> spikeStats() {
+    return {static_cast<long long>(g_cooperative.maxRounds()), static_cast<long long>(g_maxPostRounds),
+            static_cast<long long>(WiseFsw::groundLink.highWaterFrames()),
+            static_cast<long long>(WiseFsw::groundLink.highWaterBytes())};
 }
 
 }  // namespace Pins

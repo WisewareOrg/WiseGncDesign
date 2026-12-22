@@ -5,7 +5,6 @@
 
 #include "Fw/DataStructures/Array.hpp"
 #include "Fw/DataStructures/FifoQueue.hpp"
-#include "Fw/Tlm/TlmPacket.hpp"
 #include "Fw/Types/ConstByteArray.hpp"
 #include "fsw/fprime/cdh/GroundLinkComponentAc.hpp"
 
@@ -34,8 +33,12 @@ class GroundLink final : public GroundLinkComponentBase {
     //! Sends one command packet to the dispatcher under the ground's context.
     void uplink(Fw::ComBuffer& packet, U32 context);
 
-    //! Closes the packet being filled, so the downlink holds every write so far.
-    void flush();
+    //! SPIKE: signals the com stub that the radio is ready.
+    void connect() { this->drvReady_out(0); }
+
+    //! SPIKE: frames kept, the most since boot, and the most bytes one drain held.
+    FwSizeType highWaterFrames() const { return this->m_highFrames; }
+    FwSizeType highWaterBytes() const { return this->m_highBytes; }
 
     //! The bytes of the packets downlinked since the last clear, back to back, oldest first.
     Fw::ConstByteArray downlinked() const { return Fw::ConstByteArray(this->m_downlink.getElements(), this->m_bytes); }
@@ -46,6 +49,13 @@ class GroundLink final : public GroundLinkComponentBase {
 
     //! Empties the downlink, its bytes and the sizes not yet taken.
     void clearDownlink() {
+        if (this->m_frames > this->m_highFrames) {
+            this->m_highFrames = this->m_frames;
+        }
+        this->m_frames = 0;
+        if (this->m_bytes > this->m_highBytes) {
+            this->m_highBytes = this->m_bytes;
+        }
         this->m_bytes = 0;
         this->m_sizes.clear();
     }
@@ -56,13 +66,13 @@ class GroundLink final : public GroundLinkComponentBase {
   private:
     void cmdResponseIn_handler(FwIndexType portNum, FwOpcodeType opCode, U32 cmdSeq,
                                const Fw::CmdResponse& response) override;
-    void tlmIn_handler(FwIndexType portNum, FwChanIdType id, Fw::Time& timeTag, Fw::TlmBuffer& val) override;
+    Drv::ByteStreamStatus drvSendIn_handler(FwIndexType portNum, Fw::Buffer& sendBuffer) override;
 
-    void resetPacket();
-
-    Fw::TlmPacket m_packet{};
-    //! The bytes of PACKETS packets, each at most a com buffer.
-    static constexpr FwSizeType BYTES = PACKETS * FW_COM_BUFFER_MAX_SIZE;
+    //! The bytes of PACKETS frames, each at most a com buffer and the frame's 12 bytes.
+    static constexpr FwSizeType BYTES = PACKETS * (FW_COM_BUFFER_MAX_SIZE + 12);
+    FwSizeType m_highFrames = 0;
+    FwSizeType m_frames = 0;
+    FwSizeType m_highBytes = 0;
 
     Fw::Array<U8, BYTES> m_downlink{};
     FwSizeType m_bytes = 0;

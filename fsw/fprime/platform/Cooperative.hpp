@@ -27,8 +27,14 @@ class Cooperative final : public Os::TaskRegistry, public Os::QueueRegistry {
     //! Returns a queue that still holds messages after `rounds` rounds, else nullptr.
     const Os::Queue* pump(FwSignedSizeType rounds = MAX_ROUNDS);
 
+    //! SPIKE: the rounds the last pump ran, and the most any pump has run.
+    FwSignedSizeType lastRounds() const { return this->m_lastRounds; }
+    FwSignedSizeType maxRounds() const { return this->m_maxRounds; }
+
   private:
     const Os::Queue* pending() const;
+    FwSignedSizeType m_lastRounds = 0;
+    FwSignedSizeType m_maxRounds = 0;
 
     Fw::Array<Os::Task*, CAPACITY> m_tasks{};
     FwSizeType m_taskCount = 0;

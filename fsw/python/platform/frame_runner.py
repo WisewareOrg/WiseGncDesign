@@ -245,7 +245,11 @@ class FrameRunner:
                         times, written = merged.setdefault(channel, ([], []))
                         times.append(t_ns)
                         written.append(value)
-        return {
-            channel: ChannelWrites(np.array(times, dtype=np.int64), self.dictionary.channel(channel).pack_many(written))
-            for channel, (times, written) in merged.items()
-        }
+        decoded = {}
+        for channel, (times, written) in merged.items():
+            # SPIKE: a frame's last write per channel, as F´'s telemetry database downlinks it.
+            t_ns = np.array(times, dtype=np.int64)
+            last = np.append(t_ns[1:] != t_ns[:-1], True)
+            kept = [value for value, keep in zip(written, last.tolist(), strict=True) if keep]
+            decoded[channel] = ChannelWrites(t_ns[last], self.dictionary.channel(channel).pack_many(kept))
+        return decoded
