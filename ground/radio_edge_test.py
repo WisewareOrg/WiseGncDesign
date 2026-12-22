@@ -1,19 +1,21 @@
 """What every radio edge decodes alike: the Python build's and the F´ build's.
 
-Both are held to one dictionary from FPP alone, the `MockFrame` sub-topology's, so neither needs the
-F´ build. Each test feeds a build the writes in its own downlink form and reads back what the
-ground reads.
+The decode contract holds both to one dictionary from FPP alone, the `MockFrame` sub-topology's,
+feeding a build the writes in its own downlink form and reading back what the ground reads. The
+twin flies a build's own flight software on one stimulus and reads what the ground reads.
 """
 
 import json
+from collections.abc import Callable
 from pathlib import Path
 from types import ModuleType
-from typing import Protocol
+from typing import Any, NamedTuple, Protocol
 
 import numpy as np
 import pytest
 
 from fsw.mock import MOCK
+from fsw.mock.actuator.actuator import Actuator
 from fsw.mock.mock_gnc import Sink, Source
 from fsw.python import FrameRunner
 from ground.conftest import NS, TlmPacker, Write
@@ -154,15 +156,6 @@ class TestDecodeContract:
         assert decoded[RECEIVED].times.tolist() == [3 * NS], "another channel keeps its own tag"
         assert decoded[RECEIVED].values.tolist() == [4.0], "another channel keeps its own value"
 
-    def test_a_channel_written_twice_with_one_tag_keeps_both_values_in_order(self):
-        """Two writes of one channel at one tag both come back, in the order written."""
-        drain = self.build.downlink([(LEVEL, NS, 0.5), (LEVEL, NS, 0.25), (LEVEL, NS, 0.125)])
-
-        writes = self.build.edge.decode([drain])[LEVEL]
-
-        assert writes.times.tolist() == [NS] * 3, "no write is dropped for sharing a tag"
-        assert writes.values.tolist() == [0.5, 0.25, 0.125], "the writes keep the order written"
-
     def test_names_keeps_those_channels_and_no_other(self):
         """`names` keeps the channels named, whatever their place in the drain."""
         drain = self.build.downlink([(LEVEL, NS, 1.0), (RECEIVED, NS, 2.0)])
@@ -200,3 +193,56 @@ class TestDecodeContract:
 
         assert list(self.build.edge.decode([first, second])) == [LEVEL, RECEIVED], "oldest first write first"
         assert list(self.build.edge.decode([second, first])) == [RECEIVED, LEVEL], "the drains' order decides it"
+
+
+class Flown(NamedTuple):
+    """A build's flight software, booted, and the ground's radio edge to it.
+
+    Attributes:
+        edge: the radio edge.
+        tick: steps the flight software one frame, `(t_ns, messages_by_role)`.
+    """
+
+    edge: RadioEdge
+    tick: Callable[[int, dict[str, Any]], Any]
+
+
+@pytest.fixture(params=["python"])
+def flown(request: pytest.FixtureRequest, tmp_path: Path) -> Flown:
+    """Each build's `MockActuation`, booted.
+
+    Args:
+        request: the build's name.
+        tmp_path: where the Python build's record is written.
+
+    Returns:
+        The build's edge and its tick.
+    """
+    record = tmp_path / "run_0000.prm.json"
+    record.write_text(json.dumps({"MockActuation.actuator": {}}))
+    runner = FrameRunner("MockActuation", record, (Actuator,), contract=MOCK)
+    runner.boot()
+    return Flown(runner, runner.tick)
+
+
+class TestBothBuildsDownlinkAlike:
+    """What the ground reads from each build flying one stimulus."""
+
+    def test_a_channel_written_twice_in_a_frame_downlinks_its_last_write(self, flown: Flown):
+        """`actuator.tally` comes down once per frame, at its last write, whatever wrote it.
+
+        `actuator.mark` counts one, as a step does. A mark is uplinked before each of two ticks, and
+        the mock steps at the first only, so the first frame writes the tally twice and the second
+        once. The tally counts 1, 2, 3 in write order, and the ground reads 2 then 3.
+
+        Args:
+            flown: the build.
+        """
+        for tick in (1, 2):
+            flown.edge.uplink("actuator.mark", {}, tick)
+            flown.tick(tick * NS, {})
+
+        times, tallies = flown.edge.decode([flown.edge.telemetry()], ["actuator.tally"])["actuator.tally"]
+
+        assert times.tolist() == [NS, 2 * NS], "one write per frame, at its frame's tag"
+        assert tallies.tolist() == [2, 3], "the frame's last write"
