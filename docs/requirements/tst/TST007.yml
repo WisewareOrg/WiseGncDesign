@@ -13,7 +13,7 @@ references:
   path: ground/fprime_station_test.py
   sha: eb9cc5de483fa6b98ee91c3d728064ab6d4860c745f230903302bc56a53d06a9
   type: file
-reviewed: smHyyAXVA8rNaiGyu6NfzUPJ7BPuHe5ZA5BiKVy3_V0=
+reviewed: hxtuBd4GM2zP2FPEXg_ej6v1UQJBZ_NboxvwCLULFGs=
 status: proposed
 text: |
   - **Given:** a downlink holding a decodable event followed by a downlinked event the ground cannot decode whole.
@@ -26,6 +26,6 @@ text: |
   - **Boundaries:** the undecodable event is the last of the downlink; the event cut short ends before its identifier
     does.
 verification-justification: |
-  Settles each class from the ground's response to the downlinked event. It does not settle that the flight software
+  Settles each class from the ground's refusal alone, reading no run file. It does not settle that the flight software
   never downlinks such an event, nor every other way an event can be undecodable.
 verification-method: test

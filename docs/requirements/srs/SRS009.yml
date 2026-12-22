@@ -11,10 +11,10 @@ rationale: |
   reported, is lost to inspection. FPP rejects an event whose format string has fewer or more replacement fields than
   arguments, so F´'s rendered text of an event carries every argument's value.
 ref: ''
-reviewed: 73tK8Hh4LRk7NU6licvJFpQeNR_UvPlNbIzESKUZBAk=
+reviewed: YJwRC58jiEAQTjhxLWLJDfbW3anMoJnayZytCN2fvsc=
 status: proposed
 text: |
-  The ground shall record, in the run file, each event the flight software downlinks, with the values it reports and its
+  The ground shall record, in the run file, each event the flight software downlinks that the ground decodes whole, with the values it reports and its
   time tag.
 verification-justification: |
   Settled by the tests its verification item references, from the run file's content. It does not establish a run longer
