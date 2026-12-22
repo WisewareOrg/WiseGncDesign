@@ -264,8 +264,8 @@ class TestStationCodec:
             self.station.telemetry()
 
     @pytest.mark.parametrize("descriptor", ["FW_PACKET_COMMAND", "FW_PACKET_FILE"])
-    def test_a_downlinked_packet_that_is_not_telemetry_is_refused(self, descriptor: str):
-        """A packet whose descriptor is not `FW_PACKET_TELEM` raises `ValueError` saying so.
+    def test_a_downlinked_packet_that_is_neither_telemetry_nor_an_event_is_refused(self, descriptor: str):
+        """A packet whose descriptor is neither `FW_PACKET_TELEM` nor `FW_PACKET_LOG` raises `ValueError` naming both.
 
         The packet is the second of two, so the message names index 1.
 
