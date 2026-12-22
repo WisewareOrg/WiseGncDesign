@@ -476,3 +476,13 @@ class TestStringChannels:
 
         assert found == record(self.mock), f"{name} is the dictionary's own record of it"
         assert found.units == units, f"{name} has the units its format gives"
+
+    def test_a_telemetry_channel_that_is_not_in_the_dictionary_is_refused_listing_both_kinds(self):
+        """An unknown name raises `KeyError` naming it and listing the coded and the string channels."""
+        with pytest.raises(KeyError) as refused:
+            self.mock.telemetry_channel("mock.absent")
+
+        message = str(refused.value)
+        assert "mock.absent" in message, "the message names the missing channel"
+        assert "mock.gain" in message, "the message lists the coded channels"
+        assert "mock.note" in message, "the message lists the string channels"

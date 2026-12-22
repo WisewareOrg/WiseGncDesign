@@ -190,34 +190,35 @@ class TestStationCodec:
 
         assert self.station.telemetry() == self.packer.downlink(packets), "the drain is the frames' packets, as sized"
 
-    @pytest.mark.parametrize(
-        ("damage", "leftover", "discarded"),
-        [
-            (lambda frames, last: frames[:-5], lambda last: last - 5, "0"),
-            (lambda frames, last: frames[:-3] + bytes([frames[-3] ^ 0xFF]) + frames[-2:], r"\d+", r"[1-9]\d*"),
-        ],
-        ids=["cut-inside-the-last-frame", "a-corrupted-crc-byte"],
-    )
-    def test_a_drain_that_does_not_deframe_whole_is_refused_naming_the_bytes(
-        self, damage: Callable[[bytes, int], bytes], leftover: Callable[[int], int] | str, discarded: str
-    ):
-        """A drain with a frame cut, or a frame whose CRC fails, raises naming the bytes left over and discarded.
-
-        The cut frame's bytes are kept as left over, none discarded; a corrupted CRC discards the frame.
+    def _drain_of_two_frames(self, damaged: Callable[[bytes], bytes]) -> int:
+        """Pins a drain of two one-packet frames, damaged, and gives the last frame's size.
 
         Args:
-            damage: damages the drain's frames, given them and the last frame's size.
-            leftover: the bytes left over, as a function of the last frame's size, or as a pattern.
-            discarded: the bytes discarded, as a pattern.
+            damaged: gives the drain's bytes as the station is to read them, from the whole drain.
+
+        Returns:
+            The last frame's size in bytes.
         """
         packets = [self.packer.packet([(GAIN, NS, 0.5)]), self.packer.packet([(GAIN, 2 * NS, 0.25)])]
         frames = self.packer.frames(packets)
-        last = len(self.packer.frames(packets[-1:]))
-        self.pins.telemetry = lambda: damage(frames, last)
-        kept = leftover(last) if callable(leftover) else leftover
+        self.pins.telemetry = lambda: damaged(frames)
+        return len(self.packer.frames(packets[-1:]))
+
+    def test_a_drain_cut_inside_its_last_frame_is_refused_keeping_the_cut_bytes(self):
+        """A drain whose last frame is cut raises, naming the frame's remaining bytes left over and none discarded."""
+        last = self._drain_of_two_frames(lambda frames: frames[:-5])
 
         with pytest.raises(
-            ValueError, match=rf"the drain does not deframe whole: {kept} bytes left over, {discarded} discarded"
+            ValueError, match=rf"the drain does not deframe whole: {last - 5} bytes left over, 0 discarded"
+        ):
+            self.station.telemetry()
+
+    def test_a_drain_whose_last_frame_fails_its_crc_is_refused_discarding_it(self):
+        """A drain whose last frame has a corrupted CRC byte raises, naming bytes discarded."""
+        self._drain_of_two_frames(lambda frames: frames[:-3] + bytes([frames[-3] ^ 0xFF]) + frames[-2:])
+
+        with pytest.raises(
+            ValueError, match=r"the drain does not deframe whole: \d+ bytes left over, [1-9]\d* discarded"
         ):
             self.station.telemetry()
 
