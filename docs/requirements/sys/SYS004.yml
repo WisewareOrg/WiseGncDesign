@@ -9,11 +9,11 @@ rationale: |
   A run's anomalies and command completions reach the analyst only as events, so an event the run file lacks cannot be
   inspected after the run.
 ref: ''
-reviewed: Qkp2Tjy9SmFoL6tg1aOsFZTSm3cByYGo2MlP3Mn3xd8=
+reviewed: 5iBLbDkUEo57e-7WrTg_1-92HU5FVD8WOYN-CntFJSM=
 status: proposed
 text: |
   The ground shall record, in the run file, each event the flight software emits, other than those it withholds under
-  its standing event limits, with the event's time tag.
+  its standing event limits, with the values it reports and its time tag.
 verification-justification: |
   Settled by its children, each verified by the tests its verification item references. It does not settle whether the
   events the flight software emits are the ones the analyst needs.
