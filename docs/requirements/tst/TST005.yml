@@ -11,25 +11,25 @@ ref: ''
 references:
 - keyword: def test_a_channel_written_twice_in_a_frame_downlinks_its_last_write
   path: ground/radio_edge_test.py
-  sha: null
+  sha: e50c8f971f33a9a9317a3a4a65a5a471dda94ea6c29a49b0b362d527fbeeb9c1
   type: file
 - keyword: def test_every_write_comes_back_with_its_int64_tag_and_value
   path: ground/radio_edge_test.py
-  sha: null
+  sha: e50c8f971f33a9a9317a3a4a65a5a471dda94ea6c29a49b0b362d527fbeeb9c1
   type: file
 - keyword: def test_several_drains_decode_together_oldest_first
   path: ground/radio_edge_test.py
-  sha: null
+  sha: e50c8f971f33a9a9317a3a4a65a5a471dda94ea6c29a49b0b362d527fbeeb9c1
   type: file
 - keyword: def test_the_fprime_build_matches_the_notebook_reading_for_reading
   path: algorithms/imu_dead_reckoning/fprime_test.py
-  sha: null
+  sha: 1dddda782d5e3df462511a1189ba659386bd9d3053c98c97590d0770090d6702
   type: file
 - keyword: def test_each_step_sends_the_notebook_s_command_and_writes_its_torque
   path: algorithms/wheel_spinner/fprime_test.py
-  sha: null
+  sha: d9421a286d6dce7ab62e24f8b182b53b3c0cfcf678293c960b28d793c3bce148
   type: file
-reviewed: b4tJTdDpx5rhrOvxnDRPbGJF_AUAt8OuXlf-mSo6_68=
+reviewed: zckWhV1pRS9fhUn31JtPlbMm3KTK0O_Cg3HMCtHQcW8=
 status: proposed
 text: |
   - **Given:** the same inputs, applied to each build of the flight software.
