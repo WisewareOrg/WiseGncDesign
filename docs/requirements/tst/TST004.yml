@@ -11,15 +11,15 @@ ref: ''
 references:
 - keyword: def test_each_frame_s_rate_group_writes_are_downlinked_within_its_step
   path: lab/link_test.py
-  sha: a0e2189670062de38759015f779931a862b7565b82f5d0f498b2293b747f3d8a
+  sha: 32afe3915a1de84a8fdf5dfe3c76c0f76eb9cc0a82a444464c75f098d9033337
   type: file
 - keyword: def test_the_first_frame_downlinks_boot_s_framework_version
   path: lab/adapter_test.py
-  sha: 70beafd2e9a428cb55a09a55e7ddb34ca9ac7664d4de8cb15b39d7cc0e3845db
+  sha: 4ddd61edd950f39ecaca9a197aa9f33e66b677859dd64b333132b80700f4ae01
   type: file
 - keyword: def test_a_frame_of_several_packets_comes_down_whole
   path: lab/link_test.py
-  sha: a0e2189670062de38759015f779931a862b7565b82f5d0f498b2293b747f3d8a
+  sha: 32afe3915a1de84a8fdf5dfe3c76c0f76eb9cc0a82a444464c75f098d9033337
   type: file
 - keyword: def test_a_channel_written_twice_in_a_frame_downlinks_its_last_write
   path: ground/radio_edge_test.py
@@ -31,13 +31,13 @@ references:
   type: file
 - keyword: def test_the_telemetry_is_the_downlink_of_the_ticks_drained_since_the_last_call
   path: lab/adapter_test.py
-  sha: 70beafd2e9a428cb55a09a55e7ddb34ca9ac7664d4de8cb15b39d7cc0e3845db
+  sha: 4ddd61edd950f39ecaca9a197aa9f33e66b677859dd64b333132b80700f4ae01
   type: file
 - keyword: v4.4.2
   path: fsw/fprime/fprime-tag
   sha: 58e17e7e5017be0a801c555cd55fac1f94fb00df6f845799c3cdb68323cad265
   type: file
-reviewed: wD7tiVkYf47EFAs01k_bmsP889TBZEudcN5cQun0AI8=
+reviewed: XxyOF60-X6EjTbPckq_p192y-te0LFt7NdGOWIji2ZM=
 status: proposed
 text: |
   - **Given:** the flight software, booted.

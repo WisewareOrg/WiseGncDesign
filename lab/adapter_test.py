@@ -5,7 +5,6 @@ as commands. Skipped without every deployment `just fsw` builds.
 """
 
 import re
-import subprocess
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
@@ -16,7 +15,6 @@ from Basilisk.architecture.messaging.SCStatesMsgPayload import SCStatesMsgPayloa
 import lab.adapter as adapter_module
 from conftest import AdapterAndStation, MockActuationCase
 from fsw.codegen.deployment import (
-    REPOSITORY,
     configuration_model,
     tick_period,
 )
@@ -255,20 +253,6 @@ def test_a_tick_that_is_not_a_whole_microsecond_is_refused_naming_its_time(
 
     with pytest.raises(RuntimeError, match=f"tick at {whole + 500} ns "):
         adapter.tick(whole + 500, messages_by_role)
-
-
-@pytest.fixture(scope="module")
-def pinned_tag() -> str:
-    """The F´ tag the justfile pins.
-
-    Returns:
-        The tag.
-    """
-    tag = subprocess.run(
-        ["just", "--evaluate", "fprime_tag"], cwd=REPOSITORY, capture_output=True, text=True
-    ).stdout.strip()
-    assert tag
-    return tag
 
 
 def test_the_build_names_the_pinned_framework_tag_and_the_project_version(adapter: Adapter, pinned_tag: str):

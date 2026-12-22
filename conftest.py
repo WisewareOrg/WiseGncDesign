@@ -10,6 +10,7 @@ read, and the F´ build is loaded, only by the fixtures that need them.
 from __future__ import annotations
 
 import itertools
+import subprocess
 from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
@@ -18,7 +19,7 @@ import numpy as np
 import pytest
 
 import fsw.mock
-from fsw.codegen.deployment import configurations, fprime_configurations
+from fsw.codegen.deployment import REPOSITORY, configurations, fprime_configurations
 from fsw.codegen.fpp_model import Instance
 from fsw.mock import edited
 
@@ -298,6 +299,20 @@ def boot(tmp_path_factory: pytest.TempPathFactory) -> Callable[..., Booted]:
         return Booted(fsw, FprimeStation(fsw, Dictionary(_dictionary(configuration))))
 
     return boot_on
+
+
+@pytest.fixture(scope="module")
+def pinned_tag() -> str:
+    """The F´ tag the justfile pins.
+
+    Returns:
+        The tag.
+    """
+    tag = subprocess.run(
+        ["just", "--evaluate", "fprime_tag"], cwd=REPOSITORY, capture_output=True, text=True
+    ).stdout.strip()
+    assert tag
+    return tag
 
 
 @pytest.fixture
