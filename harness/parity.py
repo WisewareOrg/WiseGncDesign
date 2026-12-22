@@ -46,7 +46,7 @@ from harness import requirements_tree
 from harness.judging import skipped_folders
 from harness.runs import read_run
 
-__all__ = ["TOLERANCE", "parity", "session_parity"]
+__all__ = ["TOLERANCE", "channel_difference", "parity", "session_parity"]
 
 TOLERANCE = 1e-12
 """A float value's largest disagreement, relative to its channel's or argument's magnitude."""
@@ -111,6 +111,22 @@ def _differ(python: Any, fprime: Any, scale: float) -> str | None:
     return None
 
 
+def channel_difference(python: np.ndarray, fprime: np.ndarray) -> str | None:
+    """How the F´ build's values of one channel differ from the Python build's, by the module's rules.
+
+    The dtype and shape are equal; a finite float is within `TOLERANCE` times the Python values' largest finite
+    magnitude; a non-finite value agrees only with the same one in the same place; any other value is exact.
+
+    Args:
+        python: the Python build's values of the channel.
+        fprime: the F´ build's values of the channel.
+
+    Returns:
+        The difference, or None when they agree.
+    """
+    return _differ(python, fprime, _magnitude(python) if python.dtype.kind == "f" else 0.0)
+
+
 def _telemetry(roles: list[tuple[str, Component]], python: dict[str, Any], fprime: dict[str, Any]) -> list[str]:
     """How one case's declared channels disagree.
 
@@ -131,10 +147,8 @@ def _telemetry(roles: list[tuple[str, Component]], python: dict[str, Any], fprim
                 problems.append(f"{tlm} is written by {written[0]} only")
             if len(written) < 2:
                 continue
-            p = python[tlm]
-            scale = _magnitude(p) if p.dtype.kind == "f" else 0.0
             for name, difference in (
-                (tlm, _differ(p, fprime[tlm], scale)),
+                (tlm, channel_difference(python[tlm], fprime[tlm])),
                 (tlm_t, _differ(python[tlm_t], fprime[tlm_t], 0.0)),
             ):
                 if difference:

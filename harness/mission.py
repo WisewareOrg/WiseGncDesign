@@ -186,6 +186,24 @@ def _configuration(gnc: str, build: str, contract: Contract) -> _Configuration:
     return _Configuration(tuple(sorted(capabilities)), tuple(found), tuple(classes))
 
 
+def member_classes(gnc: str, *, contract: Contract = CONTRACT) -> tuple[type, ...]:
+    """Each algorithm member's class from its notebook, in the order its rate groups run them.
+
+    The Python build flies the classes in this order.
+
+    Args:
+        gnc: the configuration.
+        contract: the contract holding the configuration, the repository's by default.
+
+    Returns:
+        The classes.
+
+    Raises:
+        ValueError: as `_configuration` does for the Python build.
+    """
+    return _configuration(gnc, "python", contract).classes
+
+
 @dataclass(frozen=True)
 class Mission:
     """A GNC configuration on a build and a vehicle, flown through scenarios and judged on rungs.
