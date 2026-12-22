@@ -159,6 +159,17 @@ class TestStationCodec:
             decoded["mock.mounting"].values, [np.arange(9.0).reshape(3, 3)], err_msg="a matrix keeps its shape"
         )
 
+    def test_a_string_channel_comes_back_as_its_text(self):
+        """A string is its text, the empty one included, and the entry after it is read where it ends."""
+        first = self.packer.packet([("mock.note", NS, "v4.4.2"), (GAIN, NS, 0.5)])
+        second = self.packer.packet([("mock.note", 2 * NS, ""), (GAIN, 2 * NS, 0.25)])
+
+        decoded = self.station.decode([self.packer.downlink([first, second])])
+
+        assert decoded["mock.note"].times.tolist() == [NS, 2 * NS]
+        assert decoded["mock.note"].values.tolist() == ["v4.4.2", ""]
+        assert decoded[GAIN].values.tolist() == [0.5, 0.25]
+
     def test_a_channel_written_twice_across_packets_keeps_every_value_in_order(self):
         """Two entries of one channel in one packet and a third in the next all come back in order."""
         first = self.packer.packet([(GAIN, NS, 0.5), (GAIN, NS, 0.25)])
@@ -219,7 +230,7 @@ class TestStationCodec:
         Args:
             above: whether the ID is above every ID the dictionary holds, or below.
         """
-        ids = [channel.id for channel in self.dictionary.channels_by_id.values()]
+        ids = [*self.dictionary.channels_by_id, *(string.id for string in self.dictionary.strings.values())]
         assert min(ids) > 0, "an ID below the smallest exists only while the smallest is above 0"
         unknown_id = max(ids) + 1 if above else min(ids) - 1
         good = self.packer.packet([(GAIN, NS, 0.5)])
