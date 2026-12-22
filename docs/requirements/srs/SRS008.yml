@@ -1,0 +1,22 @@
+active: true
+derived: false
+header: |
+  Telemetry downlink: same data from both builds
+level: 2.3
+links:
+- SYS003: sUvhMLLV8WYwVKoAV0-VImBvjLou3jvYdDZ9dr3ufp4=
+normative: true
+rationale: |
+  Algorithms are designed and judged on the Python build, and a verdict carries to the F´ build only
+  if the ground receives the same telemetry from both.
+ref: ''
+reviewed: nHVdIkznf0XekpFxZMOIX7DC1PS32_nkl7bbrSFLRJo=
+status: proposed
+text: |
+  Given the same inputs, the two builds of the flight software shall downlink the same telemetry for every
+  channel of the GNC.
+verification-justification: |
+  Settled by the tests TST005<!-- Same telemetry from both builds --> references, which apply the same inputs to both
+  builds and compare what each downlinks, values included. It does not establish non-finite values, or inputs and
+  algorithms those tests do not exercise.
+verification-method: test

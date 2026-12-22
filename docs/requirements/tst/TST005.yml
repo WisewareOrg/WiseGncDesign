@@ -1,0 +1,46 @@
+active: true
+derived: false
+header: |
+  Same telemetry from both builds
+level: 1.5
+links:
+- SRS008: 9ObeaHKd4E7QQyxNz7OTaBa0u4X9jqN5yWM7CYhgL8Y=
+normative: true
+rationale: ''
+ref: ''
+references:
+- keyword: def test_a_channel_written_twice_in_a_frame_downlinks_its_last_write
+  path: ground/radio_edge_test.py
+  sha: null
+  type: file
+- keyword: def test_every_write_comes_back_with_its_int64_tag_and_value
+  path: ground/radio_edge_test.py
+  sha: null
+  type: file
+- keyword: def test_several_drains_decode_together_oldest_first
+  path: ground/radio_edge_test.py
+  sha: null
+  type: file
+- keyword: def test_the_fprime_build_matches_the_notebook_reading_for_reading
+  path: algorithms/imu_dead_reckoning/fprime_test.py
+  sha: null
+  type: file
+- keyword: def test_each_step_sends_the_notebook_s_command_and_writes_its_torque
+  path: algorithms/wheel_spinner/fprime_test.py
+  sha: null
+  type: file
+reviewed: b4tJTdDpx5rhrOvxnDRPbGJF_AUAt8OuXlf-mSo6_68=
+status: proposed
+text: |
+  - **Given:** the same inputs, applied to each build of the flight software.
+  - **When:** each build downlinks its telemetry, and what the ground receives from each is compared.
+  - **Then:** for every channel of the GNC, the two hold the same number of values with the same time tags. The
+    values agree: floating-point values within the tolerance the check states, every other value exactly.
+  - **Input classes:**
+    - a channel written once per frame;
+    - a channel written more than once in one frame;
+    - floating-point and non-float values.
+verification-justification: |
+  Settles agreement for the inputs and algorithms the tests apply, the same-frame
+  overwrite included. It does not establish non-finite values, which no test applies.
+verification-method: test
