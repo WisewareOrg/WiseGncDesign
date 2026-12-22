@@ -3,7 +3,7 @@
 It does a ground data system's job against the deployment's pins: commands go up as F´'s command
 packets, responses come down as `Fw.CmdResponse` names, and telemetry comes down as F´'s frames, which
 fprime-gds's deframer unframes into telemetry packets and `decode` turns into values in one batch per
-channel.
+channel. The packets also carry events, as log packets, which `decode` skips.
 """
 
 from collections.abc import Collection, Mapping, Sequence
@@ -52,6 +52,7 @@ class FprimeStation:
         self._responses = {value: name for name, value in dictionary.responses.items()}
         self._apids = apids
         self._telem_descriptor = apids["FW_PACKET_TELEM"]
+        self._log_descriptor = apids["FW_PACKET_LOG"]
         sized = {c.id: c.type.dtype.itemsize for c in dictionary.channels_by_id.values()}
         self._strings = {c.id: c for c in dictionary.strings.values()}
         sized |= dict.fromkeys(self._strings, _STRING)
@@ -125,7 +126,7 @@ class FprimeStation:
         """The deployment's downlink since the last call, deframed.
 
         Returns:
-            The telemetry packets back to back, oldest first, and each packet's size as native U32.
+            The packets back to back, oldest first, and each packet's size as native U32.
 
         Raises:
             ValueError: when the downlink does not deframe whole, naming the bytes left over and the bytes
@@ -146,10 +147,16 @@ class FprimeStation:
     ) -> dict[str, ChannelWrites]:
         """Downlinks as each channel's values, every channel decoded in one batch.
 
-        Each packet is an F´ `TlmPacket`: a `FwPacketDescriptorType` holding `FW_PACKET_TELEM`, then
-        entries of a `FwChanIdType`, an `Fw.TimeValue` (time base, time context, seconds and microseconds)
-        and the value's bytes, whose size the channel's type gives, or for a string a length prefix and its
-        text. Every entry is kept, in the order downlinked.
+        Each telemetry packet is an F´ `TlmPacket`: a `FwPacketDescriptorType` holding `FW_PACKET_TELEM`,
+        then entries of a `FwChanIdType`, an `Fw.TimeValue` (time base, time context, seconds and
+        microseconds) and the value's bytes, whose size the channel's type gives, or for a string a length
+        prefix and its text. Every entry is kept, in the order downlinked. Log packets are skipped: they
+        are events, not telemetry.
+
+        Bytes that are not `TlmPacket`s raise `ValueError` naming the packet or the channel: a packet
+        whose descriptor is neither `FW_PACKET_TELEM` nor `FW_PACKET_LOG`, an entry whose channel ID is not
+        in the dictionary or is an F´ subtopology's struct channel the dictionary does not code, and a
+        packet cut short.
 
         Args:
             downlinks: as `telemetry` gave them, oldest first.
@@ -158,31 +165,11 @@ class FprimeStation:
         Returns:
             For each channel downlinked, `<instance>.<channel>` to its `ChannelWrites`: F´ time tags in
             ns as int64, oldest first, and values, as `Channel.from_raw` gives them.
-
-        Raises:
-            ValueError: for bytes that are not `TlmPacket`s: a packet whose descriptor is not
-                `FW_PACKET_TELEM`, an entry whose channel ID is not in the dictionary or is an F´
-                subtopology's struct channel the dictionary does not code, and a packet cut short. Each
-                message names the packet or the channel.
         """
-        sizes = []
-        for _, packet_sizes in downlinks:
-            sizes.append(np.frombuffer(packet_sizes, np.uint32).astype(np.int64))
-        if not sizes:
-            return {}
-        sizes = np.concatenate(sizes)
-        data = np.frombuffer(b"".join(packets for packets, _ in downlinks), np.uint8)
-        ends = np.cumsum(sizes)
-        starts = ends - sizes
+        data, starts, ends, descriptors = self._route(downlinks)
         head = self._descriptor.dtype.itemsize
-        self._refuse_cut_short(sizes < head)
-        descriptors = _be_uint(data, starts, head)
-        wrong = np.flatnonzero(descriptors != self._telem_descriptor)
-        if wrong.size:
-            found = int(descriptors[wrong[0]])
-            name = next((n for n, value in self._apids.items() if value == found), found)
-            raise ValueError(f"downlinked packet {wrong[0]} is {name}, not FW_PACKET_TELEM")
-        position, chan = self._entries(data, starts + head, ends)
+        cursors = np.where(descriptors == self._telem_descriptor, starts + head, ends)
+        position, chan = self._entries(data, cursors, ends)
         if not position.size:
             return {}
         if names is not None:
@@ -205,6 +192,43 @@ class FprimeStation:
             raw = np.frombuffer(np.ascontiguousarray(value_bytes).tobytes(), channel.type.dtype)
             decoded[channel.name] = ChannelWrites(t_ns[mine], channel.from_raw(raw))
         return decoded
+
+    def _route(self, downlinks: Sequence[tuple[bytes, bytes]]) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+        """Every packet of the downlinks, with where it lies and its descriptor.
+
+        The packets are dispatched here by descriptor, not by fprime-gds's `Distributor`, which logs and
+        swallows a decoding error and abandons the rest of a batch at a descriptor it has no decoder
+        for, so a failure would not surface.
+
+        Args:
+            downlinks: as `telemetry` gave them, oldest first.
+
+        Returns:
+            Every packet's bytes back to back, where each packet starts and ends in them, and each
+            packet's descriptor, all empty when there are no downlinks.
+
+        Raises:
+            ValueError: naming the packet, when one is cut short in its descriptor or its descriptor is
+                neither `FW_PACKET_TELEM` nor `FW_PACKET_LOG`.
+        """
+        sizes = []
+        for _, packet_sizes in downlinks:
+            sizes.append(np.frombuffer(packet_sizes, np.uint32).astype(np.int64))
+        if not sizes:
+            empty = np.empty(0, np.int64)
+            return np.empty(0, np.uint8), empty, empty, empty
+        sizes = np.concatenate(sizes)
+        data = np.frombuffer(b"".join(packets for packets, _ in downlinks), np.uint8)
+        ends = np.cumsum(sizes)
+        starts = ends - sizes
+        self._refuse_cut_short(sizes < self._descriptor.dtype.itemsize)
+        descriptors = _be_uint(data, starts, self._descriptor.dtype.itemsize)
+        wrong = np.flatnonzero((descriptors != self._telem_descriptor) & (descriptors != self._log_descriptor))
+        if wrong.size:
+            found = int(descriptors[wrong[0]])
+            name = next((n for n, value in self._apids.items() if value == found), found)
+            raise ValueError(f"downlinked packet {wrong[0]} is {name}, not FW_PACKET_TELEM or FW_PACKET_LOG")
+        return data, starts, ends, descriptors
 
     def _entries(self, data: np.ndarray, cursors: np.ndarray, ends: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """Where each entry of the packets starts and which channel it holds, in downlink order.
