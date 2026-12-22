@@ -5,6 +5,7 @@ made against each configuration's dictionary.
 """
 
 import json
+import shutil
 import subprocess
 import sys
 from collections.abc import Callable
@@ -13,6 +14,7 @@ from typing import Any
 
 import numpy as np
 import pytest
+from fprime_gds.common.loaders.prm_json_loader import PrmJsonLoader
 
 from fsw.codegen.dictionary import Dictionary
 from fsw.codegen.fpp_model import Instance
@@ -97,3 +99,81 @@ def test_f_prime_s_tool_makes_the_dat_beside_the_record_and_decodes_it_back(
     subprocess.run(command, check=True, capture_output=True)
     assert json.loads(decoded.read_text()) == json.loads(written)
     assert record.read_text() == written
+
+
+def test_dats_made_against_one_dictionary_parse_it_once_and_each_decodes_to_its_own_record(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    fprime_configuration: str,
+    dictionary: Dictionary,
+    algorithm_instances: Callable[[str], tuple[Instance, ...]],
+    algorithm_parameters: dict[str, Any],
+    case_parameters: dict[str, Any],
+):
+    """A dictionary is read once however many cases are made against it, and no case reads another's values.
+
+    The two records differ in every value, so a `.dat` served from another case's parse decodes to
+    the wrong record. The dictionary is a copy, so no earlier parse of it in the process counts.
+
+    Args:
+        tmp_path: where the cases' files and the dictionary copy are written.
+        monkeypatch: patches F´'s dictionary loader with one that counts.
+        fprime_configuration: the configuration, whose dictionary the `.dat`s are made against.
+        dictionary: that dictionary, whose absence skips the test.
+        algorithm_instances: gives a configuration's algorithm instances.
+        algorithm_parameters: each algorithm component's tuple.
+        case_parameters: each algorithm instance's tuple, every value zero.
+    """
+    copy = Path(shutil.copy(dictionary_path(fprime_configuration), tmp_path / "dictionary.json"))
+    parses = []
+    construct_dicts = PrmJsonLoader.construct_dicts
+
+    def counting(self: PrmJsonLoader, *args: Any) -> Any:
+        parses.append(args)
+        return construct_dicts(self, *args)
+
+    monkeypatch.setattr(PrmJsonLoader, "construct_dicts", counting)
+    cases = {
+        "first": _configuration_s(algorithm_parameters, algorithm_instances(fprime_configuration)),
+        "second": case_parameters,
+    }
+    tool = Path(sys.executable).parent / "fprime-prm-decode"
+
+    for name, tuples in cases.items():
+        record = parameters.write(tuples, tmp_path / f"{name}.prm.json")
+        dat = parameters.dat(record, copy)
+        decoded = tmp_path / f"{name}.decoded.json"
+        subprocess.run([tool, dat, "-d", copy, "-o", decoded], check=True, capture_output=True)
+        assert json.loads(decoded.read_text()) == json.loads(record.read_text()), name
+
+    assert len(parses) == 1
+
+
+def test_a_dictionary_whose_content_changes_is_parsed_again(
+    tmp_path: Path,
+    fprime_configuration: str,
+    dictionary: Dictionary,
+    algorithm_instances: Callable[[str], tuple[Instance, ...]],
+    algorithm_parameters: dict[str, Any],
+):
+    """A `.dat` made after a dictionary lost a parameter the record names is refused, never served from the old parse.
+
+    Args:
+        tmp_path: where the case's files and the dictionary copy are written.
+        fprime_configuration: the configuration, whose dictionary is copied.
+        dictionary: that dictionary, whose absence skips the test.
+        algorithm_instances: gives a configuration's algorithm instances.
+        algorithm_parameters: each algorithm component's tuple.
+    """
+    copy = tmp_path / "dictionary.json"
+    shutil.copy(dictionary_path(fprime_configuration), copy)
+    tuples = _configuration_s(algorithm_parameters, algorithm_instances(fprime_configuration))
+    record = parameters.write(tuples, tmp_path / "run_0000.prm.json")
+    parameters.dat(record, copy)
+    content = json.loads(copy.read_text())
+    dropped = content["parameters"].pop()
+    assert dropped["name"].rpartition(".")[0] in tuples
+    copy.write_text(json.dumps(content))
+
+    with pytest.raises(RuntimeError, match="Unable to find param"):
+        parameters.dat(record, copy)
