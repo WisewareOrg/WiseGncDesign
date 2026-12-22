@@ -298,6 +298,7 @@ class Dictionary:
         responses: `Fw.CmdResponse`'s constants by name.
         channels_by_id: every coded channel by its ID.
         strings: every channel of F´'s `string` kind by its name.
+        uncoded: the name of every struct channel of an F´ subtopology's instance by its ID.
         parameters_by_id: every parameter by its ID.
     """
 
@@ -305,6 +306,7 @@ class Dictionary:
     responses: Mapping[str, int]
     channels_by_id: Mapping[int, Channel]
     strings: Mapping[str, StringChannel]
+    uncoded: Mapping[int, str]
     parameters_by_id: Mapping[int, Parameter]
 
     def __init__(self, path: Path) -> None:
@@ -319,7 +321,8 @@ class Dictionary:
 
         Raises:
             ValueError: naming a channel whose type is not a string, a primitive, an enum, or an array of
-                primitives or of such arrays.
+                primitives or of such arrays, unless the channel is an F´ subtopology's instance's, which
+                is held in `uncoded`.
         """
         document = json.loads(Path(path).read_text())
         self.metadata = document["metadata"]
@@ -341,6 +344,8 @@ class Dictionary:
             self._commands[name] = Command(name, entry["opcode"], params, types, entry["commandKind"])
         self._channels: dict[str, Channel] = {}
         self.strings = {}
+        self.uncoded = {}
+        subtopologies = {path.name for path in (CLONE / "Svc" / "Subtopologies").iterdir() if path.is_dir()}
         for entry in document["telemetryChannels"]:
             name = _unqualified(entry["name"])
             if entry["type"].get("kind") == "string":
@@ -349,6 +354,9 @@ class Dictionary:
             try:
                 ftype = self.type(entry["type"]["name"])
             except ValueError as error:
+                if entry["name"].split(".", 1)[0] in subtopologies:
+                    self.uncoded[entry["id"]] = name
+                    continue
                 raise ValueError(f"channel {name} has {error}") from error
             self._channels[name] = Channel(entry["id"], name, _units(entry.get("format", "")), ftype)
         self.channels_by_id = {c.id: c for c in self._channels.values()}
@@ -369,8 +377,8 @@ class Dictionary:
         deployment, the model, every `.fpp` and `.fppi` under `fsw/fpp/interfaces`, every `.fppi`
         beside a file of `model`, the framework files and the clone's tag.
         A generated dictionary with a channel of a type neither coded nor `string` fails its load with the
-        `ValueError` `Dictionary` raises, and a model `fpp-to-dict` rejects raises `RuntimeError`
-        with the tool's stderr.
+        `ValueError` `Dictionary` raises, unless the channel is an F´ subtopology's, and a model
+        `fpp-to-dict` rejects raises `RuntimeError` with the tool's stderr.
 
         Args:
             model: the component's `.fpp` files.

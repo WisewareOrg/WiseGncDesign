@@ -1,14 +1,16 @@
 """The F´ ground station: the F´ build's radio edge, the only F´ packet codec in the repository.
 
 It does a ground data system's job against the deployment's pins: commands go up as F´'s command
-packets, responses come down as `Fw.CmdResponse` names, and telemetry comes down as F´'s telemetry
-packets, which `decode` turns into values in one batch per channel.
+packets, responses come down as `Fw.CmdResponse` names, and telemetry comes down as F´'s frames, which
+fprime-gds's deframer unframes into telemetry packets and `decode` turns into values in one batch per
+channel.
 """
 
 from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
 import numpy as np
+from fprime_gds.common.communication.framing import FpFramerDeframer
 
 from fsw.codegen.dictionary import ChannelWrites, Dictionary
 
@@ -40,6 +42,7 @@ class FprimeStation:
             dictionary: the deployment's dictionary.
         """
         self._fsw = fsw
+        self._deframer = FpFramerDeframer()
         self.dictionary = dictionary
         self._descriptor = dictionary.type("FwPacketDescriptorType")
         self._opcode = dictionary.type("FwOpcodeType")
@@ -119,12 +122,22 @@ class FprimeStation:
         return [(context, self._responses[code], None) for context, code in self._fsw.responses()]
 
     def telemetry(self) -> tuple[bytes, bytes]:
-        """The deployment's downlink since the last call, raw.
+        """The deployment's downlink since the last call, deframed.
 
         Returns:
             The telemetry packets back to back, oldest first, and each packet's size as native U32.
+
+        Raises:
+            ValueError: when the downlink does not deframe whole, naming the bytes left over and the bytes
+                discarded.
         """
-        return self._fsw.telemetry()
+        downlink = self._fsw.telemetry()
+        packets, leftover, discarded = self._deframer.deframe_all(memoryview(downlink), no_copy=True)
+        if leftover or discarded:
+            raise ValueError(
+                f"the drain does not deframe whole: {len(leftover)} bytes left over, {len(discarded)} discarded"
+            )
+        return b"".join(packets), np.array([len(packet) for packet in packets], np.uint32).tobytes()
 
     def decode(
         self, downlinks: Sequence[tuple[bytes, bytes]], names: Collection[str] | None = None
@@ -146,15 +159,13 @@ class FprimeStation:
 
         Raises:
             ValueError: for bytes that are not `TlmPacket`s: a packet whose descriptor is not
-                `FW_PACKET_TELEM`, an entry whose channel ID is not in the dictionary, packet sizes
-                that do not sum to the bytes, and a packet cut short. Each message names the packet.
+                `FW_PACKET_TELEM`, an entry whose channel ID is not in the dictionary or is an F´
+                subtopology's struct channel the dictionary does not code, and a packet cut short. Each
+                message names the packet or the channel.
         """
         sizes = []
-        for packets, packet_sizes in downlinks:
-            drain_sizes = np.frombuffer(packet_sizes, np.uint32).astype(np.int64)
-            if drain_sizes.sum() != len(packets):
-                raise ValueError(f"a downlink's packet sizes sum to {drain_sizes.sum()} bytes, not its {len(packets)}")
-            sizes.append(drain_sizes)
+        for _, packet_sizes in downlinks:
+            sizes.append(np.frombuffer(packet_sizes, np.uint32).astype(np.int64))
         if not sizes:
             return {}
         sizes = np.concatenate(sizes)
@@ -207,8 +218,8 @@ class FprimeStation:
             Each entry's offset and its channel ID, oldest first.
 
         Raises:
-            ValueError: for an entry whose channel ID is not in the dictionary, or that overruns its
-                packet, naming the packet.
+            ValueError: for an entry whose channel ID is not in the dictionary or is an uncoded channel's,
+                or that overruns its packet, naming the packet.
         """
         positions, ids = [], []
         id_size = self._id_type.dtype.itemsize
@@ -223,6 +234,9 @@ class FprimeStation:
             unknown = (known >= self._ids.size) | (self._ids[np.minimum(known, self._ids.size - 1)] != entry_ids)
             if unknown.any():
                 packet = np.flatnonzero(live)[unknown][0]
+                uncoded = self.dictionary.uncoded.get(int(entry_ids[unknown][0]))
+                if uncoded is not None:
+                    raise ValueError(f"downlinked packet {packet} holds channel {uncoded}, which is not coded")
                 raise ValueError(
                     f"downlinked packet {packet} holds channel ID {entry_ids[unknown][0]:#x}, not in the dictionary"
                 )
