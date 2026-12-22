@@ -228,7 +228,7 @@ class FrameRunner:
         """Downlinks as each channel's values, each channel packed in one batch.
 
         Each channel's last write of each tick, as F´'s telemetry database downlinks it; a tick is one
-        frame (ADR 0005 rev 2).
+        frame.
 
         Args:
             downlinks: as `telemetry` gave them, oldest first.
