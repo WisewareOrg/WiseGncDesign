@@ -6,13 +6,13 @@ level: 3
 links: []
 normative: true
 rationale: |
-  Every verdict in this tree is judged from the telemetry the flight software brings down.
+  The ground knows what the flight software did only from the telemetry the flight software downlinks.
 ref: ''
-reviewed: a4iZ_LMgbRuFT5jBc9pEyzb9dfloSa3ncpDuVrgCzAY=
+reviewed: VdvYG-B_FsK4y05uU6VPmLxr3_YajZk7IyJ5Nz8TmE8=
 status: proposed
 text: |
-  Whichever build flies, the flight software shall downlink its telemetry to the ground.
+  The flight software shall downlink its telemetry to the ground.
 verification-justification: |
-  Settled by its children, each verified by the automated tests its verification
-  item references. No check settles telemetry the flight software never writes.
+  Settled by its child, verified by the automated tests its verification item references. It does not settle
+  whether the telemetry the flight software writes is the telemetry the ground needs.
 verification-method: test

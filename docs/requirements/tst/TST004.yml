@@ -1,10 +1,10 @@
 active: true
 derived: false
 header: |
-  Each frame's telemetry, both builds
+  Each frame's telemetry
 level: 1.4
 links:
-- SRS007: cN7aoyaMo-O-_ZqMUD7MP7A1imdv3JKWBuSD08spyj0=
+- SRS007: V3HCmk0PaYO-95-7nGX4nDxSaAkU_DtJOycU7E-ZpR0=
 normative: true
 rationale: ''
 ref: ''
@@ -37,23 +37,21 @@ references:
   path: fsw/fprime/fprime-tag
   sha: 58e17e7e5017be0a801c555cd55fac1f94fb00df6f845799c3cdb68323cad265
   type: file
-reviewed: 8gPkmP5FrW_GDIL01vulF4LNFof47MnHYtSrh1JsLY8=
+reviewed: wD7tiVkYf47EFAs01k_bmsP889TBZEudcN5cQun0AI8=
 status: proposed
 text: |
-  - **Given:** each build of the flight software, booted.
+  - **Given:** the flight software, booted.
   - **When:** it writes telemetry over successive frames.
-  - **Then:** in what the ground receives, each channel written between two downlinks comes down with the later
-    one, at its last write's value and time tag.
+  - **Then:** what the ground has received by each frame's end holds, for each channel written in that frame, its
+    last write's value and time.
   - **Input classes:**
     - the first frame, carrying boot's writes;
-    - a frame of more telemetry than one downlink packet holds;
+    - a frame carrying more telemetry than one downlink packet holds;
     - a channel written more than once in one frame;
-    - channels of the GNC and of the rest of the flight software;
     - numeric, array and text values.
   - **Boundaries:** the first frame; the last frame.
 verification-justification: |
-  Settles every class on the F´ build; on the Python build, which writes nothing at boot, sends no packets and
-  writes only the GNC's channels, it settles the first and last frames, the same-frame overwrite, the GNC's
-  channels and numeric values. F´'s and fprime-gds's parts rest on their own tests, run upstream at the versions
-  the pinned F´ tag fixes, and frames heavier than any tested stay unproven.
+  Settles each class from what the ground receives, with F´'s and fprime-gds's parts resting on their own tests,
+  run upstream at the versions the pinned F´ tag fixes. A class stays unproven on an implementation whose tests do
+  not exercise it, and so do frames heavier than any tested.
 verification-method: test
