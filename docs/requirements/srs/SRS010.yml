@@ -1,0 +1,20 @@
+active: true
+derived: false
+header: |
+  Event refusal: undecodable event
+level: 3.4
+links:
+- SYS004: 8yWsknvXEiSEN785G5Ks5lw9Ud7h4DlxKsLVPQXOflw=
+normative: true
+rationale: |
+  An event recorded in part would be read in the run file as the event, and a silent drop would leave the analyst unaware
+  the run lacks it. Naming the refused event tells the analyst which one is missing.
+ref: ''
+reviewed: kUaAthM6YPw7ZD-p7Nzzx6aqlGxSwwjZx2wzs5AkohM=
+status: proposed
+text: |
+  The ground shall refuse a downlinked event it cannot decode whole, naming it, rather than record it.
+verification-justification: |
+  Settled by the tests its verification item references, from the ground's response to a downlinked event it cannot
+  decode. It does not establish every way an event can be undecodable, only the classes tested.
+verification-method: test

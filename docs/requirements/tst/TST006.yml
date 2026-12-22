@@ -25,10 +25,6 @@ references:
   path: ground/fprime_station_test.py
   sha: eb9cc5de483fa6b98ee91c3d728064ab6d4860c745f230903302bc56a53d06a9
   type: file
-- keyword: def test_a_packet_that_is_not_exactly_one_whole_event_is_refused_naming_it
-  path: ground/fprime_station_test.py
-  sha: eb9cc5de483fa6b98ee91c3d728064ab6d4860c745f230903302bc56a53d06a9
-  type: file
 - keyword: def test_every_event_is_recorded_in_downlink_order_with_its_tag_in_seconds
   path: ground/procedures_test.py
   sha: 1485567fe2ea5c4956c4cae809dab1831a2057f8880cbc1c1d4f47982f2f9213
@@ -57,7 +53,7 @@ references:
   path: fsw/fprime/fprime-tag
   sha: 58e17e7e5017be0a801c555cd55fac1f94fb00df6f845799c3cdb68323cad265
   type: file
-reviewed: DuDyPTA6Wg7qp93e9EjrbmlhHI7jBeWPXWsVfPzfxaU=
+reviewed: Bk9VGLKRP8sixP9IljkJD738u0IpEMUfCdjNNDhLlvM=
 status: proposed
 text: |
   - **Given:** a run in which the flight software has downlinked events.

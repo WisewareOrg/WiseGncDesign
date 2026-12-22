@@ -4,7 +4,7 @@ header: |
   Event recording: every downlinked event
 level: 3.3
 links:
-- SYS004: 5iBLbDkUEo57e-7WrTg_1-92HU5FVD8WOYN-CntFJSM=
+- SYS004: 8yWsknvXEiSEN785G5Ks5lw9Ud7h4DlxKsLVPQXOflw=
 normative: true
 rationale: |
   The run file is the analyst's only view of a finished run, so an event not recorded in it, or recorded without what it
