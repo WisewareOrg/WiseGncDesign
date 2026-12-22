@@ -219,6 +219,7 @@ class Adapter:
         """The loaded copy's downlink since the last call, raw.
 
         Returns:
-            The F´ frames back to back, oldest first, as the radio carries them: the telemetry's packets and the events'.
+            The F´ frames back to back, oldest first, as the radio carries them,
+            holding telemetry and event packets.
         """
         return self._fsw.telemetry()

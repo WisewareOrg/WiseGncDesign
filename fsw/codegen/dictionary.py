@@ -324,7 +324,8 @@ class Dictionary:
     """One deployment's F´ JSON dictionary, its names without their instances' modules.
 
     Attributes:
-        path: the JSON file the dictionary was read from, resolved.
+        path: the JSON file the dictionary was read from, resolved; a generated dictionary's file lasts the
+            process.
         metadata: the dictionary's `metadata` object.
         responses: `Fw.CmdResponse`'s constants by name.
         channels_by_id: every coded channel by its ID.
@@ -403,7 +404,7 @@ class Dictionary:
 
         The deployment, `Py<Component>`, holds the one instance, under its unqualified name and at
         its base ID, so its entries are named and numbered as in WiseFsw. It is written only into
-        a temporary directory, so nothing is written in the tree, and the file lasts the process. The
+        a temporary directory, so nothing is written in the tree; `path` says how long the file lasts. The
         model is `fsw/fpp/interfaces/Interfaces.fpp` and `model`, against the F´ framework files in
         the clone under `fsw/fprime/lib`; `fpp-to-dict` follows the `.fppi` includes. A dictionary
         is generated once per process for each content of its inputs, which the key hashes: the
@@ -441,7 +442,7 @@ class Dictionary:
 
         The deployment, `Py<configuration>`, imports the sub-topology `<configuration>.Gnc` of the
         contract's `<configuration>.fpp`, `fsw/fpp/gnc/<configuration>.fpp` for the repository's,
-        and is written only into a temporary directory that lasts the process. The model is the
+        and is written only into a temporary directory, as `from_component`'s is. The model is the
         contract's files, `fsw.codegen.deployment.contract_files`, and the sub-topology. Its rate
         groups' entries are in it beside the algorithms'. As with `from_component`, a dictionary is
         generated once per process for each content of its inputs: the deployment, every file of the
@@ -477,8 +478,7 @@ class Dictionary:
     ) -> "Dictionary":
         """Runs `fpp-to-dict` on a deployment, once per its inputs.
 
-        The dictionary's file is written in a directory of its own under one temporary directory
-        that lasts the process.
+        The dictionary's file is written in a directory of its own under `_generated_files`.
 
         Args:
             name: the deployment's name, which names the generated dictionary.

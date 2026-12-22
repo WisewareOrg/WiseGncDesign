@@ -165,10 +165,9 @@ class FprimeStation:
         prefix and its text. Every entry is kept, in the order downlinked. Log packets are skipped: they
         are events, not telemetry.
 
-        Bytes that are not `TlmPacket`s raise `ValueError` naming the packet or the channel: a packet
-        whose descriptor is neither `FW_PACKET_TELEM` nor `FW_PACKET_LOG`, an entry whose channel ID is not
-        in the dictionary or is an F´ subtopology's struct channel the dictionary does not code, and a
-        packet cut short.
+        Bytes that are not `TlmPacket`s raise `ValueError` naming the packet or the channel: what `_route`
+        refuses, an entry whose channel ID is not in the dictionary or is an F´ subtopology's struct
+        channel the dictionary does not code, and an entry cut short.
 
         Args:
             downlinks: as `telemetry` gave them, oldest first.

@@ -52,8 +52,6 @@ class RadioEdge(Protocol):
     def telemetry(self) -> Any:
         """The build's raw downlink since the last call, in the build's own form.
 
-        It carries the telemetry and the events.
-
         Returns:
             What `decode` takes.
         """

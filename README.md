@@ -74,9 +74,9 @@ case, generated into a temp dir as ADR 0004 rev 3 records.
 `docs/requirements/` is a Doorstop tree. SYS items are capabilities, and SRS items are the rungs
 under them: a performance rung carries `x`, `p` and `c` as attributes and is judged over flights in
 the scenarios, the TST items, linked to it; a binary rung carries none, is met or not, and its TST
-item is a test case referencing the automated tests that verify it. Its items and values, the
-telemetry and event downlink's and event recording's apart, are placeholders for exercising the tooling. `just reqs` checks that
-every item and link is reviewed and that no file a TST references has changed since.
+item is a test case referencing the automated tests that verify it. Its items and values, apart from
+those of the telemetry and event downlinks and of event recording, are placeholders for exercising the
+tooling. `just reqs` checks that every item and link is reviewed and that no file a TST references has changed since.
 
 A mission is a value in a notebook: `Mission(vehicle=…, gnc=…, build=…, scenarios=…)`, with
 optional `rungs=…` and `check=…`. `gnc` names a configuration, a GNC sub-topology in
