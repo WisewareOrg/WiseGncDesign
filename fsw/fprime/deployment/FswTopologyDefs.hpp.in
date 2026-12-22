@@ -3,6 +3,7 @@
 #define WISEFSW_@CONFIGURATION@FSWTOPOLOGYDEFS_HPP
 
 #include "fsw/fprime/deployment/@CONFIGURATION@/FppConstantsAc.hpp"
+#include "fsw/fprime/deployment/FppConstantsAc.hpp"
 #include "Svc/Subtopologies/CdhCore/SubtopologyTopologyDefs.hpp"
 #include "Svc/Subtopologies/CdhCore/PingEntries.hpp"
 #include "Svc/Subtopologies/ComFprime/SubtopologyTopologyDefs.hpp"

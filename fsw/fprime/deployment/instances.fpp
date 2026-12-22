@@ -11,11 +11,15 @@ module WiseFsw {
 
   instance labBusDriver: Bus.LabBusDriver base id 0x300
 
-  @ Splits the base tick: the GNC first (CycleOut[0]), then the comm rate group (CycleOut[1]), each frame
+  @ Health's rate group runs every healthDivider-th frame, the rate F´'s reference deployment runs health at
+  constant healthDivider = 4
+
+  @ Splits the base tick: the GNC first (CycleOut[0]), then the comm rate group (CycleOut[1]), each frame,
+  @ then health's rate group (CycleOut[2]) every healthDivider-th frame
   instance frameDriver: Svc.RateGroupDriver base id 0x800 \
   {
     phase Fpp.ToCpp.Phases.configComponents """
-    WiseFsw::frameDriver.configure(Svc::RateGroupDriver::DividerSet{{{1, 0}, {1, 0}, {0, 0}}});
+    WiseFsw::frameDriver.configure(Svc::RateGroupDriver::DividerSet{{{1, 0}, {1, 0}, {WiseFsw::healthDivider, 0}}});
     """
   }
 
@@ -24,6 +28,14 @@ module WiseFsw {
   {
     phase Fpp.ToCpp.Phases.configComponents """
     WiseFsw::commRateGroup.configure(Svc::PassiveRateGroup::ContextArray(0));
+    """
+  }
+
+  @ Health's rate group: runs CdhCore's health, which pings the active components
+  instance healthRateGroup: Svc.PassiveRateGroup base id 0xA00 \
+  {
+    phase Fpp.ToCpp.Phases.configComponents """
+    WiseFsw::healthRateGroup.configure(Svc::PassiveRateGroup::ContextArray(0));
     """
   }
 

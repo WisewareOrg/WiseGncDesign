@@ -17,6 +17,7 @@ module WiseFsw {
     instance prmDb
     instance frameDriver
     instance commRateGroup
+    instance healthRateGroup
 
     command connections instance CdhCore.cmdDisp
     event connections instance CdhCore.events
@@ -30,11 +31,12 @@ module WiseFsw {
       simTime.CycleOut -> frameDriver.CycleIn
       frameDriver.CycleOut[0] -> @CONFIGURATION@.Gnc.tickIn
       frameDriver.CycleOut[1] -> commRateGroup.CycleIn
+      frameDriver.CycleOut[2] -> healthRateGroup.CycleIn
       commRateGroup.RateGroupMemberOut[0] -> CdhCore.Subtopology.tlmSendRun
       commRateGroup.RateGroupMemberOut[1] -> ComFprime.Subtopology.comQueueRun
       commRateGroup.RateGroupMemberOut[2] -> CdhCore.Subtopology.cmdDispRun
-      commRateGroup.RateGroupMemberOut[3] -> CdhCore.Subtopology.healthRun
-      commRateGroup.RateGroupMemberOut[4] -> CdhCore.Subtopology.eventsRun
+      commRateGroup.RateGroupMemberOut[3] -> CdhCore.Subtopology.eventsRun
+      healthRateGroup.RateGroupMemberOut[0] -> CdhCore.Subtopology.healthRun
     }
 
     connections Simulation {
