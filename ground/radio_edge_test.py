@@ -15,12 +15,15 @@ from typing import Any, NamedTuple, Protocol
 import numpy as np
 import pytest
 
-from fsw.codegen.deployment import configuration_model
+from conftest import _parameters
+from fsw.codegen.deployment import configuration_model, contract_model
+from fsw.codegen.fpp_model import Instance
 from fsw.codegen.members import members
 from fsw.mock import MOCK
 from fsw.mock.actuator.actuator import Actuator
 from fsw.mock.mock_gnc import Sink, Source
 from fsw.python import FrameRunner
+from ground import parameters
 from ground.conftest import NS, TlmPacker, Write
 from ground.fprime_station import FprimeStation
 from ground.radio_edge import RadioEdge
@@ -264,16 +267,34 @@ class TestBothBuildsDownlinkTheGnc:
     """What the ground reads from each build of a configuration flying one stimulus."""
 
     @pytest.fixture(autouse=True)
-    def _flown(self, fprime_configuration: str, prm_record: Path, messages_by_role: dict[str, Any]) -> None:
+    def _flown(
+        self,
+        fprime_configuration: str,
+        algorithm_instances: Callable[[str], tuple[Instance, ...]],
+        messages_by_role: dict[str, Any],
+        tmp_path: Path,
+    ) -> None:
         """Flies both builds of the configuration on one record and one stimulus, and keeps the channels' decodes.
+
+        The record gives each parameter the next of 0.5, 1.5, 2.5, ..., so a float channel the members
+        compute from them is not zero, and the arrange ends by checking one is.
 
         Args:
             fprime_configuration: the configuration.
-            prm_record: the case's parameter record both builds boot on.
+            algorithm_instances: each configuration's algorithm instances.
             messages_by_role: a message for each sensor role the configuration takes.
+            tmp_path: where the record is written.
         """
         if not built(fprime_configuration):
             pytest.skip(f"the F´ build of {fprime_configuration} is absent; run `just fsw`")
+        contract = contract_model()
+        prm_record = parameters.write(
+            {
+                instance.name: _parameters(contract, instance.component, lambda count: [n + 0.5 for n in range(count)])
+                for instance in algorithm_instances(fprime_configuration)
+            },
+            tmp_path / "run_0000.prm.json",
+        )
         model = configuration_model(fprime_configuration)
         self.channels = [
             f"{instance.name.split('.', 1)[1]}.{channel.name}"
@@ -293,6 +314,9 @@ class TestBothBuildsDownlinkTheGnc:
             "python": python.decode([python.telemetry()], self.channels),
             "fprime": fprime.decode([fprime.telemetry()], self.channels),
         }
+        floats = [writes.values for writes in self.decoded["python"].values() if writes.values.dtype.kind == "f"]
+        assert all(np.isfinite(values).all() for values in floats), "the stimulus keeps every float channel finite"
+        assert not floats or any(np.any(values != 0) for values in floats), "the stimulus makes a float channel nonzero"
 
     def test_each_gnc_channel_downlinks_alike_on_both_builds(self):
         """Both builds write the same channels, as many times and at the same times, with values within rounding."""
