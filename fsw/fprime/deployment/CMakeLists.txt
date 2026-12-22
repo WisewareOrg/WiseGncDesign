@@ -11,6 +11,24 @@ register_fprime_module(
     fsw_fprime_rio
     Svc_CmdDispatcher
     Svc_PrmDb
+    Svc_Subtopologies_CdhCore
+    Svc_Subtopologies_ComFprime
+    Svc_EventManager
+    Svc_Health
+    Svc_Version
+    Svc_PassiveConsoleTextLogger
+    Svc_AssertFatalAdapter
+    Svc_FatalHandler
+    Svc_TlmChan
+    Svc_ComQueue
+    Svc_FprimeFramer
+    Svc_ComStub
+    Svc_BufferManager
+    Svc_FrameAccumulator
+    Svc_FprimeDeframer
+    Svc_FprimeRouter
+    Svc_RateGroupDriver
+    Svc_PassiveRateGroup
 )
 
 execute_process(

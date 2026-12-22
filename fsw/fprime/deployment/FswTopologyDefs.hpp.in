@@ -3,6 +3,18 @@
 #define WISEFSW_@CONFIGURATION@FSWTOPOLOGYDEFS_HPP
 
 #include "fsw/fprime/deployment/@CONFIGURATION@/FppConstantsAc.hpp"
+#include "Svc/Subtopologies/CdhCore/SubtopologyTopologyDefs.hpp"
+#include "Svc/Subtopologies/CdhCore/PingEntries.hpp"
+#include "Svc/Subtopologies/ComFprime/SubtopologyTopologyDefs.hpp"
+#include "Svc/Subtopologies/ComFprime/Ports_ComPacketQueueEnumAc.hpp"
+#include "Svc/Subtopologies/ComFprime/Ports_ComBufferQueueEnumAc.hpp"
+
+namespace PingEntries {
+//! Health's limits for the deployment's PrmDb: F´'s values for every entry CdhCore ships.
+struct WiseFsw_prmDb {
+    enum { WARN = 3, FATAL = 5 };
+};
+}  // namespace PingEntries
 
 namespace WiseFsw {
 

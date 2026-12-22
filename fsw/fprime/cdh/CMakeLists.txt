@@ -8,6 +8,8 @@ register_fprime_module(
   DEPENDS
     fsw_fpp_interfaces
     Os
+    Drv_ByteStreamDriverModel
+    Svc_FprimeProtocol
 )
 
 # fsw.codegen.bus_converter generates Cdh.BusConverter and its test pins into this build directory.
