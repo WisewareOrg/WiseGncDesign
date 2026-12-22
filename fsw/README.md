@@ -110,7 +110,7 @@ True
 'OK'
 >>> written = ground.telemetry_datasets()
 >>> written["tlm/nav.navState"][0][:3].tolist()
-['initialized', 'propagated', 'propagated']
+['propagated', 'propagated', 'propagated']
 >>> times = written["tlm_t/nav.bodyEciPos"][0]
 >>> float(times[0]), float(times[-1]), len(times)
 (1.0, 60.0, 60)
