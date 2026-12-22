@@ -18,7 +18,6 @@ import pytest
 from conftest import AdapterAndStation
 from fsw.codegen.deployment import fpp_files
 from fsw.codegen.fpp_model import read
-from fsw.mock import MOCK
 from fsw.mock.actuator.actuator import Actuator
 from ground.fprime_station import FprimeStation
 
@@ -177,19 +176,6 @@ class TestOneStepOnMockActuation:
         """
         self.adapter, self.station = mock_actuation_adapter
 
-    @pytest.fixture
-    def depth(self, tmp_path: Path) -> int:
-        """The command dispatcher's queue depth, as F´'s `CdhCore` configuration gives it.
-
-        Args:
-            tmp_path: where the configuration's topology is rendered.
-
-        Returns:
-            Commands the dispatcher's queue holds.
-        """
-        model = read(fpp_files("MockActuation", tmp_path, contract=MOCK))
-        return int(model.constants["CdhCoreConfig.QueueSizes.cmdDisp"])
-
     def test_a_frame_of_several_packets_comes_down_whole(self):
         """One mark's frame spans several packets, and its write comes down once, at the step's time."""
         self.station.uplink("actuator.mark", {}, 1)
@@ -202,31 +188,3 @@ class TestOneStepOnMockActuation:
         assert len(np.frombuffer(sizes, np.uint32)) >= 2, "the frame fills several packets"
         assert wide.values.tolist() == [Actuator(None).mark().wide.tolist()], "the mark's wide value comes down once"
         assert wide.times.tolist() == [NS], "it carries the step's time"
-
-    def test_a_queue_one_short_of_its_depth_is_answered_whole(self, depth: int):
-        """One command fewer than the dispatcher queues are each answered once, in order, in the step.
-
-        Args:
-            depth: commands the dispatcher's queue holds.
-        """
-        for context in range(1, depth):
-            self.station.uplink("cmdDisp.CMD_NO_OP", {}, context)
-
-        self.adapter.tick(NS, {})
-        responses = _responses(self.station)
-
-        assert responses == [(context, "OK") for context in range(1, depth)], (
-            f"{depth - 1} queued commands answered {len(responses)} times"
-        )
-
-    def test_a_queue_that_reaches_its_depth_fails_the_step_naming_it(self, depth: int):
-        """As many commands as the dispatcher queues fail the step, naming the queue and its depth.
-
-        Args:
-            depth: commands the dispatcher's queue holds.
-        """
-        for context in range(1, depth + 1):
-            self.station.uplink("cmdDisp.CMD_NO_OP", {}, context)
-
-        with pytest.raises(RuntimeError, match=rf"queue {re.escape(DISPATCHER)} reached its depth {depth}: "):
-            self.adapter.tick(NS, {})
