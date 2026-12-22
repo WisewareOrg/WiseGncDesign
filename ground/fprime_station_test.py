@@ -222,7 +222,7 @@ class TestStationCodec:
         ):
             self.station.telemetry()
 
-    @pytest.mark.parametrize("descriptor", ["FW_PACKET_LOG", "FW_PACKET_COMMAND", "FW_PACKET_FILE"])
+    @pytest.mark.parametrize("descriptor", ["FW_PACKET_COMMAND", "FW_PACKET_FILE"])
     def test_a_downlinked_packet_that_is_not_telemetry_is_refused(self, descriptor: str):
         """A packet whose descriptor is not `FW_PACKET_TELEM` raises `ValueError` saying so.
 
@@ -236,6 +236,18 @@ class TestStationCodec:
 
         with pytest.raises(ValueError, match=rf"downlinked packet 1 is {descriptor}, not FW_PACKET_TELEM"):
             self.station.decode([self.packer.downlink([good, bad])])
+
+    def test_decode_skips_event_packets_and_decodes_the_telemetry_around_them(self):
+        """An event packet between two telemetry packets changes neither telemetry value nor its tag."""
+        before = self.packer.packet([(GAIN, NS, 0.5)])
+        event = self.packer.packet([], "FW_PACKET_LOG")
+        after = self.packer.packet([(GAIN, 2 * NS, 0.25)])
+
+        decoded = self.station.decode([self.packer.downlink([before, event, after])])
+
+        assert set(decoded) == {GAIN}, "only the telemetry channel is decoded"
+        assert decoded[GAIN].times.tolist() == [NS, 2 * NS], "each value keeps its tag, none shifted by the event"
+        assert decoded[GAIN].values.tolist() == [0.5, 0.25], "both values are decoded whole"
 
     def test_a_packet_whose_descriptor_is_no_apid_constant_is_refused_naming_its_number(self):
         """A descriptor that no `ComCfg.Apid` constant has raises `ValueError` naming the number."""
