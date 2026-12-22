@@ -53,9 +53,16 @@ void checkBufferPort(FwIndexType port, bool (Bus::LabBusDriver::*has)(FwIndexTyp
     }
 }
 
-//! Runs the active components for `rounds` rounds, and raises a queue that did not drain, naming it.
+//! Runs the active components for `rounds` rounds, and raises a queue that reached its depth or did not drain,
+//! naming it.
 void pumpOrRaise(int rounds = Sim::Cooperative::MAX_ROUNDS) {
     const Os::Queue* stuck = g_cooperative.pump(rounds);
+    const Os::Queue* full = g_cooperative.full();
+    if (full != nullptr) {
+        throw std::runtime_error("queue " + std::string(full->getName().toChar()) + " reached its depth " +
+                                 std::to_string(full->getDepth()) +
+                                 ": a message past it is dropped or asserts");
+    }
     if (stuck != nullptr) {
         throw std::runtime_error("queue " + std::string(stuck->getName().toChar()) + " did not drain: messages left " +
                                  std::to_string(stuck->getMessagesAvailable()) + ", rounds " +
