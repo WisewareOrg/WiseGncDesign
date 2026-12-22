@@ -3,6 +3,9 @@
 #define WISEFSW_@CONFIGURATION@FSWTOPOLOGYDEFS_HPP
 
 #include "Fw/Types/MallocAllocator.hpp"
+#include "Svc/Subtopologies/ComFprime/SubtopologyTopologyDefs.hpp"
+#include "Svc/Subtopologies/ComFprime/Ports_ComPacketQueueEnumAc.hpp"
+#include "Svc/Subtopologies/ComFprime/Ports_ComBufferQueueEnumAc.hpp"
 #include "fsw/fprime/deployment/@CONFIGURATION@/FppConstantsAc.hpp"
 
 namespace WiseFsw {

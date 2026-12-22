@@ -84,6 +84,16 @@ _FRAMEWORK = (
     "Svc/Interfaces/Framer.fpp",  # SPIKE
     "Svc/Ports/CommsPorts/CommsPorts.fpp",  # SPIKE
     "Svc/TlmChan/TlmChan.fpp",  # SPIKE
+    "Fw/Interfaces/Event.fpp",  # SPIKE import
+    "Os/Models/Task.fpp",  # SPIKE import
+    "Svc/FprimeDeframer/FprimeDeframer.fpp",  # SPIKE import
+    "Svc/FprimeRouter/FprimeRouter.fpp",  # SPIKE import
+    "Svc/FrameAccumulator/FrameAccumulator.fpp",  # SPIKE import
+    "Svc/Interfaces/Deframer.fpp",  # SPIKE import
+    "Svc/Interfaces/FrameAccumulator.fpp",  # SPIKE import
+    "Svc/Interfaces/Router.fpp",  # SPIKE import
+    "Svc/Subtopologies/ComFprime/ComFprime.fpp",  # SPIKE import
+    "Svc/Subtopologies/ComFprime/ComFprimeConfig/ComFprimeConfig.fpp",  # SPIKE import
     "cmake/platform/unix/Platform/PlatformTypes.fpp",
     "default/config/AcConstants.fpp",
     "default/config/ComCfg.fpp",

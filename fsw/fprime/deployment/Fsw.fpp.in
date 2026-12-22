@@ -17,10 +17,7 @@ module WiseFsw {
     instance tlmSend
     instance frameDriver
     instance commRateGroup
-    instance comQueue
-    instance framer
-    instance comStub
-    instance commsBufferManager
+    instance ComFprime.Subtopology
 
     time connections instance simTime
 
@@ -35,8 +32,7 @@ module WiseFsw {
       frameDriver.CycleOut[0] -> @CONFIGURATION@.Gnc.tickIn
       frameDriver.CycleOut[1] -> commRateGroup.CycleIn
       commRateGroup.RateGroupMemberOut[0] -> tlmSend.Run
-      commRateGroup.RateGroupMemberOut[1] -> comQueue.run
-      commRateGroup.RateGroupMemberOut[2] -> commsBufferManager.schedIn
+      commRateGroup.RateGroupMemberOut[1] -> ComFprime.Subtopology.comQueueRun
     }
 
     connections Simulation {
@@ -49,17 +45,9 @@ module WiseFsw {
     }
 
     connections Downlink {
-      tlmSend.PktSend -> comQueue.comPacketQueueIn[1]
-      comQueue.dataOut -> framer.dataIn
-      framer.dataReturnOut -> comQueue.dataReturnIn
-      framer.bufferAllocate -> commsBufferManager.bufferGetCallee
-      framer.bufferDeallocate -> commsBufferManager.bufferSendIn
-      framer.comStatusOut -> comQueue.comStatusIn
-      framer.dataOut -> comStub.dataIn
-      comStub.dataReturnOut -> framer.dataReturnIn
-      comStub.comStatusOut -> framer.comStatusIn
-      comStub.drvSendOut -> groundLink.drvSendIn
-      groundLink.drvReady -> comStub.drvConnected
+      tlmSend.PktSend -> ComFprime.Subtopology.comPacketQueueIn[ComFprime.Ports_ComPacketQueue.TELEMETRY]
+      ComFprime.Subtopology.drvSendOut -> groundLink.drvSendIn
+      groundLink.drvReady -> ComFprime.Subtopology.drvConnected
     }
 
   }
