@@ -6,13 +6,17 @@ fprime-gds's deframer unframes into telemetry packets and `decode` turns into va
 channel. The packets also carry events, as log packets, which `decode` skips.
 """
 
+import contextlib
+import io
 from collections.abc import Collection, Mapping, Sequence
 from typing import Any, cast
 
 import numpy as np
 from fprime_gds.common.communication.framing import FpFramerDeframer
+from fprime_gds.common.decoders.event_decoder import EventDecoder
+from fprime_gds.common.models.dictionaries import Dictionaries
 
-from fsw.codegen.dictionary import ChannelWrites, Dictionary
+from fsw.codegen.dictionary import ChannelWrites, Dictionary, EventRecord, unqualified
 
 __all__ = ["FprimeStation"]
 
@@ -26,6 +30,9 @@ _STRING = -1
 
 class FprimeStation:
     """The ground's radio edge to an F´ deployment, through the deployment's pins.
+
+    The event codec is fprime-gds's `EventDecoder`, which the station loads from the dictionary's file
+    into fprime-gds's process-wide configuration, as `ground.parameters` does for parameters.
 
     Attributes:
         dictionary: the deployment's dictionary.
@@ -66,6 +73,11 @@ class FprimeStation:
         )
         self._entry_header = id_size + time_base_and_context + _SECONDS_AND_MICROSECONDS_SIZE
         self._seconds_at = self._entry_header - _SECONDS_AND_MICROSECONDS_SIZE
+        self._event_id_size = dictionary.type("FwEventIdType").dtype.itemsize
+        self._time_size = time_base_and_context + _SECONDS_AND_MICROSECONDS_SIZE
+        with contextlib.redirect_stdout(io.StringIO()):
+            loaded = Dictionaries.load_dictionaries_into_config(str(dictionary.path))
+        self._events = EventDecoder(loaded.event_id)
 
     @property
     def period_s(self) -> float:
@@ -192,6 +204,47 @@ class FprimeStation:
             raw = np.frombuffer(np.ascontiguousarray(value_bytes).tobytes(), channel.type.dtype)
             decoded[channel.name] = ChannelWrites(t_ns[mine], channel.from_raw(raw))
         return decoded
+
+    def events(self, downlinks: Sequence[tuple[bytes, bytes]]) -> list[EventRecord]:
+        """The events of downlinks, decoded by fprime-gds, oldest first.
+
+        Each log packet is one `FW_PACKET_LOG` descriptor and one event: its id, its time tag and its
+        arguments. Telemetry packets are skipped.
+
+        Args:
+            downlinks: as `telemetry` gave them, oldest first.
+
+        Returns:
+            Each event with its flight software time tag, its name `<instance>.<event>`, its severity
+            and its display text.
+
+        Raises:
+            ValueError: naming the packet, when fprime-gds cannot decode it as an event, or it is not
+                exactly one whole event: no event decoded, more than one, or bytes left over or missing
+                against the widths the dictionary gives.
+        """
+        data, starts, ends, descriptors = self._route(downlinks)
+        head = self._descriptor.dtype.itemsize
+        records = []
+        for index in np.flatnonzero(descriptors == self._log_descriptor).tolist():
+            body = data[starts[index] + head : ends[index]].tobytes()
+            try:
+                found = self._events.decode_api(body)
+            except Exception as error:
+                raise ValueError(f"downlinked packet {index} is not a decodable event: {error}") from error
+            consumed = (
+                self._event_id_size + self._time_size + sum(arg.getSize() for arg in found[0].args) if found else 0
+            )
+            if len(found) != 1 or consumed != len(body):
+                raise ValueError(
+                    f"downlinked packet {index} is not one whole event: {len(found)} decoded, "
+                    f"{consumed} of {len(body)} bytes"
+                )
+            event = found[0]
+            t_ns = event.time.seconds * 1_000_000_000 + event.time.useconds * 1_000
+            name = unqualified(event.template.get_full_name())
+            records.append(EventRecord(t_ns, name, event.get_severity().name, event.get_display_text()))
+        return records
 
     def _route(self, downlinks: Sequence[tuple[bytes, bytes]]) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
         """Every packet of the downlinks, with where it lies and its descriptor.

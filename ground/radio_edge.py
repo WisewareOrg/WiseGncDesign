@@ -3,7 +3,7 @@
 from collections.abc import Collection, Mapping, Sequence
 from typing import Any, Protocol
 
-from fsw.codegen.dictionary import ChannelWrites, Dictionary
+from fsw.codegen.dictionary import ChannelWrites, Dictionary, EventRecord
 
 __all__ = ["RadioEdge"]
 
@@ -12,7 +12,8 @@ class RadioEdge(Protocol):
     """A flight software build as the ground sees it.
 
     Commands go up and telemetry comes down by `<instance>.<entry>` name, with values in the
-    dictionary's types, and responses by their `Fw.CmdResponse` name, on either build.
+    dictionary's types, and responses by their `Fw.CmdResponse` name, on either build. The downlink
+    also carries the build's events, which `events` reads.
 
     Attributes:
         dictionary: the dictionary the build is held to.
@@ -51,6 +52,8 @@ class RadioEdge(Protocol):
     def telemetry(self) -> Any:
         """The build's raw downlink since the last call, in the build's own form.
 
+        It carries the telemetry and the events.
+
         Returns:
             What `decode` takes.
         """
@@ -68,5 +71,16 @@ class RadioEdge(Protocol):
         Returns:
             For each channel downlinked, `<instance>.<channel>` to its `ChannelWrites`: flight software
             time tags in ns as int64, oldest first, and values, as `Channel.from_raw` gives them.
+        """
+        ...
+
+    def events(self, downlinks: Sequence[Any]) -> list[EventRecord]:
+        """The events in downlinks, oldest first, each with its flight software time tag.
+
+        Args:
+            downlinks: as `telemetry` gave them, oldest first.
+
+        Returns:
+            The events; empty for a build that raises none.
         """
         ...

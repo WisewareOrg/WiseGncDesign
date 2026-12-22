@@ -17,7 +17,7 @@ import numpy as np
 
 from fsw.codegen import fpp_types
 from fsw.codegen.deployment import CONTRACT, Contract, configuration_model, tick_period
-from fsw.codegen.dictionary import ChannelWrites, Dictionary
+from fsw.codegen.dictionary import ChannelWrites, Dictionary, EventRecord
 from fsw.codegen.roles import taken
 from fsw.python.cdh import commands, inputs, outputs, parameters
 from fsw.python.cdh.ground_link import GroundLink
@@ -253,3 +253,14 @@ class FrameRunner:
             channel: ChannelWrites(np.array(times, dtype=np.int64), self.dictionary.channel(channel).pack_many(written))
             for channel, (times, written) in merged.items()
         }
+
+    def events(self, downlinks: Sequence[Any]) -> list[EventRecord]:
+        """The Python build raises no events.
+
+        Args:
+            downlinks: as `telemetry` gave them; unused.
+
+        Returns:
+            An empty list.
+        """
+        return []
