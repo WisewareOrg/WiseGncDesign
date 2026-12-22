@@ -45,7 +45,7 @@ decision and its reasoning, not who ruled it.
 | [0003](0003-fly-the-fprime-flight-software-inside-the-basilisk-process.md) | 4 | 2026-11-22 | Fly the F´ flight software inside the Basilisk process |
 | [0004](0004-hold-both-builds-to-one-fpp-contract-spoken-in-fprime-s-names.md) | 4 | 2026-12-21 | Hold both builds to one FPP contract, spoken in F´'s names |
 | [0005](0005-partition-each-build-into-rio-cdh-gnc-and-platform-one-frame-per-tick.md) | 2 | 2026-11-13 | Partition each build into RIO, CDH, GNC and platform, one frame per tick |
-| [0006](0006-meet-the-sim-as-a-hardware-in-the-loop-rig-on-bus-bytes.md) | 2 | 2026-12-21 | Meet the sim as a hardware-in-the-loop rig, on bus bytes |
+| [0006](0006-meet-the-sim-as-a-hardware-in-the-loop-rig-on-bus-bytes.md) | 1 | 2026-11-14 | Meet the sim as a hardware-in-the-loop rig, on bus bytes |
 | [0007](0007-write-the-flight-cpp-to-fprime-s-rules-with-jpl-s-and-a-numeric-tier-from-jsf-and-cert.md) | 1 | 2026-12-19 | Write the flight C++ to F´'s rules, with JPL's and a numeric tier from JSF and CERT |
 | [0008](0008-check-the-flight-cpp-against-its-standard-with-codeql-fprime-s-queries-and-the-cert-c-pack.md) | 1 | 2026-12-19 | Check the flight C++ against its standard with CodeQL, F´'s queries and the CERT C pack |
 
