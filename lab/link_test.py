@@ -145,40 +145,6 @@ def test_each_rate_group_runs_once_every_divider_ticks(
         assert np.diff(counts).tolist() == [1] * (len(counts) - 1), group
 
 
-def test_health_s_rate_group_runs_once_every_health_divider_frames(
-    booted: ModuleType,
-    station: FprimeStation,
-    configuration: str,
-    tmp_path: Path,
-    bus: list[tuple[int, bytes]],
-    wire: Callable[..., Callable[..., int]],
-):
-    """Health's rate group `CycleCount` advances by one once every `WiseFsw.healthDivider` frames.
-
-    The count is taken over ten of the divider, a whole number of it, which holds whatever tick the
-    driver starts on.
-
-    Args:
-        booted: the test's copy of the deployment, booted idle on the case's parameters.
-        station: the station on it.
-        configuration: the copy's configuration.
-        tmp_path: where the configuration's topology is rendered.
-        bus: every role's bus message on its LabBusDriver port.
-        wire: wires the copy to the bus.
-    """
-    divider = int(read(fpp_files(configuration, tmp_path)).constants["WiseFsw.healthDivider"])
-    ticks = 10 * divider
-    station.telemetry()
-
-    step = wire(booted, configuration, bus)
-    for tick in range(1, ticks + 1):
-        step(tick * NS)
-
-    _, counts = station.decode([station.telemetry()])["healthRateGroup.CycleCount"]
-    assert len(counts) == ticks // divider
-    assert np.diff(counts).tolist() == [1] * (len(counts) - 1)
-
-
 def test_the_pump_raises_naming_a_queue_its_bound_leaves_holding_messages(
     booted: ModuleType,
     station: FprimeStation,
