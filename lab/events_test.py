@@ -62,7 +62,7 @@ class TestEventsDownlink:
             bus: every role's bus message on its LabBusDriver port.
             wire: wires the copy to the bus.
         """
-        self.booted = booted
+        self.booted: Any = booted
         self.configuration = configuration
         self.station = station
         self.step = wire(booted, configuration, bus)
