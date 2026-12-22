@@ -15,6 +15,8 @@ from typing import Any, NamedTuple, Protocol
 import numpy as np
 import pytest
 
+from fsw.codegen.deployment import configuration_model
+from fsw.codegen.members import members
 from fsw.mock import MOCK
 from fsw.mock.actuator.actuator import Actuator
 from fsw.mock.mock_gnc import Sink, Source
@@ -22,6 +24,12 @@ from fsw.python import FrameRunner
 from ground.conftest import NS, TlmPacker, Write
 from ground.fprime_station import FprimeStation
 from ground.radio_edge import RadioEdge
+from harness.mission import member_classes
+from harness.parity import channel_difference
+from lab import Adapter, built
+
+FRAMES = 3
+"""Frames each build flies: the first, which carries nav's twice-written channel, and two after it."""
 
 LEVEL = "source.level"
 """An F64 channel of the mock."""
@@ -250,3 +258,53 @@ class TestBothBuildsDownlinkAlike:
 
         assert times.tolist() == [NS, 2 * NS], "one write per frame, at its frame's tag"
         assert tallies.tolist() == [2, 3], "the frame's last write"
+
+
+class TestBothBuildsDownlinkTheGnc:
+    """What the ground reads from each build of a configuration flying one stimulus."""
+
+    @pytest.fixture(autouse=True)
+    def _flown(self, fprime_configuration: str, prm_record: Path, messages_by_role: dict[str, Any]) -> None:
+        """Flies both builds of the configuration on one record and one stimulus, and keeps the channels' decodes.
+
+        Args:
+            fprime_configuration: the configuration.
+            prm_record: the case's parameter record both builds boot on.
+            messages_by_role: a message for each sensor role the configuration takes.
+        """
+        if not built(fprime_configuration):
+            pytest.skip(f"the F´ build of {fprime_configuration} is absent; run `just fsw`")
+        model = configuration_model(fprime_configuration)
+        self.channels = [
+            f"{instance.name.split('.', 1)[1]}.{channel.name}"
+            for group in members(model, fprime_configuration).values()
+            for instance in group
+            for channel in model.components[instance.component].channels
+        ]
+        python = FrameRunner(fprime_configuration, prm_record, member_classes(fprime_configuration))
+        adapter = Adapter(fprime_configuration, prm_record)
+        fprime = FprimeStation(adapter, adapter.dictionary)
+        python.boot()
+        adapter.boot()
+        for frame in range(1, FRAMES + 1):
+            python.tick(frame * NS, messages_by_role)
+            adapter.tick(frame * NS, messages_by_role)
+        self.decoded = {
+            "python": python.decode([python.telemetry()], self.channels),
+            "fprime": fprime.decode([fprime.telemetry()], self.channels),
+        }
+
+    def test_each_gnc_channel_downlinks_alike_on_both_builds(self):
+        """Both builds write the same channels, as many times and at the same times, with values within rounding."""
+        python, fprime = self.decoded["python"], self.decoded["fprime"]
+
+        assert python, "the configuration's channels come down"
+        assert {name: writes.times.tolist() for name, writes in fprime.items()} == {
+            name: writes.times.tolist() for name, writes in python.items()
+        }, "the builds write the same channels, as many times and at the same time tags"
+        differing = {
+            name: difference
+            for name, writes in python.items()
+            if (difference := channel_difference(writes.values, fprime[name].values))
+        }
+        assert not differing, f"values that differ beyond rounding: {differing}"
