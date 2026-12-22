@@ -1,12 +1,13 @@
-// The ground's side of the deployment: commands up, responses and every telemetry write down, packed into
-// F´'s telemetry packets.
+// The ground's side of the deployment: commands up, responses and F´'s framed telemetry down, as a radio
+// driver carries them.
 #ifndef CDH_GROUNDLINK_HPP
 #define CDH_GROUNDLINK_HPP
 
 #include "Fw/DataStructures/Array.hpp"
 #include "Fw/DataStructures/FifoQueue.hpp"
-#include "Fw/Tlm/TlmPacket.hpp"
 #include "Fw/Types/ConstByteArray.hpp"
+#include "Svc/FprimeProtocol/FrameHeaderSerializableAc.hpp"
+#include "Svc/FprimeProtocol/FrameTrailerSerializableAc.hpp"
 #include "fsw/fprime/cdh/GroundLinkComponentAc.hpp"
 
 namespace Cdh {
@@ -18,10 +19,9 @@ class GroundLink final : public GroundLinkComponentBase {
     //! holds this at or above that depth, so the margin is none. One more asserts.
     static constexpr FwSizeType RESPONSES = 10;
 
-    //! Room for the telemetry packets of a step, between drains, the drain's own included. One more asserts. The
-    //! worst case is about one packet per step, under 512 bytes by the channel types; 32 is a round bound above it,
-    //! about 16 KiB.
-    static constexpr FwSizeType PACKETS = 32;
+    //! Room, in largest frames, for the bytes of a step, between drains. A frame past it asserts. A step's frames are
+    //! its packets, about one, and the first frame's channels fit a few. 32 is a round bound above it.
+    static constexpr FwSizeType FRAMES = 32;
 
     //! One command's response: the ground's context and the Fw::CmdResponse value.
     struct Response {
@@ -34,21 +34,14 @@ class GroundLink final : public GroundLinkComponentBase {
     //! Sends one command packet to the dispatcher under the ground's context.
     void uplink(Fw::ComBuffer& packet, U32 context);
 
-    //! Closes the packet being filled, so the downlink holds every write so far.
-    void flush();
+    //! Signals the com stub that the radio is ready, as a ByteStream driver does when its link comes up.
+    void start();
 
-    //! The bytes of the packets downlinked since the last clear, back to back, oldest first.
+    //! The bytes of the frames downlinked since the last clear, back to back, oldest first.
     Fw::ConstByteArray downlinked() const { return Fw::ConstByteArray(this->m_downlink.getElements(), this->m_bytes); }
 
-    //! Takes the size in bytes of the oldest downlinked packet whose size has not been taken, in the order of
-    //! `downlinked`; FAILURE when none is left.
-    Fw::Success dequeuePacketSize(U32& size) { return this->m_sizes.dequeue(size); }
-
-    //! Empties the downlink, its bytes and the sizes not yet taken.
-    void clearDownlink() {
-        this->m_bytes = 0;
-        this->m_sizes.clear();
-    }
+    //! Empties the downlink.
+    void clearDownlink() { this->m_bytes = 0; }
 
     //! Takes the oldest response not yet taken; FAILURE when none is left.
     Fw::Success dequeueResponse(Response& response) { return this->m_responses.dequeue(response); }
@@ -56,17 +49,15 @@ class GroundLink final : public GroundLinkComponentBase {
   private:
     void cmdResponseIn_handler(FwIndexType portNum, FwOpcodeType opCode, U32 cmdSeq,
                                const Fw::CmdResponse& response) override;
-    void tlmIn_handler(FwIndexType portNum, FwChanIdType id, Fw::Time& timeTag, Fw::TlmBuffer& val) override;
+    Drv::ByteStreamStatus send_handler(FwIndexType portNum, Fw::Buffer& sendBuffer) override;
 
-    void resetPacket();
-
-    Fw::TlmPacket m_packet{};
-    //! The bytes of PACKETS packets, each at most a com buffer.
-    static constexpr FwSizeType BYTES = PACKETS * FW_COM_BUFFER_MAX_SIZE;
+    //! The bytes of FRAMES frames, each at most the largest the framer makes.
+    static constexpr FwSizeType BYTES =
+        FRAMES * (Svc::FprimeProtocol::FrameHeader::SERIALIZED_SIZE + FW_COM_BUFFER_MAX_SIZE +
+                  Svc::FprimeProtocol::FrameTrailer::SERIALIZED_SIZE);
 
     Fw::Array<U8, BYTES> m_downlink{};
     FwSizeType m_bytes = 0;
-    Fw::FifoQueue<U32, PACKETS> m_sizes{};
     Fw::FifoQueue<Response, RESPONSES> m_responses{};
 };
 
