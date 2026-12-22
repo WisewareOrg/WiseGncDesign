@@ -91,7 +91,7 @@ class TestStationCodec:
             mock_dictionary: the mock's dictionary.
         """
         self.dictionary = mock_dictionary
-        self.pins = ModuleType("no_deployment")
+        self.pins: Any = ModuleType("no_deployment")
         self.station = FprimeStation(self.pins, mock_dictionary)
         self.packer = TlmPacker(mock_dictionary)
 
