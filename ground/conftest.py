@@ -47,13 +47,18 @@ class TlmPacker:
         number = constants[descriptor] if isinstance(descriptor, str) else descriptor
         packet = np.array(number, self.dictionary.type("FwPacketDescriptorType").dtype).tobytes()
         for name, t_ns, value in writes:
-            channel = self.dictionary.channel(name)
             seconds, remainder = divmod(t_ns, NS)
+            string = self.dictionary.strings.get(name)
+            channel = string or self.dictionary.channel(name)
             packet += np.array(channel.id, self.dictionary.type("FwChanIdType").dtype).tobytes()
             packet += np.array(0, self.dictionary.type("FwTimeBaseStoreType").dtype).tobytes()
             packet += np.array(0, self.dictionary.type("FwTimeContextStoreType").dtype).tobytes()
             packet += np.array([seconds, remainder // 1000], ">u4").tobytes()
-            packet += np.asarray(value, dtype=channel.type.dtype.base).tobytes()
+            if string:
+                text = value.encode()
+                packet += np.array(len(text), self.dictionary.type("FwSizeStoreType").dtype).tobytes() + text
+            else:
+                packet += np.asarray(value, dtype=channel.type.dtype.base).tobytes()
         return packet
 
     def downlink(self, packets: Sequence[bytes]) -> tuple[bytes, bytes]:

@@ -441,3 +441,13 @@ class TestStringChannels:
         assert list(self.mock.strings) == ["mock.note"]
         assert tuple(self.mock.strings["mock.note"]) == (0x1006, "mock.note", "tag")
         assert 0x1006 not in self.mock.channels_by_id
+
+    @pytest.mark.parametrize(("name", "units"), [("mock.gain", "rad"), ("mock.note", "tag")], ids=["channel", "string"])
+    def test_units_are_a_channel_s_or_a_string_channel_s(self, name: str, units: str):
+        """`units` gives the units of a coded channel and of a string channel alike.
+
+        Args:
+            name: the channel.
+            units: the units its format gives.
+        """
+        assert self.mock.units(name) == units

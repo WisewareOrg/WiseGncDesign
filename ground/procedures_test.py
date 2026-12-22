@@ -92,7 +92,12 @@ class StubEdge:
                     times.append(t_ns)
                     values.append(value)
         return {
-            name: ChannelWrites(np.array(times, dtype=np.int64), self.dictionary.channel(name).pack_many(values))
+            name: ChannelWrites(
+                np.array(times, dtype=np.int64),
+                (
+                    self.dictionary.strings[name] if name in self.dictionary.strings else self.dictionary.channel(name)
+                ).pack_many(values),
+            )
             for name, (times, values) in merged.items()
         }
 
@@ -453,7 +458,7 @@ def test_tlm_reads_a_channel_from_the_newest_downlink_holding_it(edge: StubEdge)
 
 
 def test_tlm_reads_the_last_value_written_of_a_channel_written_twice_in_one_downlink(edge: StubEdge):
-    """Two writes of one channel in one downlink read as the second, and both are recorded.
+    """A channel written in two frames of one downlink reads as the later, and both are recorded.
 
     Args:
         edge: the stub edge.
@@ -472,13 +477,42 @@ def test_tlm_reads_the_last_value_written_of_a_channel_written_twice_in_one_down
 
     ground = _ground(edge, procedure)
     edge.writes.append(("mock.gain", NS, 0.5))
-    edge.writes.append(("mock.gain", NS, 0.25))
+    edge.writes.append(("mock.gain", 2 * NS, 0.25))
     _tick(ground, 1)
 
-    values, _ = ground.telemetry_datasets()["tlm/mock.gain"]
+    datasets = ground.telemetry_datasets()
 
     assert seen == [None, 0.25], "tlm reads the later of the two writes"
-    np.testing.assert_array_equal(values, np.array([0.5, 0.25], np.float32), err_msg="both writes are recorded")
+    np.testing.assert_array_equal(
+        datasets["tlm/mock.gain"][0], np.array([0.5, 0.25], np.float32), err_msg="both writes are recorded"
+    )
+    np.testing.assert_array_equal(datasets["tlm_t/mock.gain"][0], [1.0, 2.0])
+
+
+def test_a_string_channel_is_recorded_with_its_units(edge: StubEdge):
+    """A string written reaches `tlm/` as its text, with the units its format gives.
+
+    Args:
+        edge: the stub edge.
+    """
+
+    async def procedure(ground: Ground) -> None:
+        """Waits.
+
+        Args:
+            ground: the ground running it.
+        """
+        while True:
+            await ground.sleep(1.0)
+
+    ground = _ground(edge, procedure)
+    edge.writes.append(("mock.note", NS, "v4.4.2"))
+    _tick(ground, 1)
+
+    values, units = ground.telemetry_datasets()["tlm/mock.note"]
+
+    assert values.tolist() == ["v4.4.2"]
+    assert units == "tag"
 
 
 def test_polling_tlm_decodes_each_downlink_at_most_once_per_channel(edge: StubEdge):
