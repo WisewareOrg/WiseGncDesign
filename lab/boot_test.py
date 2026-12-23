@@ -395,34 +395,9 @@ def test_f_prime_reads_a_command_s_text_whole_at_239_and_240_bytes(
     assert event in {record.name for record in station.events([station.telemetry()])}
 
 
-def _load_file(station: FprimeStation, dictionary: Dictionary, path: Path) -> bytes:
-    """`prmDb.PRM_LOAD_FILE`'s packet, merging, its string argument serialized by hand.
-
-    The packet is built here: the header the station
-    gives a command, then F´'s string, its length as `FwSizeStoreType` before its bytes, then the
-    merge enumeration's `MERGE`.
-
-    Args:
-        station: the station on the copy.
-        dictionary: the copy's dictionary.
-        path: the file to load, relative to the working directory.
-
-    Returns:
-        The packet.
-    """
-    command = dictionary.command("prmDb.PRM_LOAD_FILE")
-    header = station.encode_command("prmDb.PRM_SAVE_FILE", {})
-    header = header[: -dictionary.type("FwOpcodeType").dtype.itemsize]
-    header += dictionary.type("FwOpcodeType").serialized([command.opcode]).tobytes()
-    name = str(path).encode()
-    size = dictionary.type("FwSizeStoreType").serialized([len(name)]).tobytes()
-    return header + size + name + bytes([0])
-
-
 def test_the_sandbox_is_the_case_s_directory(
     fsw: ModuleType,
     station: FprimeStation,
-    dictionary: Dictionary,
     tmp_path: Path,
     prm: str,
     parameter_ids: list[int],
@@ -438,7 +413,6 @@ def test_the_sandbox_is_the_case_s_directory(
     Args:
         fsw: the test's copy.
         station: the station on it.
-        dictionary: the copy's dictionary.
         tmp_path: the test's directory, holding the case's directory `case` and `elsewhere`.
         prm: the case's parameter file, in `case`.
         parameter_ids: every parameter's ID, which boot holds valid.
@@ -460,9 +434,9 @@ def test_the_sandbox_is_the_case_s_directory(
     step = wire(fsw, configuration, bus)
     station.uplink("prmDb.PRM_SAVE_FILE", {}, 1)
     step(NS)
-    fsw.uplink(_load_file(station, dictionary, Path("elsewhere/outside.dat")), 2)
+    station.uplink("prmDb.PRM_LOAD_FILE", {"fileName": "elsewhere/outside.dat", "merge": "MERGE"}, 2)
     step(2 * NS)
-    fsw.uplink(_load_file(station, dictionary, Path("case/beside.dat")), 3)
+    station.uplink("prmDb.PRM_LOAD_FILE", {"fileName": "case/beside.dat", "merge": "MERGE"}, 3)
     step(3 * NS)
 
     assert station.responses() == [(1, "OK", None), (2, "EXECUTION_ERROR", None), (3, "OK", None)]

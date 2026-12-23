@@ -19,7 +19,7 @@ from lab import power_cycle
 if TYPE_CHECKING:
     from lab.fsw_extension import FswExtension
 
-FIXED = {"boot", "pump", "receive_buffer", "responses", "step", "telemetry", "transmit_buffer", "uplink"}
+FIXED = {"boot", "receive_buffer", "step", "telemetry", "transmit_buffer", "uplink"}
 """The functions `lab/adapter.py` and `ground/fprime_station.py` call by name.
 
 The `bus_*` and `cdh_*` pins are reached only by computed name.
