@@ -1,0 +1,22 @@
+active: true
+derived: false
+header: |
+  Command response: in the frame it arrives
+level: 5.2
+links:
+- SYS005: DBkzhCiK9LsNPL9SE1ww3iv11JAl6XPufYZZi1JMrPQ=
+normative: true
+rationale: |
+  The ground learns how a command ended only from what the flight software downlinks, and this bound completes the
+  one-frame answer deadline. F´'s stock dispatcher (ADR 0004 rev 3) answers every command it reads, including one it
+  does not know, and drops a corrupted one, or one it has no room for, unanswered.
+ref: ''
+reviewed: G9uMYgsKCZkbYxmN1vXxk-wcI93_7-S37Fj8tv-VorI=
+status: proposed
+text: |
+  The flight software shall downlink its response to each command it receives by the end of the frame the command
+  arrives in, unless the command arrived corrupted or the flight software had no room for it.
+verification-justification: |
+  Settled by the tests its verification item references, from what the ground receives. It does not establish frames
+  carrying more commands than any tested.
+verification-method: test

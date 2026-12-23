@@ -1,0 +1,19 @@
+active: true
+derived: false
+header: |
+  Commanding from the ground
+level: 5
+links: []
+normative: true
+rationale: |
+  Commanding is how an operator changes what the flight software does, and what they do next depends on how each
+  command ended.
+ref: ''
+reviewed: DBkzhCiK9LsNPL9SE1ww3iv11JAl6XPufYZZi1JMrPQ=
+status: proposed
+text: |
+  An operator shall be able to command the flight software from the ground and learn how each command ended.
+verification-justification: |
+  Settled by its children. It does not settle that the commands the flight software defines are the ones an operator
+  needs.
+verification-method: test

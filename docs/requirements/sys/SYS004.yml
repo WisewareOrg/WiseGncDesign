@@ -6,12 +6,12 @@ level: 4
 links: []
 normative: true
 rationale: |
-  A run's anomalies and command completions reach the analyst only as events, so an event the run file lacks cannot be
-  inspected after the run. An event the ground cannot decode whole is refused, never recorded in part, so the run file
-  holds no misreported event.
+  An analyst sees a run's anomalies only as events, so an event missing from the run file cannot be inspected after the
+  run. An event the ground cannot decode whole is refused, never recorded in part, so the run file holds no misreported
+  event.
 ref: ''
-reviewed: FvRpDTfJDBhkS3Qafr_sDD8gakAw9TTi9_aDwZZKKEo=
-status: accepted
+reviewed: uZ0JC9DyhzW6NxsscrdS2WCksO0smNDw2dTKVKqf5tk=
+status: proposed
 text: |
   The ground shall record, in the run file, each event the flight software emits, other than those it withholds under
   its standing event limits, with the values it reports and its time tag, refusing, naming it, any it cannot decode

@@ -1,0 +1,25 @@
+active: false
+derived: false
+header: |
+  Pending: Commands reach the flight software as sent
+level: 1.8
+links:
+- SRS011: JBe2G9RItNZWnmIsRc8I6_6Kh3UXRW-bzkR5quIrYv4=
+normative: true
+rationale: ''
+ref: ''
+reviewed: bFq_sfw1TppWZUVJVoRmwsQz0EuP2Ug2Sm4lN2wkzM8=
+status: proposed
+text: |
+  - **Given:** the flight software, booted.
+  - **When:** an operator sends commands it defines, with arguments that fit their types, over successive frames.
+  - **Then:** each reaches the flight software in the first frame after it is sent, as that command, carrying the
+    operator's argument values in their declared types.
+  - **Input classes:** no arguments; integer, floating-point and enumerated arguments; arrays; text; several arguments
+    of different types; the same command again with other values.
+  - **Boundaries:** each type's least and greatest value; empty text and the longest its type holds; the first frame
+    after boot; the run's last frame.
+verification-justification: |
+  Settles each class from what the flight software receives. It leaves unproven argument types no command declares,
+  and a link that alters a command.
+verification-method: test
