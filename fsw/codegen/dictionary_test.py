@@ -15,7 +15,7 @@ import numpy as np
 import pytest
 
 from conftest import render_mock_dictionary
-from fsw.codegen.dictionary import Channel, Dictionary, StringChannel
+from fsw.codegen.dictionary import Channel, Dictionary, StringArgument, StringChannel, unqualified
 from fsw.codegen.fpp_model import Instance
 from fsw.mock import ARGS, MOCK
 
@@ -541,6 +541,30 @@ def test_every_gnc_instance_s_generated_dictionary_is_wise_fsw_s_entries_and_par
         assert expected["channels"] or expected["commands"] or ids(wise_fsw, short), instance.name
         assert generated.entries(short) == expected, instance.name
         assert ids(generated, short) == ids(wise_fsw, short), instance.name
+
+
+def test_no_command_text_is_larger_than_the_one_the_f_prime_configuration_reads_whole(dictionary: Dictionary):
+    """Every command's text parameter holds at most what `PRM_LOAD_FILE`'s file name does.
+
+    The deployment's configuration sets F´'s command string size to `FileNameStringSize`, the size of
+    that file name; a text parameter declared larger would not be read whole.
+
+    Args:
+        dictionary: the dictionary the configuration's F´ build generated.
+    """
+    load_file = dictionary.command("prmDb.PRM_LOAD_FILE")
+    file_name = dict(zip(load_file.params, load_file.types, strict=True))["fileName"]
+    assert isinstance(file_name, StringArgument), "PRM_LOAD_FILE's file name is a text parameter"
+    names = [unqualified(entry["name"]) for entry in json.loads(dictionary.path.read_text())["commands"]]
+
+    larger = [
+        f"{command.name} parameter {param} holds {argument.size} bytes, more than the {file_name.size} the build reads"
+        for command in map(dictionary.command, names)
+        for param, argument in zip(command.params, command.types, strict=True)
+        if isinstance(argument, StringArgument) and argument.size > file_name.size
+    ]
+
+    assert not larger, "; ".join(larger)
 
 
 def test_a_configuration_s_dictionary_is_its_own_deployment_generated_once_per_content(

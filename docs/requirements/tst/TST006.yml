@@ -47,13 +47,13 @@ references:
   type: file
 - keyword: def test_a_dictionary_holds_the_file_it_was_read_from_and_a_generated_one_s_file_lasts
   path: fsw/codegen/dictionary_test.py
-  sha: 478e0fb7b81ed776fa20af081b6e8d52f152a8d12a496d64b6abcb36d30da73f
+  sha: 6b01a94ef38045519bdf690f91eb9030642ced0d9d20e702562ad981263069eb
   type: file
 - keyword: v4.4.2
   path: fsw/fprime/fprime-tag
   sha: 58e17e7e5017be0a801c555cd55fac1f94fb00df6f845799c3cdb68323cad265
   type: file
-reviewed: 5Ik8KsjEuTIqbhmh3Bal7GOSyYWYqsXk_aTt2A5qy6w=
+reviewed: OyOCpur_XbYLcDeYXFLQLiGv7eQv11HaHKVJqcS85E0=
 status: accepted
 text: |
   - **Given:** a run in which the flight software has downlinked events.
