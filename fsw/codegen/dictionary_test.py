@@ -5,13 +5,16 @@ to WiseFsw's also needs the deployment `just fsw` builds, and skips without it.
 """
 
 import json
+import re
 import shutil
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import Any, NamedTuple
 
 import numpy as np
 import pytest
 
+from conftest import render_mock_dictionary
 from fsw.codegen.dictionary import Channel, Dictionary, StringChannel
 from fsw.codegen.fpp_model import Instance
 from fsw.mock import ARGS, MOCK
@@ -83,38 +86,166 @@ def test_arguments_are_typed_as_f_prime_s_handler_gets_them(mock_dictionary: Dic
     assert args["count"] == 7
 
 
-@pytest.mark.parametrize(
-    ("args", "match"),
-    [
-        ({k: v for k, v in ARGS.items() if k != "mode"}, r"takes \['gain'"),
-        (ARGS | {"extra": 1}, r"takes \['gain'"),
-        (ARGS | {"offset": [1.0, 2.0]}, "parameter offset"),
-    ],
-    ids=["missing", "extra", "short-array"],
-)
-def test_arguments_that_will_not_fit_are_refused_naming_what(mock_dictionary: Dictionary, args: dict, match: str):
-    """Missing arguments, or one that does not fit its type, raise naming it.
+FLOAT32_MAX = float(np.finfo(np.float32).max)
+"""The greatest F32, as a Python float."""
+
+FLOAT32_OVERFLOW = FLOAT32_MAX + 2.0**103
+"""The least value that rounds to an infinity in F32: the greatest plus half an ulp."""
+
+FLOAT64_MAX = float(np.finfo(np.float64).max)
+"""The greatest F64."""
+
+TEXT_SIZE = 256
+"""The size of `label`'s text, F´'s default string size."""
+
+BASE = {
+    "mock.setMock": ARGS,
+    "mock.bounds": {"i16": 0, "i32": 0, "u32": 0},
+    "mock.label": {"note": ""},
+}
+"""Each command's full arguments, which a row overrides one of."""
+
+
+class Bound(NamedTuple):
+    """A type's least and greatest value in one parameter.
+
+    Attributes:
+        label: the type.
+        command: the command whose parameter holds it.
+        param: the parameter.
+        least: the type's least value.
+        greatest: the type's greatest value.
+    """
+
+    label: str
+    command: str
+    param: str
+    least: Any
+    greatest: Any
+
+
+BOUNDS = [
+    Bound("U8", "mock.setMock", "count", 0, 255),
+    Bound("I16", "mock.bounds", "i16", -(2**15), 2**15 - 1),
+    Bound("I32", "mock.bounds", "i32", -(2**31), 2**31 - 1),
+    Bound("U32", "mock.bounds", "u32", 0, 2**32 - 1),
+    Bound("F32", "mock.setMock", "gain", -FLOAT32_MAX, FLOAT32_MAX),
+    Bound("F64-array", "mock.setMock", "offset", np.full(3, -FLOAT64_MAX), np.full(3, FLOAT64_MAX)),
+    Bound("enum", "mock.setMock", "mode", "slow", "fast"),
+    Bound("text", "mock.label", "note", "", "x" * TEXT_SIZE),
+]
+"""Each type's least and greatest value."""
+
+
+def _past(row: Bound) -> dict[str, Any]:
+    """The values just past a type's least and greatest, for a type that has such values.
 
     Args:
-        mock_dictionary: the mock's dictionary.
-        args: the arguments.
-        match: what the error names.
+        row: the type's bounds.
+
+    Returns:
+        By `least` or `greatest`: an integer's value one past, F32's value that rounds to an
+        infinity, text one byte longer than it holds; none for F64 or an enumeration.
     """
-    with pytest.raises(ValueError, match=match):
-        mock_dictionary.arguments("mock.setMock", args)
+    match row.label:
+        case "U8" | "I16" | "I32" | "U32":
+            return {"least": row.least - 1, "greatest": row.greatest + 1}
+        case "F32":
+            return {"least": -FLOAT32_OVERFLOW, "greatest": FLOAT32_OVERFLOW}
+        case "text":
+            return {"greatest": row.greatest + "x"}
+        case _:
+            return {}
 
 
-def test_a_command_with_a_parameter_type_not_coded_loads_and_refuses_its_arguments(
-    mock_dictionary: Dictionary,
-):
-    """A string parameter does not stop the load; typing that command's arguments is refused.
+class Refused(NamedTuple):
+    """Arguments that do not fit, and what the refusal names.
+
+    Attributes:
+        label: the row's name.
+        command: the command.
+        args: its arguments.
+        match: what the error names, as a pattern.
+    """
+
+    label: str
+    command: str
+    args: Mapping[str, Any]
+    match: str
+
+
+PAST = [
+    Refused(
+        f"{row.label}-past-{end}",
+        row.command,
+        BASE[row.command] | {row.param: value},
+        rf"{re.escape(row.command)} parameter {row.param}",
+    )
+    for row in BOUNDS
+    for end, value in _past(row).items()
+]
+"""Each value just past a type's least or greatest, in the arguments that hold it."""
+
+REFUSED = [
+    Refused("missing", "mock.setMock", {k: v for k, v in ARGS.items() if k != "mode"}, r"takes \['gain'"),
+    Refused("extra", "mock.setMock", ARGS | {"extra": 1}, r"takes \['gain'"),
+    Refused("short-array", "mock.setMock", ARGS | {"offset": [1.0, 2.0]}, "parameter offset"),
+    Refused("wrong-kind", "mock.setMock", ARGS | {"gain": "fast"}, r"mock\.setMock parameter gain"),
+    Refused("enum-lacking", "mock.setMock", ARGS | {"mode": "medium"}, r"mock\.setMock parameter mode"),
+    Refused("text-nul", "mock.label", {"note": "a\0b"}, r"mock\.label parameter note"),
+    *PAST,
+]
+"""Each way arguments do not fit: the classes, and each value just past a type's bounds."""
+
+
+@pytest.fixture(scope="module")
+def bounds_dictionary(tmp_path_factory: pytest.TempPathFactory) -> Dictionary:
+    """The mock's dictionary, rendered once, with a command of an I16, an I32 and a U32.
 
     Args:
-        mock_dictionary: the mock's dictionary, whose `label` takes a string.
+        tmp_path_factory: makes the directory the mock is written into.
+
+    Returns:
+        The dictionary.
     """
-    assert mock_dictionary.command("mock.label").types is None
-    with pytest.raises(ValueError, match=r"mock\.label has a parameter type .* does not code"):
-        mock_dictionary.arguments("mock.label", {"note": "hello"})
+    label = "sync command label(note: string)"
+    return render_mock_dictionary(
+        tmp_path_factory.mktemp("bounds"),
+        (label, f"{label}\n    sync command bounds(i16: I16, i32: I32, u32: U32)"),
+    )
+
+
+class TestArguments:
+    """`Dictionary.arguments`, which both builds type an operator's values with."""
+
+    @pytest.mark.parametrize("end", ["least", "greatest"])
+    @pytest.mark.parametrize("row", BOUNDS, ids=[row.label for row in BOUNDS])
+    def test_each_type_s_least_and_greatest_value_is_typed_as_given(
+        self, bounds_dictionary: Dictionary, row: Bound, end: str
+    ):
+        """A value at the least or greatest its type holds is typed to the same value.
+
+        Args:
+            bounds_dictionary: the mock's dictionary with the `bounds` command.
+            row: the type's bounds.
+            end: which of them is typed.
+        """
+        value = getattr(row, end)
+
+        typed = bounds_dictionary.arguments(row.command, BASE[row.command] | {row.param: value})
+
+        np.testing.assert_array_equal(typed[row.param], value)
+
+    @pytest.mark.parametrize("case", REFUSED, ids=[case.label for case in REFUSED])
+    def test_an_argument_that_does_not_fit_is_refused_naming_it(self, bounds_dictionary: Dictionary, case: Refused):
+        """Arguments missing, undeclared, of the wrong kind or outside the type raise naming what.
+
+        Args:
+            bounds_dictionary: the mock's dictionary with the `bounds` command.
+            case: the arguments and what the error names.
+        """
+        with pytest.raises(ValueError, match=case.match):
+            bounds_dictionary.arguments(case.command, case.args)
 
 
 def test_a_mistyped_name_is_refused_naming_it(mock_dictionary: Dictionary):

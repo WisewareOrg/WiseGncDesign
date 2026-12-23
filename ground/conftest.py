@@ -1,19 +1,72 @@
 """What the ground's tests share: a packer of F´ telemetry and event downlinks."""
 
 import json
-from collections.abc import Sequence
+from collections.abc import Callable, Coroutine, Sequence
 from typing import Any
 
 import numpy as np
 from fprime_gds.common.communication.framing import FpFramerDeframer
 
 from fsw.codegen.dictionary import Dictionary, StringChannel, unqualified
+from ground.procedures import Ground
 
 NS = 1_000_000_000
 """ns per s."""
 
 Write = tuple[str, int, Any]
 """A telemetry write: `<instance>.<channel>`, its time tag in ns and its value."""
+
+
+def sends(name: str, **args: Any) -> Callable[[Ground], Coroutine[Any, Any, None]]:
+    """A procedure that only sends one command.
+
+    Args:
+        name: `<instance>.<command>`.
+        **args: its arguments by parameter name; `timeout_s` is how long `send` waits.
+
+    Returns:
+        The procedure.
+    """
+
+    async def procedure(ground: Ground) -> None:
+        """Sends the command.
+
+        Args:
+            ground: the ground running it.
+        """
+        await ground.send(name, **args)
+
+    return procedure
+
+
+class GroundRun:
+    """A ground running a procedure on an edge, reset at t = 0 and run at the t = 0 tick.
+
+    Attributes:
+        ground: the ground.
+    """
+
+    ground: Ground
+
+    def __init__(self, edge: Any, procedure: Callable[[Ground], Coroutine[Any, Any, None]]) -> None:
+        """Makes the ground, resets it at t = 0 and runs its first tick.
+
+        Args:
+            edge: the radio edge.
+            procedure: the procedure.
+        """
+        self.ground = Ground(procedure, edge, dict, lambda: None)
+        self.ground.Reset(0)
+        self.ground.UpdateState(0)
+
+    def tick(self, *seconds: int) -> None:
+        """Runs the ground at each whole second given.
+
+        Args:
+            *seconds: s, the ticks' times.
+        """
+        for t in seconds:
+            self.ground.UpdateState(t * NS)
 
 
 class TlmPacker:

@@ -5,7 +5,7 @@ what each test gives it; the tests that fly Leo500 host it, as a stub build, in 
 """
 
 import json
-from collections.abc import Callable, Collection, Coroutine, Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from pathlib import Path
 from typing import Any, cast
 
@@ -15,6 +15,7 @@ from wise_dynamics.basilisk import FswHost, ImuSpacecraft
 from wise_dynamics.basilisk.scenarios.leo500 import Leo500
 
 from fsw.codegen.dictionary import ChannelWrites, Dictionary, EventRecord
+from ground.conftest import GroundRun, sends
 from ground.procedures import CommandFailed, Ground
 from harness.runs import read_run
 
@@ -129,55 +130,6 @@ def edge(mock_dictionary: Dictionary) -> StubEdge:
     return StubEdge(mock_dictionary)
 
 
-def _sends(name: str, **args: Any) -> Callable[[Ground], Coroutine[Any, Any, None]]:
-    """A procedure that only sends one command.
-
-    Args:
-        name: `<instance>.<command>`.
-        **args: its arguments by parameter name.
-
-    Returns:
-        The procedure.
-    """
-
-    async def procedure(ground: Ground) -> None:
-        """Sends the command.
-
-        Args:
-            ground: the ground running it.
-        """
-        await ground.send(name, **args)
-
-    return procedure
-
-
-def _ground(edge: StubEdge, procedure: Callable[[Ground], Coroutine[Any, Any, None]]) -> Ground:
-    """A ground running `procedure` on `edge`, reset at t = 0 and run at the t = 0 tick.
-
-    Args:
-        edge: the stub edge.
-        procedure: the procedure.
-
-    Returns:
-        The ground.
-    """
-    ground = Ground(procedure, edge, dict, lambda: None)
-    ground.Reset(0)
-    ground.UpdateState(0)
-    return ground
-
-
-def _tick(ground: Ground, *seconds: int) -> None:
-    """Runs the ground at each whole second given.
-
-    Args:
-        ground: the ground.
-        *seconds: s, the ticks' times.
-    """
-    for t in seconds:
-        ground.UpdateState(t * NS)
-
-
 def test_sleep_wakes_at_the_first_tick_at_or_after_its_duration(edge: StubEdge):
     """From t = 0 at 1 s ticks, `sleep(2.5)` resumes at t = 3 s, not before.
 
@@ -195,11 +147,11 @@ def test_sleep_wakes_at_the_first_tick_at_or_after_its_duration(edge: StubEdge):
         await ground.sleep(2.5)
         seen.append(ground.now_s)
 
-    ground = _ground(edge, procedure)
-    _tick(ground, 1, 2)
+    run = GroundRun(edge, procedure)
+    run.tick(1, 2)
     assert seen == []
 
-    _tick(ground, 3)
+    run.tick(3)
 
     assert seen == [3.0]
 
@@ -224,9 +176,9 @@ def test_until_checks_now_then_each_tick_and_times_out_at_its_deadline(edge: Stu
         seen.append(ground.now_s)
         await ground.until(lambda: False, timeout_s=2.0)
 
-    ground = _ground(edge, procedure)
+    run = GroundRun(edge, procedure)
     assert seen == [0.0]
-    _tick(ground, 1)
+    run.tick(1)
 
     with pytest.raises(
         TimeoutError,
@@ -235,9 +187,9 @@ def test_until_checks_now_then_each_tick_and_times_out_at_its_deadline(edge: Stu
             r" by t = 2.0 s"
         ),
     ) as raised:
-        _tick(ground, 2)
+        run.tick(2)
 
-    assert ground.failure is raised.value
+    assert run.ground.failure is raised.value
 
 
 def test_send_uplinks_the_command_by_name_and_returns_on_its_ok(edge: StubEdge):
@@ -259,16 +211,16 @@ def test_send_uplinks_the_command_by_name_and_returns_on_its_ok(edge: StubEdge):
         await ground.send("mock.setMode", mode="fast")
         seen.append(ground.now_s)
 
-    ground = _ground(edge, procedure)
+    run = GroundRun(edge, procedure)
     assert edge.uplinked == [("mock.setMode", {"mode": "fast"}, 1)]
-    _tick(ground, 1)
+    run.tick(1)
     assert seen == []
 
     edge.answers.append((1, "OK", None))
-    _tick(ground, 2)
+    run.tick(2)
 
     assert seen == [2.0]
-    assert ground.command_log == [
+    assert run.ground.command_log == [
         {
             "t_s": 0.0,
             "name": "mock.setMode",
@@ -292,16 +244,16 @@ def test_send_types_the_arguments_into_the_command_s_fpp_types_and_logs_them_as_
         edge: the stub edge.
     """
     offset, gain = np.array([1.0, 2.0, 3.0]), np.float32(0.1)
-    ground = _ground(edge, _sends("mock.setOffset", offset=offset, gain=gain))
+    run = GroundRun(edge, sends("mock.setOffset", offset=offset, gain=gain))
 
     [(name, args, context)] = edge.uplinked
     assert (name, sorted(args), context) == ("mock.setOffset", ["gain", "offset"], 1)
     assert args["gain"] == float(np.float32(0.1))
     assert isinstance(args["offset"], np.ndarray)
     np.testing.assert_array_equal(args["offset"], [1.0, 2.0, 3.0])
-    logged = json.loads(json.dumps(ground.command_log))
+    logged = json.loads(json.dumps(run.ground.command_log))
     assert logged[0]["args"] == {"offset": [1.0, 2.0, 3.0], "gain": float(np.float32(0.1))}
-    assert type(ground.command_log[0]["args"]["gain"]) is float
+    assert type(run.ground.command_log[0]["args"]["gain"]) is float
 
 
 @pytest.mark.parametrize(
@@ -325,7 +277,7 @@ def test_send_refuses_a_command_the_dictionary_cannot_type_before_uplink(
         match: what the error names.
     """
     with pytest.raises(error, match=match):
-        _ground(edge, _sends(name, **args))
+        GroundRun(edge, sends(name, **args))
 
     assert edge.uplinked == []
 
@@ -351,18 +303,18 @@ def test_consecutive_commands_take_fresh_contexts_and_each_resumes_on_its_own_an
         await ground.send("mock.setMode", mode="slow")
         seen.append(ground.now_s)
 
-    ground = _ground(edge, procedure)
+    run = GroundRun(edge, procedure)
     edge.answers.append((1, "OK", None))
-    _tick(ground, 1)
+    run.tick(1)
     edge.answers.append((7, "OK", None))
-    _tick(ground, 2)
+    run.tick(2)
     assert seen == [1.0]
     edge.answers.append((2, "OK", None))
-    _tick(ground, 3)
+    run.tick(3)
 
     assert seen == [1.0, 3.0]
     assert [context for *_, context in edge.uplinked] == [1, 2]
-    assert [(e["context"], e["response"], e["response_t_s"]) for e in ground.command_log] == [
+    assert [(e["context"], e["response"], e["response_t_s"]) for e in run.ground.command_log] == [
         (1, "OK", 1.0),
         (2, "OK", 3.0),
     ]
@@ -374,27 +326,67 @@ def test_a_command_answered_other_than_ok_fails_the_procedure_naming_it(edge: St
     Args:
         edge: the stub edge.
     """
-    ground = _ground(edge, _sends("mock.setMode", mode="slow"))
+    run = GroundRun(edge, sends("mock.setMode", mode="slow"))
     edge.answers.append((1, "VALIDATION_ERROR", "not in this mode"))
 
     with pytest.raises(CommandFailed, match="mock.setMode was answered VALIDATION_ERROR: not in this mode") as raised:
-        _tick(ground, 1)
+        run.tick(1)
 
     assert raised.value.reason == "not in this mode"
-    assert ground.command_log[0]["response"] == "VALIDATION_ERROR"
-    assert ground.command_log[0]["reason"] == "not in this mode"
+    assert run.ground.command_log[0]["response"] == "VALIDATION_ERROR"
+    assert run.ground.command_log[0]["reason"] == "not in this mode"
 
 
-def test_a_command_never_answered_times_out(edge: StubEdge):
-    """With no response, `send` raises at its timeout.
+@pytest.mark.parametrize(
+    ("timeout_s", "quiet", "raised_at"),
+    [(1.0, (), 1), (1.5, (1,), 2)],
+    ids=["ends-on-a-tick", "ends-between-ticks"],
+)
+def test_a_command_never_answered_times_out_when_its_wait_ends_and_not_before(
+    edge: StubEdge, timeout_s: float, quiet: tuple[int, ...], raised_at: int
+):
+    """With no response, `send` raises at the first tick at or after its timeout, and not at an earlier one.
+
+    Args:
+        edge: the stub edge.
+        timeout_s: s, how long `send` waits.
+        quiet: s, the ticks before the one that raises, which pass.
+        raised_at: s, the tick that raises.
+    """
+    run = GroundRun(edge, sends("mock.setMode", timeout_s=timeout_s, mode="fast"))
+    run.tick(*quiet)
+
+    with pytest.raises(
+        TimeoutError,
+        match=rf"at t = {raised_at}\.0 s waiting until mock\.setMode is answered, by t = {timeout_s} s",
+    ):
+        run.tick(raised_at)
+
+
+def test_a_response_arriving_in_the_tick_the_wait_ends_ends_the_command_in_that_response(edge: StubEdge):
+    """An answer at the tick the least wait runs out resumes the procedure there, and no timeout is raised.
 
     Args:
         edge: the stub edge.
     """
-    ground = _ground(edge, _sends("mock.setMode", timeout_s=1.0, mode="fast"))
+    seen = []
 
-    with pytest.raises(TimeoutError, match=r"at t = 1.0 s waiting until mock.setMode is answered, by t = 1.0 s"):
-        _tick(ground, 1)
+    async def procedure(ground: Ground) -> None:
+        """Sends `setMode` waiting 1 s, then records the time.
+
+        Args:
+            ground: the ground running it.
+        """
+        await ground.send("mock.setMode", timeout_s=1.0, mode="fast")
+        seen.append(ground.now_s)
+
+    run = GroundRun(edge, procedure)
+    edge.answers.append((1, "OK", None))
+
+    run.tick(1)
+
+    assert seen == [1.0]
+    assert [(entry["response"], entry["response_t_s"]) for entry in run.ground.command_log] == [("OK", 1.0)]
 
 
 def test_every_downlinked_value_is_recorded_with_its_tag_in_order_and_tlm_reads_the_newest(edge: StubEdge):
@@ -418,14 +410,14 @@ def test_every_downlinked_value_is_recorded_with_its_tag_in_order_and_tlm_reads_
             seen.append(ground.tlm("mock.offset"))
             await ground.sleep(1.0)
 
-    ground = _ground(edge, procedure)
+    run = GroundRun(edge, procedure)
     edge.writes.append(("mock.offset", NS, np.array([1.0, 2.0, 3.0])))
-    _tick(ground, 1, 2)
+    run.tick(1, 2)
     edge.writes.append(("mock.offset", 3 * NS, np.array([4.0, 5.0, 6.0])))
-    _tick(ground, 3)
+    run.tick(3)
     edge.writes.append(("mock.offset", 4 * NS, np.array([7.0, 8.0, 9.0])))
 
-    datasets = ground.telemetry_datasets()
+    datasets = run.ground.telemetry_datasets()
 
     assert [None if value is None else value.tolist() for value in seen] == [
         None,
@@ -460,13 +452,13 @@ def test_tlm_reads_a_channel_from_the_newest_downlink_holding_it(edge: StubEdge)
             seen.append((ground.tlm("mock.gain"), ground.tlm("mock.mode")))
             await ground.sleep(1.0)
 
-    ground = _ground(edge, procedure)
+    run = GroundRun(edge, procedure)
     edge.writes.append(("mock.gain", NS, 0.5))
     edge.writes.append(("mock.mode", NS, "fast"))
-    _tick(ground, 1)
+    run.tick(1)
     edge.writes.append(("mock.gain", 2 * NS, 0.25))
-    _tick(ground, 2)
-    _tick(ground, 3)
+    run.tick(2)
+    run.tick(3)
 
     assert seen == [(None, None), (0.5, "fast"), (0.25, "fast"), (0.25, "fast")]
 
@@ -489,12 +481,12 @@ def test_tlm_reads_the_last_value_written_of_a_channel_written_twice_in_one_down
             seen.append(ground.tlm("mock.gain"))
             await ground.sleep(1.0)
 
-    ground = _ground(edge, procedure)
+    run = GroundRun(edge, procedure)
     edge.writes.append(("mock.gain", NS, 0.5))
     edge.writes.append(("mock.gain", 2 * NS, 0.25))
-    _tick(ground, 1)
+    run.tick(1)
 
-    datasets = ground.telemetry_datasets()
+    datasets = run.ground.telemetry_datasets()
 
     assert seen == [None, 0.25], "tlm reads the later of the two writes"
     np.testing.assert_array_equal(
@@ -519,11 +511,11 @@ def test_a_string_channel_is_recorded_with_its_units(edge: StubEdge):
         while True:
             await ground.sleep(1.0)
 
-    ground = _ground(edge, procedure)
+    run = GroundRun(edge, procedure)
     edge.writes.append(("mock.note", NS, "v4.4.2"))
-    _tick(ground, 1)
+    run.tick(1)
 
-    values, units = ground.telemetry_datasets()["tlm/mock.note"]
+    values, units = run.ground.telemetry_datasets()["tlm/mock.note"]
 
     assert values.tolist() == ["v4.4.2"], "the string is recorded as its text"
     assert units == "tag", "the recording carries the string channel's units"
@@ -551,9 +543,9 @@ def test_polling_tlm_decodes_each_downlink_at_most_once_per_channel(edge: StubEd
             seen.append(ground.tlm("mock.gain"))
             await ground.sleep(1.0)
 
-    ground = _ground(edge, procedure)
+    run = GroundRun(edge, procedure)
     edge.writes.append(("mock.gain", NS, 0.5))
-    _tick(ground, *range(1, ticks + 1))
+    run.tick(*range(1, ticks + 1))
 
     assert seen == [None] + [0.5] * ticks
     drains = ticks + 1
@@ -684,7 +676,7 @@ def test_tlm_refuses_a_channel_the_dictionary_lacks(edge: StubEdge):
         ground.tlm("mock.ofset")
 
     with pytest.raises(KeyError, match="'mock.ofset'"):
-        _ground(edge, procedure)
+        GroundRun(edge, procedure)
 
 
 def test_a_procedure_that_cannot_start_is_kept_whole(edge: StubEdge):
@@ -727,7 +719,7 @@ class TestEventRecording:
                 await ground.sleep(1.0)
 
         self.edge = edge
-        self.ground = _ground(edge, procedure)
+        self.run = GroundRun(edge, procedure)
 
     def record(self, *ticks: int) -> dict[str, tuple[np.ndarray, str]]:
         """Runs the ground at each whole second given and gives its datasets.
@@ -738,8 +730,8 @@ class TestEventRecording:
         Returns:
             What `telemetry_datasets` gives.
         """
-        _tick(self.ground, *ticks)
-        return self.ground.telemetry_datasets()
+        self.run.tick(*ticks)
+        return self.run.ground.telemetry_datasets()
 
     def test_every_event_is_recorded_in_downlink_order_with_its_tag_in_seconds(self):
         """Each event is one row of the four `events/` datasets, in order, the last drain's included."""
@@ -752,14 +744,14 @@ class TestEventRecording:
             EventRecord(4 * NS, "mock.Said", "ACTIVITY_LO", "said last"),
         ]
         self.edge.writes += events[:2]
-        _tick(self.ground, 1)
+        self.run.tick(1)
         self.edge.writes += events[2:3]
-        _tick(self.ground, 2)
+        self.run.tick(2)
         self.edge.writes += events[3:5]
-        _tick(self.ground, 3)
+        self.run.tick(3)
         self.edge.writes += events[5:]
 
-        datasets = self.ground.telemetry_datasets()
+        datasets = self.run.ground.telemetry_datasets()
 
         assert sorted(datasets) == [
             "events/name",

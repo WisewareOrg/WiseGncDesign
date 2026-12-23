@@ -73,7 +73,7 @@ MALFORMED = [
 
 
 def _test_command(dictionary: Dictionary) -> bytes:
-    """`cmdDisp.CMD_TEST_CMD_1` with an argument of each parameter's type, as the station codes it.
+    """`cmdDisp.CMD_TEST_CMD_1` with each argument one, as the station codes it.
 
     Args:
         dictionary: the deployment's dictionary.
@@ -81,11 +81,7 @@ def _test_command(dictionary: Dictionary) -> bytes:
     Returns:
         The packet.
     """
-    command = dictionary.command(TEST_COMMAND)
-    assert command.types is not None, f"{TEST_COMMAND} takes parameters of coded types"
-    args = {
-        param: 1.5 if type_.dtype.kind == "f" else 1 for param, type_ in zip(command.params, command.types, strict=True)
-    }
+    args = {"arg1": 1, "arg2": 1.5, "arg3": 1}
     station = FprimeStation(ModuleType("no_deployment"), dictionary)
     return station.encode_command(TEST_COMMAND, dictionary.arguments(TEST_COMMAND, args))
 
@@ -152,14 +148,13 @@ class TestStationCodec:
         ("name", "args", "error", "match"),
         [
             ("mock.setMock", {k: v for k, v in ARGS.items() if k != "mode"}, KeyError, "'mode'"),
-            ("mock.label", {"note": "hello"}, ValueError, r"mock\.label has a parameter type"),
         ],
-        ids=["missing-argument", "type-not-coded"],
+        ids=["missing-argument"],
     )
     def test_a_command_the_station_cannot_encode_is_refused_naming_what(
         self, name: str, args: dict, error: type[BaseException], match: str
     ):
-        """A missing argument, or a parameter of a type not coded, raises naming it.
+        """A missing argument raises naming it.
 
         Args:
             name: the command encoded.

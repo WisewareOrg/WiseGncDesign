@@ -4,15 +4,13 @@ The commands are F´'s own `cmdDisp.CMD_NO_OP` and `cmdDisp.CMD_TEST_CMD_1`, and
 framework version's, which every deployment has. Skipped without the deployment `just fsw` builds.
 """
 
-from collections.abc import Callable
-from types import ModuleType
 from typing import Any
 
+import numpy as np
 import pytest
 
+from conftest import WiredCopy
 from fsw.codegen.deployment import tick_period
-from fsw.codegen.dictionary import EventRecord
-from ground.fprime_station import FprimeStation
 from ground.procedures import Ground
 
 NS = 1_000_000_000
@@ -23,6 +21,12 @@ FIRST = NS + 500_000_000 + 7_000
 
 VERSION = "version.FrameworkVersion"
 """F´'s framework version event, which boot writes."""
+
+FLOAT32_MAX = float(np.finfo(np.float32).max)
+"""The greatest F32."""
+
+LONGEST_TEXT = "x" * 40
+"""The longest text `CMD_NO_OP_STRING` takes."""
 
 COMMANDS = [
     (
@@ -39,6 +43,48 @@ COMMANDS = [
         "cmdDisp.TestCmd1Args",
         "TEST_CMD_1 args: I32: -3, F32: 1.500000, U8: 7",
     ),
+    (
+        "cmdDisp.CMD_TEST_CMD_1",
+        {"arg1": -(2**31), "arg2": -FLOAT32_MAX, "arg3": 0},
+        ["cmdDisp.OpCodeDispatched", "cmdDisp.TestCmd1Args", "cmdDisp.OpCodeCompleted"],
+        "cmdDisp.TestCmd1Args",
+        f"TEST_CMD_1 args: I32: {-(2**31)}, F32: {-FLOAT32_MAX:f}, U8: 0",
+    ),
+    (
+        "cmdDisp.CMD_TEST_CMD_1",
+        {"arg1": 2**31 - 1, "arg2": FLOAT32_MAX, "arg3": 255},
+        ["cmdDisp.OpCodeDispatched", "cmdDisp.TestCmd1Args", "cmdDisp.OpCodeCompleted"],
+        "cmdDisp.TestCmd1Args",
+        f"TEST_CMD_1 args: I32: {2**31 - 1}, F32: {FLOAT32_MAX:f}, U8: 255",
+    ),
+    (
+        "cmdDisp.CMD_NO_OP_STRING",
+        {"arg1": ""},
+        ["cmdDisp.OpCodeDispatched", "cmdDisp.NoOpStringReceived", "cmdDisp.OpCodeCompleted"],
+        "cmdDisp.NoOpStringReceived",
+        "Received a NO-OP string=",
+    ),
+    (
+        "cmdDisp.CMD_NO_OP_STRING",
+        {"arg1": LONGEST_TEXT},
+        ["cmdDisp.OpCodeDispatched", "cmdDisp.NoOpStringReceived", "cmdDisp.OpCodeCompleted"],
+        "cmdDisp.NoOpStringReceived",
+        f"Received a NO-OP string={LONGEST_TEXT}",
+    ),
+    (
+        "events.SET_ID_FILTER",
+        {"ID": 0, "idFilterEnabled": "DISABLED"},
+        ["cmdDisp.OpCodeDispatched", "events.ID_FILTER_NOT_FOUND", "cmdDisp.OpCodeError"],
+        "events.ID_FILTER_NOT_FOUND",
+        "ID filter ID 0 not found.",
+    ),
+    (
+        "events.SET_ID_FILTER",
+        {"ID": 2**32 - 1, "idFilterEnabled": "ENABLED"},
+        ["cmdDisp.OpCodeDispatched", "events.ID_FILTER_ENABLED", "cmdDisp.OpCodeCompleted"],
+        "events.ID_FILTER_ENABLED",
+        f"ID {2**32 - 1} is filtered.",
+    ),
 ]
 """Each command, its arguments, the names of the events it raises in order, and the name and text of one of them."""
 
@@ -47,35 +93,16 @@ class TestEventsDownlink:
     """The deployment's events, stepped through the ground station on it."""
 
     @pytest.fixture(autouse=True)
-    def _wired(
-        self,
-        booted: ModuleType,
-        station: FprimeStation,
-        configuration: str,
-        bus: list[tuple[int, bytes]],
-        wire: Callable[..., Callable[..., int]],
-    ) -> None:
-        """Wires the booted copy to the bus and holds the copy, its configuration, its step and its station.
+    def _wired(self, wired_copy: WiredCopy) -> None:
+        """Holds the wired copy, its station, its step and its event drain.
 
         Args:
-            booted: the test's copy of the deployment, booted idle on the case's parameters.
-            station: the station on it.
-            configuration: the copy's configuration.
-            bus: every role's bus message on its LabBusDriver port.
-            wire: wires the copy to the bus.
+            wired_copy: the test's booted copy wired to the bus, with its station.
         """
-        self.booted: Any = booted
-        self.configuration = configuration
-        self.station = station
-        self.step = wire(booted, configuration, bus)
-
-    def drain(self) -> list[EventRecord]:
-        """Drains the station's downlink as events.
-
-        Returns:
-            Every event downlinked since the last drain, oldest first.
-        """
-        return self.station.events([self.station.telemetry()])
+        self.copy = wired_copy
+        self.station = wired_copy.station
+        self.step = wired_copy.step
+        self.drain = wired_copy.events
 
     def test_the_first_frame_downlinks_boot_s_events_tagged_with_boot_s_time(self, pinned_tag: str):
         """After boot and one step, the framework version event is down with the pinned F´ tag, tagged 0.
@@ -91,7 +118,20 @@ class TestEventsDownlink:
         assert version[0].t_ns == 0, "the version is tagged with boot's time"
         assert pinned_tag in version[0].text, "the version is the pinned F´ tag"
 
-    @pytest.mark.parametrize(("command", "args", "names", "event_name", "text"), COMMANDS, ids=["no_op", "test_cmd_1"])
+    @pytest.mark.parametrize(
+        ("command", "args", "names", "event_name", "text"),
+        COMMANDS,
+        ids=[
+            "no_op",
+            "test_cmd_1",
+            "test_cmd_1_least",
+            "test_cmd_1_greatest",
+            "no_op_string_empty",
+            "no_op_string_longest",
+            "id_filter_least",
+            "id_filter_greatest",
+        ],
+    )
     def test_a_command_s_events_come_down_in_the_frame_that_ran_it_tagged_with_its_time(
         self, command: str, args: dict[str, Any], names: list[str], event_name: str, text: str
     ):
@@ -148,8 +188,11 @@ class TestEventsDownlink:
             while True:
                 await ground.sleep(1.0)
 
-        self.booted.period_s = tick_period(self.configuration)
-        assert self.station.period_s == tick_period(self.configuration), "the station reports the deployment's period"
+        fsw: Any = self.copy.fsw
+        fsw.period_s = tick_period(self.copy.configuration)
+        assert self.station.period_s == tick_period(self.copy.configuration), (
+            "the station reports the deployment's period"
+        )
         ground = Ground(procedure, self.station, dict, lambda: None)
         ground.Reset(0)
         self.step(FIRST)
