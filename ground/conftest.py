@@ -1,4 +1,4 @@
-"""What the ground's tests share: a packer of F´ telemetry and event downlinks."""
+"""What the ground's tests share: a packer of F´ downlinks, `sends` and `GroundRun`, a ground running a procedure."""
 
 import json
 from collections.abc import Callable, Coroutine, Sequence
