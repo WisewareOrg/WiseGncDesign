@@ -12,7 +12,6 @@ namespace Pins {
 
 //! The pins of the same names, whose docstrings say what they do; a bad argument throws as it raises in Python.
 void boot(const std::string& prm_path, const std::vector<FwPrmIdType>& parameter_ids);
-//! Hands bytes to the radio as the ground's radio sends them.
 void uplink(const U8* bytes, FwSizeType size);
 U8* receiveBuffer(FwIndexType port, FwSizeType size);
 const U8* transmitBuffer(FwIndexType port, FwSizeType size);

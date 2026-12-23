@@ -10,9 +10,7 @@ GroundLink::GroundLink(const char* compName) : GroundLinkComponentBase(compName)
 
 void GroundLink::uplink(const U8* bytes, FwSizeType size) {
     FW_ASSERT(bytes != nullptr || size == 0, static_cast<FwAssertArgType>(size));
-    const FwSizeType zero = 0;
-    const FwSizeType one = 1;
-    const FwSizeType reads = size / READ_BYTES + ((size % READ_BYTES != zero) ? one : zero);
+    const FwSizeType reads = size / READ_BYTES + ((size % READ_BYTES != 0U) ? 1U : 0U);
     for (FwSizeType read = 0; read < reads; read++) {
         const FwSizeType offset = read * READ_BYTES;
         const FwSizeType count = (size - offset < READ_BYTES) ? (size - offset) : READ_BYTES;

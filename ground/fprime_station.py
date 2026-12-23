@@ -34,8 +34,8 @@ _STRING = -1
 """A string channel's value size in `_value_sizes`: its size is read from the entry."""
 _DISPATCHER = "CdhCore.cmdDisp"
 """The command dispatcher's instance, as the dictionary names it."""
-_ENDS = ("InvalidCommand", "OpCodeCompleted", "OpCodeError")
-"""The dispatcher's events that end a command."""
+_ENDS: dict[str, str | None] = {"InvalidCommand": "INVALID_OPCODE", "OpCodeCompleted": "OK", "OpCodeError": None}
+"""The dispatcher's end events, with the response each gives; `None` for the one that carries its response."""
 
 
 class FprimeStation:
@@ -100,7 +100,7 @@ class FprimeStation:
         self._events = EventDecoder(loaded.event_id)
         self._templates = loaded.command_id
         self._encoder = CmdEncoder()
-        self._socket = TcpServerFramerDeframer()
+        self._gds_header = TcpServerFramerDeframer()
         self._event_names = loaded.event_name
         self._pending: defaultdict[int, deque[int]] = defaultdict(deque)
         self._answered: list[tuple[int, str, str | None]] = []
@@ -150,7 +150,7 @@ class FprimeStation:
         ]
         data = CmdData(tuple(values), template)
         # strips the ground socket's header, as fprime-gds's uplinker does
-        packet, _, _ = self._socket.deframe(self._encoder.encode_api(data))
+        packet, _, _ = self._gds_header.deframe(self._encoder.encode_api(data))
         return packet
 
     def uplink(self, name: str, args: Mapping[str, Any], context: int) -> None:
@@ -172,7 +172,7 @@ class FprimeStation:
 
         Returns:
             `(context, response, None)`: the response the dispatcher gave that command, a name of
-            `Fw.CmdResponse` or `INVALID_OPCODE`; F´ gives no reason with it.
+            `Fw.CmdResponse`; F´ gives no reason with it.
         """
         self._drain()
         answered, self._answered = self._answered, []
@@ -215,7 +215,7 @@ class FprimeStation:
             pending = self._pending.get(opcode)
             if not pending:
                 continue
-            response = {"InvalidCommand": "INVALID_OPCODE", "OpCodeCompleted": "OK"}.get(end) or str(event.args[1].val)
+            response = _ENDS[end] or str(event.args[1].val)
             self._answered.append((pending.popleft(), response, None))
 
     def decode(

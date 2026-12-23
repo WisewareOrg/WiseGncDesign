@@ -3,8 +3,6 @@
 #ifndef CDH_GROUNDLINK_HPP
 #define CDH_GROUNDLINK_HPP
 
-#include <cstring>
-
 #include "Fw/DataStructures/Array.hpp"
 #include "Fw/Types/ConstByteArray.hpp"
 #include "Svc/FprimeProtocol/FrameHeaderSerializableAc.hpp"
