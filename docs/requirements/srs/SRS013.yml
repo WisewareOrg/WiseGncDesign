@@ -10,11 +10,11 @@ rationale: |
   A response told against the wrong command, or a wait that never ends, misleads the operator. An operator never stops
   waiting before the answer is due, so no answer arrives after its command has ended.
 ref: ''
-reviewed: X_hUEwCAgbC64763qAfy9LRzgdLfskAyIL3O8gG88U8=
+reviewed: ZU2U9khr4aUub5xqPXVQ4QAAfhHquuQMmOh_YCtiv7E=
 status: proposed
 text: |
-  The ground shall report how each command an operator sends ended: the flight software's response to it, or no answer
-  once the wait ends without one, for a wait no shorter than the flight software's deadline to answer.
+  The ground shall report how each command it sends for an operator ended: the flight software's response to it, or
+  no answer once the wait ends without one, for a wait no shorter than the flight software's deadline to answer.
 verification-justification: |
   Settled by the tests its verification item references, from what the ground reports, taking the downlinked responses
   as given. Whether the flight software downlinks them is SRS012's<!-- Command response: by the next frame's end -->.

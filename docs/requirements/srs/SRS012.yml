@@ -11,12 +11,12 @@ rationale: |
   deadline. Room for the first command of each frame, however busy the downlink sharing its buffers, keeps an operator
   who sends one command at a time always answered.
 ref: ''
-reviewed: X3nDFIXlY_5bb_sl5e3631EGVugL7QPTHiyy2NHFM0Y=
+reviewed: ix5C_oukq9XvMR02VEGIVpeBkt-7S7nN7yYvft3N-yk=
 status: proposed
 text: |
   The flight software shall downlink its response to each command sent from the ground by the end of the first frame
-  after it is sent, unless the link corrupted it, or it is not the first command of its frame and the flight software
-  had no room for it.
+  after it is sent, unless the link corrupted it or, for any command after the first to arrive in a frame, the flight
+  software had no room for it.
 verification-justification: |
   Settled by the tests its verification item references, from what the ground receives. It does not establish frames
   carrying more commands than any tested.
