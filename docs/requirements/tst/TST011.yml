@@ -22,7 +22,7 @@ references:
   sha: e9e5473ee2200f48f3f69e5fc6a2e3639382bf70b2354f0186c6a8682a737604
   type: file
 reviewed: AjFrAXEKGYPOCewylS0FkCQYVH3NheOVV1DSKXVKuys=
-status: proposed
+status: accepted
 text: |
   - **Given:** the ground, holding the flight software's command definitions.
   - **When:** an operator gives the ground commands it cannot send.

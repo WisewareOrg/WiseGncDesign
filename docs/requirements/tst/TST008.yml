@@ -46,7 +46,7 @@ references:
   sha: 58e17e7e5017be0a801c555cd55fac1f94fb00df6f845799c3cdb68323cad265
   type: file
 reviewed: NXd2QHlhieCwBdpm9sNod8O0Bbglhy2i-RLPkbs58LY=
-status: proposed
+status: accepted
 text: |
   - **Given:** the flight software, booted, commanded within the requirement's operating limits.
   - **When:** the ground sends commands for an operator.

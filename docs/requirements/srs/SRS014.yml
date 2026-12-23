@@ -11,7 +11,7 @@ rationale: |
   ground, naming the unknown command or the argument that does not fit, tells the operator at once what they got wrong.
 ref: ''
 reviewed: SI6EGxhYDxixRfx1ddW3FmS-0kZFkXrGKoUJeI-AvGw=
-status: proposed
+status: accepted
 text: |
   The ground shall refuse at once, without sending it and naming what it cannot send, any command an operator gives it
   that the flight software does not define or whose arguments do not fit their types.
