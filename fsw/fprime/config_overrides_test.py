@@ -30,9 +30,6 @@ def _without_the_constant(lines: list[str]) -> list[str]:
 
     Returns:
         The other lines, in order.
-
-    Raises:
-        AssertionError: when the file declares the constant other than once.
     """
     declared = [n for n, line in enumerate(lines) if line.startswith(f"constant {CONSTANT} ")]
     assert len(declared) == 1, f"{CONSTANT} is declared {len(declared)} times, not once"

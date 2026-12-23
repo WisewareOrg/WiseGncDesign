@@ -16,7 +16,7 @@ from typing import Any, NamedTuple
 import numpy as np
 import pytest
 
-from fsw.codegen.dictionary import Dictionary
+from fsw.codegen.dictionary import Dictionary, Type
 from ground import parameters
 from ground.fprime_station import FprimeStation
 from lab import dictionary_path
@@ -219,7 +219,10 @@ def _settable(dictionary: Dictionary, array: bool) -> tuple[str, str, str, tuple
             if command.kind != "set" or command.name.removesuffix("_PRM_SET").upper() != parameter.name.upper():
                 continue
             assert command.types is not None
-            dtype = command.types[0].dtype
+            ftype = command.types[0]
+            if not isinstance(ftype, Type):
+                continue
+            dtype = ftype.dtype
             elements = int(np.prod(dtype.shape, dtype=int))
             if dtype.base == np.dtype(">f8") and (elements >= 2 if array else elements == 1 and not dtype.shape):
                 return command.name, command.name.replace("_SET", "_SAVE"), parameter.name, dtype.shape
