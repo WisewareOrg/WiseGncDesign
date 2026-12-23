@@ -15,6 +15,10 @@ this document holds the rules and settings that follow from it, and changes with
   `mise.toml` and stops the configure unless both compilers are conda-forge's gcc at that version.
 - **F´ and Eigen** are fetched by git tag into gitignored folders: F´'s tag is in
   `fsw/fprime/fprime-tag`, Eigen's in `fsw/fprime/CMakeLists.txt`.
+- **F´ runs with one configuration file overridden**, `fsw/fprime/config-overrides/FpConstants.fpp`: the pinned
+  tag's file with `FW_CMD_STRING_MAX_SIZE` changed, so the flight software reads every command text the
+  deployment declares (SRS011<!-- Command uplink: as sent -->). A tag bump re-copies it, and
+  `fsw/fprime/config_overrides_test.py` fails until it does.
 
 ## Code standards
 
@@ -48,7 +52,8 @@ and
 
 - Eigen in flight code uses fixed-size types only; its run-time-sized types allocate (CPP-1).
 - A fixed capacity's comment states the worst case it is sized against and the margin above it, and
-  one more than it holds asserts.
+  one more than it holds asserts; a framework capacity the deployment overrides keeps the framework's own
+  defined rejection, and its comment names that rejection.
 
 ## How each rule is held
 

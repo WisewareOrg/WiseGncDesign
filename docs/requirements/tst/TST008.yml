@@ -1,0 +1,62 @@
+active: true
+derived: false
+header: |
+  Commands reach the flight software as sent
+level: 1.8
+links:
+- SRS011: t6Ioydr-4eVODLAWkcCALb0oE9C9TWAmJvvxqAjZvNI=
+normative: true
+rationale: ''
+ref: ''
+references:
+- keyword: def test_a_command_s_events_come_down_in_the_frame_that_ran_it_tagged_with_its_time
+  path: lab/events_test.py
+  sha: c995d1ede04db3d660fa57402d67d28056b6c3aee3fa943d8fb1ba59722027c1
+  type: file
+- keyword: def test_f_prime_stores_each_f64_value_scalar_or_array_as_set
+  path: lab/boot_test.py
+  sha: 557a66435537f7c0229fbda468705584848d790e80c617e65bc65437f069a326
+  type: file
+- keyword: def test_f_prime_reads_a_command_s_text_whole_at_239_and_240_bytes
+  path: lab/boot_test.py
+  sha: 557a66435537f7c0229fbda468705584848d790e80c617e65bc65437f069a326
+  type: file
+- keyword: def test_the_f_prime_build_reads_an_i16_argument_at_its_least_and_greatest_as_sent
+  path: lab/link_test.py
+  sha: 745d52db330caf19c1597152bd888964b111a827853eea15585841fa888806d8
+  type: file
+- keyword: def test_each_type_s_least_and_greatest_value_is_typed_as_given
+  path: fsw/codegen/dictionary_test.py
+  sha: c2db6f345e6cf0a5d4a4769103067bde67fd0b87a9d2a7736517e38bf3cbe687
+  type: file
+- keyword: def test_no_command_text_is_larger_than_the_one_the_f_prime_configuration_reads_whole
+  path: fsw/codegen/dictionary_test.py
+  sha: c2db6f345e6cf0a5d4a4769103067bde67fd0b87a9d2a7736517e38bf3cbe687
+  type: file
+- keyword: def test_commands_run_by_name_before_the_step_and_answer_with_f_prime_s_responses
+  path: fsw/python/platform/frame_runner_test.py
+  sha: daea977c697c67029cb5ffb286839e54f13726f4e9496c7f3a6040228b4a83e8
+  type: file
+- keyword: def test_commands_in_successive_frames_arrive_as_sent_and_are_answered_by_the_end_of_their_frame
+  path: ground/fprime_station_test.py
+  sha: 549ec8879fc96c668e304b11f9c2bb3b4526fb658fae34be46fd8e6e0206f16a
+  type: file
+- keyword: v4.4.2
+  path: fsw/fprime/fprime-tag
+  sha: 58e17e7e5017be0a801c555cd55fac1f94fb00df6f845799c3cdb68323cad265
+  type: file
+reviewed: twDwZa0MQc1RNGty5W_I57qAPK6CgW3hmWTmaPhtZes=
+status: accepted
+text: |
+  - **Given:** the flight software, booted, commanded within the requirement's operating limits.
+  - **When:** the ground sends commands for an operator.
+  - **Then:** the command the flight software runs is the one sent, and each argument it reads equals the operator's
+    value in that argument's type.
+  - **Input classes:** no arguments; integer, floating-point and enumerated arguments; arrays; text; several arguments
+    of different types; the same command again with other values.
+  - **Boundaries:** each type's least and greatest value; empty text and the longest its type holds; the first frame
+    after boot; the run's last frame.
+verification-justification: |
+  Settles each class from what the flight software runs. It leaves unproven argument types no command declares, a
+  link that alters a command, and commanding outside the operating limits.
+verification-method: test

@@ -1,0 +1,60 @@
+active: true
+derived: false
+header: |
+  Each command's end
+level: '1.10'
+links:
+- SRS013: uin7tWWB5QqqrPD7-emGEqcd_nGjYroGDuioikzatBc=
+normative: true
+rationale: ''
+ref: ''
+references:
+- keyword: def test_a_response_arriving_in_the_tick_the_wait_ends_ends_the_command_in_that_response
+  path: ground/procedures_test.py
+  sha: 730cd586897454ab0bd569985d347d1062df8e974ee7c088030e08644a743bd8
+  type: file
+- keyword: def test_a_command_never_answered_times_out_when_its_wait_ends_and_not_before
+  path: ground/procedures_test.py
+  sha: 730cd586897454ab0bd569985d347d1062df8e974ee7c088030e08644a743bd8
+  type: file
+- keyword: def test_the_station_answers_each_command_from_the_dispatcher_s_end_events
+  path: ground/fprime_station_test.py
+  sha: 549ec8879fc96c668e304b11f9c2bb3b4526fb658fae34be46fd8e6e0206f16a
+  type: file
+- keyword: def test_a_command_the_ground_sends_is_logged_alike_on_both_builds
+  path: ground/radio_edge_test.py
+  sha: 4a299cf352a3a6eb13855e56947b82af9eadd70c7790babbab68e11d10237570
+  type: file
+- keyword: def test_send_uplinks_the_command_by_name_and_returns_on_its_ok
+  path: ground/procedures_test.py
+  sha: 730cd586897454ab0bd569985d347d1062df8e974ee7c088030e08644a743bd8
+  type: file
+- keyword: def test_a_command_answered_other_than_ok_fails_the_procedure_naming_it
+  path: ground/procedures_test.py
+  sha: 730cd586897454ab0bd569985d347d1062df8e974ee7c088030e08644a743bd8
+  type: file
+- keyword: def test_consecutive_commands_take_fresh_contexts_and_each_resumes_on_its_own_answer
+  path: ground/procedures_test.py
+  sha: 730cd586897454ab0bd569985d347d1062df8e974ee7c088030e08644a743bd8
+  type: file
+- keyword: v4.4.2
+  path: fsw/fprime/fprime-tag
+  sha: 58e17e7e5017be0a801c555cd55fac1f94fb00df6f845799c3cdb68323cad265
+  type: file
+reviewed: eg3i_z---aCps_B5xgLqnh78JJ8atr_6LeJFkMt5-U4=
+status: accepted
+text: |
+  - **Given:** an operator commanding within the requirement's operating limits, whose wait is no shorter than the
+    requirement assumes.
+  - **When:** they send commands, each with a wait, and responses arrive or do not.
+  - **Then:** each command ends in its own response if one arrives within the wait, and otherwise in no answer when the
+    wait ends, not before.
+  - **Input classes:** a completion; a response other than completion; a response in the first frame after sending; a
+    later response within the wait; no response; a response to another command arriving during the wait; the same
+    command sent in succession, each with its own response; a wait other than the ground's default.
+  - **Boundaries:** a wait equal to the least the requirement assumes; a response arriving in the frame the wait ends; a
+    wait ending on a frame's end, and between two frames' ends.
+verification-justification: |
+  Settles each class from what the ground reports, taking the downlinked responses as given. It leaves unproven an
+  operator who stops waiting sooner, which no item covers, and commanding outside the operating limits.
+verification-method: test

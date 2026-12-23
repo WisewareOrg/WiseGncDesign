@@ -24,7 +24,7 @@ from fsw.mock.actuator.actuator import Actuator
 from fsw.mock.mock_gnc import Sink, Source
 from fsw.python import FrameRunner
 from ground import parameters
-from ground.conftest import NS, TlmPacker, Write
+from ground.conftest import NS, GroundRun, TlmPacker, Write, sends
 from ground.fprime_station import FprimeStation
 from ground.radio_edge import RadioEdge
 from harness.mission import member_classes
@@ -261,6 +261,33 @@ class TestBothBuildsDownlinkAlike:
 
         assert times.tolist() == [NS, 2 * NS], "one write per frame, at its frame's tag"
         assert tallies.tolist() == [2, 3], "the frame's last write"
+
+
+class TestBothBuildsAnswerAlike:
+    """What a `Ground` logs of a command it sends to each build."""
+
+    def test_a_command_the_ground_sends_is_logged_alike_on_both_builds(self, flown: Flown):
+        """`actuator.mark` sent at the ground's first tick is answered `OK` by the end of the next frame.
+
+        Args:
+            flown: the build.
+        """
+        run = GroundRun(flown.edge, sends("actuator.mark"))
+
+        flown.tick(NS, {})
+        run.tick(1)
+
+        assert run.ground.command_log == [
+            {
+                "t_s": 0.0,
+                "name": "actuator.mark",
+                "args": {},
+                "context": 1,
+                "response": "OK",
+                "response_t_s": 1.0,
+                "reason": None,
+            }
+        ], "the command is logged as sent, answered OK a frame later"
 
 
 class TestBothBuildsDownlinkTheGnc:

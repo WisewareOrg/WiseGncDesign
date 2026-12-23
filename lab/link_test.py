@@ -6,7 +6,6 @@ configuration `MockActuation`. Skipped without the deployment `just fsw` builds.
 """
 
 import math
-import re
 from collections.abc import Callable
 from pathlib import Path
 from types import ModuleType
@@ -15,7 +14,7 @@ from typing import Any
 import numpy as np
 import pytest
 
-from conftest import AdapterAndStation
+from conftest import FIRST, AdapterAndStation
 from fsw.codegen.deployment import fpp_files
 from fsw.codegen.fpp_model import read
 from fsw.mock.actuator.actuator import Actuator
@@ -23,9 +22,6 @@ from ground.fprime_station import FprimeStation
 
 NS = 1_000_000_000
 """ns per s."""
-
-DISPATCHER = "CdhCore.cmdDisp"
-"""The command dispatcher's F´ object name, as the pump and the full-queue guard name it."""
 
 
 def _health(writes: list[tuple[str, int, Any]], rate_groups: list[str]) -> list[tuple[str, int, Any]]:
@@ -39,18 +35,6 @@ def _health(writes: list[tuple[str, int, Any]], rate_groups: list[str]) -> list[
         Those of the rate groups' channels, in order.
     """
     return [write for write in writes if write[0].startswith(tuple(f"{g}." for g in rate_groups))]
-
-
-def _responses(station: FprimeStation) -> list[tuple[int, str]]:
-    """Drains the command responses, named.
-
-    Args:
-        station: the station on the copy.
-
-    Returns:
-        Each response's context and `Fw.CmdResponse` constant name, oldest first.
-    """
-    return [(context, response) for context, response, _ in station.responses()]
 
 
 def _telemetry_packets(station: FprimeStation, downlink: tuple[bytes, bytes]) -> int:
@@ -70,16 +54,6 @@ def _telemetry_packets(station: FprimeStation, downlink: tuple[bytes, bytes]) ->
     starts = np.cumsum([0, *np.frombuffer(sizes, np.uint32).tolist()])[:-1]
     descriptors = [int.from_bytes(data[start : start + width], "big") for start in starts]
     return descriptors.count(apids["FW_PACKET_TELEM"])
-
-
-def test_a_packet_larger_than_f_prime_s_buffer_is_refused_naming_its_size(fsw: ModuleType):
-    """`uplink` refuses a packet too large for the command buffer, before the dispatcher sees it.
-
-    Args:
-        fsw: the test's copy of the deployment.
-    """
-    with pytest.raises(ValueError, match="packet of 10000 bytes exceeds"):
-        fsw.uplink(bytes(10_000), 1)
 
 
 def test_each_frame_s_rate_group_writes_are_downlinked_within_its_step(
@@ -105,13 +79,12 @@ def test_each_frame_s_rate_group_writes_are_downlinked_within_its_step(
         bus: every role's bus message on its LabBusDriver port.
         wire: wires the copy to the bus.
     """
-    first = NS + 500_000_000 + 7_000
     step = wire(booted, configuration, bus)
 
-    step(first)
+    step(FIRST)
     writes = _health(decoded(station), rate_groups)
     assert writes
-    assert {t for _, t, _ in writes} == {first}
+    assert {t for _, t, _ in writes} == {FIRST}
 
     step(2 * NS)
     writes = _health(decoded(station), rate_groups)
@@ -164,25 +137,6 @@ def test_each_rate_group_runs_once_every_divider_ticks(
         assert np.diff(counts).tolist() == [1] * (len(counts) - 1), group
 
 
-def test_the_pump_raises_naming_a_queue_its_bound_leaves_holding_messages(
-    booted: ModuleType,
-    station: FprimeStation,
-):
-    """A queue still holding messages after the pump's rounds raises, naming it, never hangs.
-
-    Args:
-        booted: the test's copy of the deployment, booted idle on the case's parameters.
-        station: the station on it.
-    """
-    station.uplink("cmdDisp.CMD_NO_OP", {}, 3)
-
-    with pytest.raises(RuntimeError, match=rf"queue {re.escape(DISPATCHER)} did not drain: messages left 1, rounds 1$"):
-        booted.pump(rounds=1)
-    booted.pump()
-
-    assert _responses(station) == [(3, "OK")]
-
-
 class TestOneStepOnMockActuation:
     """One step of `MockActuation`, whose actuator mock writes a channel nearly a packet wide."""
 
@@ -206,3 +160,19 @@ class TestOneStepOnMockActuation:
         assert _telemetry_packets(self.station, downlink) >= 2, "the frame fills several telemetry packets"
         assert wide.values.tolist() == [Actuator(None).mark().wide.tolist()], "the mark's wide value comes down once"
         assert wide.times.tolist() == [NS], "it carries the step's time"
+
+    @pytest.mark.parametrize("value", [-(2**15), 2**15 - 1], ids=["least", "greatest"])
+    def test_the_f_prime_build_reads_an_i16_argument_at_its_least_and_greatest_as_sent(self, value: int):
+        """The mock actuator's echo writes the I16 it was sent, unchanged, in the frame that ran it.
+
+        Args:
+            value: the I16 sent.
+        """
+        args = self.station.dictionary.arguments("actuator.echo", {"value": value})
+        self.station.uplink("actuator.echo", args, 1)
+
+        self.adapter.tick(NS, {})
+        echoed = self.station.decode([self.station.telemetry()], ["actuator.echoed"])["actuator.echoed"]
+
+        assert echoed.values.tolist() == [value], "the channel holds the value as sent"
+        assert echoed.times.tolist() == [NS], "it carries the step's time"

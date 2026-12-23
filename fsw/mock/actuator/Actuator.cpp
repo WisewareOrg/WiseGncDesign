@@ -14,6 +14,11 @@ void Actuator::mark_cmdHandler(FwOpcodeType opCode, U32 cmdSeq) {
     this->cmdResponse_out(opCode, cmdSeq, Fw::CmdResponse::OK);
 }
 
+void Actuator::echo_cmdHandler(FwOpcodeType opCode, U32 cmdSeq, I16 value) {
+    this->tlmWrite_echoed(value);
+    this->cmdResponse_out(opCode, cmdSeq, Fw::CmdResponse::OK);
+}
+
 void Actuator::schedIn_handler(FwIndexType, U32) {
     constexpr F64 TORQUE_SCALE = 1e-3;
     this->tlmWrite_tally(++this->m_tally);

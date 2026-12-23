@@ -1,0 +1,38 @@
+active: true
+derived: false
+header: |
+  Commands the ground cannot send refused
+level: 1.11
+links:
+- SRS014: Tq19S4yR9Wg6FYdiMmry6uoxXr5J-Sc1TnAiWggu6Mo=
+normative: true
+rationale: ''
+ref: ''
+references:
+- keyword: def test_an_argument_that_does_not_fit_is_refused_naming_it
+  path: fsw/codegen/dictionary_test.py
+  sha: c2db6f345e6cf0a5d4a4769103067bde67fd0b87a9d2a7736517e38bf3cbe687
+  type: file
+- keyword: def test_a_mistyped_name_is_refused_naming_it
+  path: fsw/codegen/dictionary_test.py
+  sha: c2db6f345e6cf0a5d4a4769103067bde67fd0b87a9d2a7736517e38bf3cbe687
+  type: file
+- keyword: def test_send_refuses_a_command_the_dictionary_cannot_type_before_uplink
+  path: ground/procedures_test.py
+  sha: 730cd586897454ab0bd569985d347d1062df8e974ee7c088030e08644a743bd8
+  type: file
+reviewed: Kk5dWlvTwrjp7yphaATvtHl1zJ92XtZ1Vp1fTVvQyZo=
+status: accepted
+text: |
+  - **Given:** the ground, holding the flight software's command definitions.
+  - **When:** an operator gives the ground commands it cannot send.
+  - **Then:** the ground refuses each when it is given, naming the unknown command or the argument that does not fit,
+    and uplinks nothing for it.
+  - **Input classes:** a name the flight software does not define; a missing argument; an argument the command does not
+    declare; a value of the wrong kind for its type; a value outside its type's range; an enumerated value its type
+    lacks; text holding a character its type cannot carry.
+  - **Boundaries:** a value just past its type's least and greatest value; text one longer than its type holds.
+verification-justification: |
+  Settles each class from the ground's refusal and from what it uplinks. It leaves unproven ways of not fitting a type
+  that no class covers.
+verification-method: test

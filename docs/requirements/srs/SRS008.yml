@@ -4,7 +4,7 @@ header: |
   Event downlink: every frame
 level: 3.2
 links:
-- SYS004: FvRpDTfJDBhkS3Qafr_sDD8gakAw9TTi9_aDwZZKKEo=
+- SYS004: uZ0JC9DyhzW6NxsscrdS2WCksO0smNDw2dTKVKqf5tk=
 normative: true
 rationale: |
   The ground knows what the flight software reported only from the events that reach it, and the per-frame bound is

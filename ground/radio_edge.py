@@ -43,6 +43,8 @@ class RadioEdge(Protocol):
     def responses(self) -> list[tuple[int, str, str | None]]:
         """The command responses since the last call, oldest first.
 
+        A command the build discards before running it is never answered.
+
         Returns:
             `(context, response, reason)`: the response a name of `Fw.CmdResponse`, and why the
             flight software refused the command, when it said, else `None`.

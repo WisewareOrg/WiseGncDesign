@@ -11,10 +11,13 @@ import sys
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from types import ModuleType
+from typing import Any, NamedTuple
 
+import numpy as np
 import pytest
 
-from fsw.codegen.dictionary import Dictionary
+from conftest import WiredCopy
+from fsw.codegen.dictionary import Dictionary, Type
 from ground import parameters
 from ground.fprime_station import FprimeStation
 from lab import dictionary_path
@@ -34,6 +37,24 @@ def _id(dictionary: Dictionary, name: str) -> int:
         Its ID.
     """
     return next(i for i, p in dictionary.parameters_by_id.items() if p.name == name)
+
+
+def _image(dat: Path, configuration: str, directory: Path) -> dict[str, Any]:
+    """PrmDb's saved image, decoded by F´'s `fprime-prm-decode`, which is always given `-o`.
+
+    Args:
+        dat: the file PrmDb saved to.
+        configuration: the copy's configuration, whose dictionary decodes it.
+        directory: where the decoded image is written.
+
+    Returns:
+        Each instance's parameters by name, as the record holds them.
+    """
+    image = directory / "image.json"
+    tool = Path(sys.executable).parent / "fprime-prm-decode"
+    command = [tool, dat, "-d", dictionary_path(configuration), "-o", image]
+    subprocess.run(command, check=True, capture_output=True)
+    return json.loads(image.read_text())
 
 
 def test_a_case_s_file_boots_every_parameter_valid(
@@ -127,7 +148,6 @@ def test_prm_db_s_saved_image_decodes_to_the_edited_record(
     """Every value edited in the record is the one PrmDb holds, read back from its own image.
 
     The `.dat` is removed once booted, so the file decoded is the one `PRM_SAVE_FILE` writes.
-    F´'s `fprime-prm-decode` is always given `-o`, since it would otherwise overwrite the record.
 
     Args:
         fsw: the test's copy.
@@ -153,13 +173,60 @@ def test_prm_db_s_saved_image_decodes_to_the_edited_record(
 
     station.uplink("prmDb.PRM_SAVE_FILE", {}, 1)
     wire(fsw, configuration, bus)(NS)
-    image = tmp_path / "image.json"
-    tool = Path(sys.executable).parent / "fprime-prm-decode"
-    command = [tool, dat, "-d", dictionary_path(configuration), "-o", image]
-    subprocess.run(command, check=True, capture_output=True)
 
     assert station.responses() == [(1, "OK", None)]
-    assert json.loads(image.read_text()) == edited
+    assert _image(dat, configuration, tmp_path) == edited
+
+
+class ParameterSet(NamedTuple):
+    """The F64 parameter to set, and the values it is set to, as multiples of F64's greatest.
+
+    Attributes:
+        label: the row's name.
+        array: whether the parameter is an array of F64, rather than one F64.
+        span: the first and last element's multiple of F64's greatest, the elements between evenly spaced.
+    """
+
+    label: str
+    array: bool
+    span: tuple[float, float]
+
+
+F64_MAX = float(np.finfo(np.float64).max)
+"""The greatest F64."""
+
+PARAMETER_SETS = [
+    ParameterSet("scalar-least", False, (-1.0, -1.0)),
+    ParameterSet("scalar-greatest", False, (1.0, 1.0)),
+    ParameterSet("array", True, (-1.0, 1.0)),
+]
+"""A scalar F64 parameter at its least and its greatest, and an F64 array's distinct elements from least to greatest."""
+
+
+def _settable(dictionary: Dictionary, array: bool) -> tuple[str, str, str, tuple[int, ...]] | None:
+    """The first F64 parameter, by name, that a set command takes, scalar or array.
+
+    Args:
+        dictionary: the deployment's dictionary.
+        array: whether to find one that takes an array of two or more elements.
+
+    Returns:
+        The set command's name, its save command's name, the parameter's name as `<instance>.<parameter>`
+        and its shape; `None` when the deployment has none.
+    """
+    for parameter in sorted(dictionary.parameters_by_id.values(), key=lambda p: p.name):
+        instance = parameter.name.split(".")[0]
+        for command in dictionary.commands(instance):
+            if command.kind != "set" or command.name.removesuffix("_PRM_SET").upper() != parameter.name.upper():
+                continue
+            ftype = command.types[0] if command.types else None
+            if not isinstance(ftype, Type):
+                continue
+            dtype = ftype.dtype
+            elements = int(np.prod(dtype.shape, dtype=int))
+            if dtype.base == np.dtype(">f8") and (elements >= 2 if array else elements == 1 and not dtype.shape):
+                return command.name, command.name.replace("_SET", "_SAVE"), parameter.name, dtype.shape
+    return None
 
 
 @pytest.mark.parametrize("path", ["run_0000.prm.dat", "/run_0000.prm.dat"])
@@ -225,35 +292,108 @@ def test_a_file_s_path_longer_than_f_prime_s_file_names_is_refused_before_loadin
             fsw.boot(str(path), parameter_ids)
 
 
-def _load_file(station: FprimeStation, dictionary: Dictionary, path: Path) -> bytes:
-    """`prmDb.PRM_LOAD_FILE`'s packet, merging, its string argument serialized by hand.
+class TestPrmDbOnABootedCopy:
+    """What F´'s parameter database holds and opens, on a copy booted on the case's parameters."""
 
-    The station codes no string argument, so the packet is built here: the header the station
-    gives a command, then F´'s string, its length as `FwSizeStoreType` before its bytes, then the
-    merge enumeration's `MERGE`. A command's string holds at most `FW_CMD_STRING_MAX_SIZE`, 40
-    characters, so the path is a short relative one.
+    @pytest.fixture(autouse=True)
+    def _wired(self, wired_copy: WiredCopy, dictionary: Dictionary, prm: str, prm_record: Path, tmp_path: Path) -> None:
+        """Holds the wired copy, its station and step, the dictionary, and the case's files.
 
-    Args:
-        station: the station on the copy.
-        dictionary: the copy's dictionary.
-        path: the file to load, relative to the working directory.
+        Args:
+            wired_copy: the test's copy, booted on `prm` and wired to the bus, with its station.
+            dictionary: the copy's dictionary.
+            prm: the case's parameter file, which the copy booted.
+            prm_record: the case's parameter record, which every parameter holds.
+            tmp_path: where PrmDb's image is decoded.
+        """
+        self.copy = wired_copy
+        self.station = wired_copy.station
+        self.step = wired_copy.step
+        self.dictionary = dictionary
+        self.prm = prm
+        self.record = prm_record
+        self.directory = tmp_path
 
-    Returns:
-        The packet.
-    """
-    command = dictionary.command("prmDb.PRM_LOAD_FILE")
-    header = station.encode_command("prmDb.PRM_SAVE_FILE", {})
-    header = header[: -dictionary.type("FwOpcodeType").dtype.itemsize]
-    header += dictionary.type("FwOpcodeType").serialized([command.opcode]).tobytes()
-    name = str(path).encode()
-    size = dictionary.type("FwSizeStoreType").serialized([len(name)]).tobytes()
-    return header + size + name + bytes([0])
+    def _record_with(self, name: str, value: np.ndarray) -> dict[str, Any]:
+        """The case's record with one parameter changed.
+
+        Args:
+            name: the parameter, `<instance>.<parameter>`.
+            value: its new value.
+
+        Returns:
+            Each instance's parameters by name, as the record holds them.
+        """
+        instance, parameter = name.split(".")
+        record = json.loads(self.record.read_text())
+        [owner] = [key for key in record if key.rsplit(".", 1)[1] == instance]
+        [recorded] = [key for key in record[owner] if key.upper() == parameter.upper()]
+        record[owner][recorded] = value.tolist()
+        return record
+
+    @pytest.mark.parametrize("row", PARAMETER_SETS, ids=[row.label for row in PARAMETER_SETS])
+    def test_f_prime_stores_each_f64_value_scalar_or_array_as_set(self, row: ParameterSet):
+        """A parameter set to a value, then saved, is PrmDb's holding that value, each element of an array as sent.
+
+        The `.dat` is removed once booted, so the file decoded is the one `PRM_SAVE_FILE` writes. A
+        deployment with no F64 parameter of the row's kind skips it.
+
+        Args:
+            row: the parameter set.
+        """
+        found = _settable(self.dictionary, row.array)
+        if found is None:
+            pytest.skip(f"{self.copy.configuration} has no F64 {'array' if row.array else 'scalar'} parameter to set")
+        set_command, save_command, name, shape = found
+        value = (F64_MAX * np.linspace(*row.span, int(np.prod(shape, dtype=int)))).reshape(shape)
+        expected = self._record_with(name, value)
+        dat = Path(self.prm)
+        dat.unlink()
+
+        self.station.uplink(set_command, {"val": value}, 1)
+        self.step(NS)
+        self.station.uplink(save_command, {}, 2)
+        self.step(2 * NS)
+        self.station.uplink("prmDb.PRM_SAVE_FILE", {}, 3)
+        self.step(3 * NS)
+
+        assert self.station.responses() == [(1, "OK", None), (2, "OK", None), (3, "OK", None)], (
+            "each command is answered OK"
+        )
+        assert _image(dat, self.copy.configuration, self.directory) == expected, (
+            "the saved image holds each value as set"
+        )
+
+    @pytest.mark.parametrize(
+        ("length", "response", "event"),
+        [(239, "OK", "prmDb.PrmFileLoadComplete"), (240, "EXECUTION_ERROR", "prmDb.PrmFileReadError")],
+        ids=["longest-opened", "type-longest"],
+    )
+    def test_f_prime_reads_a_command_s_text_whole_at_239_and_240_bytes(self, length: int, response: str, event: str):
+        """A file name of 239 bytes arrives equal and is opened; one of 240 arrives whole and is not.
+
+        F´ opens no name of 240 bytes (`FileNameStringSize`, its terminator included), so that PrmDb answers
+        `EXECUTION_ERROR` with `PrmFileReadError`, rather than `FORMAT_ERROR`, shows the text arrived whole.
+
+        Args:
+            length: the file name's length in bytes.
+            response: the response PrmDb gives.
+            event: the event PrmDb raises.
+        """
+        path = _of_length(Path(self.prm).parent, length, "x")
+        shutil.copyfile(self.prm, path)
+
+        self.station.uplink("prmDb.PRM_LOAD_FILE", {"fileName": str(path), "merge": "MERGE"}, 1)
+        self.step(NS)
+
+        assert self.station.responses() == [(1, response, None)], "PrmDb answers as the row says"
+        raised = {record.name for record in self.station.events([self.station.telemetry()])}
+        assert event in raised, "PrmDb raises the row's event"
 
 
 def test_the_sandbox_is_the_case_s_directory(
     fsw: ModuleType,
     station: FprimeStation,
-    dictionary: Dictionary,
     tmp_path: Path,
     prm: str,
     parameter_ids: list[int],
@@ -269,7 +409,6 @@ def test_the_sandbox_is_the_case_s_directory(
     Args:
         fsw: the test's copy.
         station: the station on it.
-        dictionary: the copy's dictionary.
         tmp_path: the test's directory, holding the case's directory `case` and `elsewhere`.
         prm: the case's parameter file, in `case`.
         parameter_ids: every parameter's ID, which boot holds valid.
@@ -291,9 +430,9 @@ def test_the_sandbox_is_the_case_s_directory(
     step = wire(fsw, configuration, bus)
     station.uplink("prmDb.PRM_SAVE_FILE", {}, 1)
     step(NS)
-    fsw.uplink(_load_file(station, dictionary, Path("elsewhere/outside.dat")), 2)
+    station.uplink("prmDb.PRM_LOAD_FILE", {"fileName": "elsewhere/outside.dat", "merge": "MERGE"}, 2)
     step(2 * NS)
-    fsw.uplink(_load_file(station, dictionary, Path("case/beside.dat")), 3)
+    station.uplink("prmDb.PRM_LOAD_FILE", {"fileName": "case/beside.dat", "merge": "MERGE"}, 3)
     step(3 * NS)
 
     assert station.responses() == [(1, "OK", None), (2, "EXECUTION_ERROR", None), (3, "OK", None)]

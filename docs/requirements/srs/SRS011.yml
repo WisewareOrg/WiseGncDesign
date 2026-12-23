@@ -1,0 +1,21 @@
+active: true
+derived: false
+header: |
+  Command uplink: as sent
+level: 5.1
+links:
+- SYS005: dTWyYI8WXIffQ5NBf2fwe2FZvClCKuMl4Qjg8Z4omXE=
+normative: true
+rationale: |
+  A command run with other values, or not run, is not the command the operator sent, and its response would tell them
+  theirs had run. When it runs is bounded by the answer deadline, since a command answered in time has run in time.
+ref: ''
+reviewed: Wi_Wg_-U2LuFPdhPqDFFoAulW01r5k_EzuR3_yz7zxI=
+status: accepted
+text: |
+  Within the flight software's operating limits, the flight software shall run each command the ground sends for an
+  operator, with the operator's argument values in their declared types.
+verification-justification: |
+  Settled by the tests its verification item references, from what the flight software runs. It does not establish
+  argument types no command declares, nor commanding outside the operating limits.
+verification-method: test

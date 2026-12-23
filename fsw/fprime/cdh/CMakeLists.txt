@@ -10,6 +10,7 @@ register_fprime_module(
     Os
     Drv_ByteStreamDriverModel
     Svc_FprimeProtocol
+    Svc_Subtopologies_ComFprime_ComFprimeConfig
 )
 
 # fsw.codegen.bus_converter generates Cdh.BusConverter and its test pins into this build directory.

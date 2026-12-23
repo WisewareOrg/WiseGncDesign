@@ -5,63 +5,57 @@ to WiseFsw's also needs the deployment `just fsw` builds, and skips without it.
 """
 
 import json
+import re
 import shutil
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import Any, NamedTuple
 
 import numpy as np
 import pytest
 
-from fsw.codegen.dictionary import Channel, Dictionary, StringChannel
+from conftest import render_mock_dictionary
+from fsw.codegen.dictionary import Channel, Dictionary, StringChannel, unqualified
 from fsw.codegen.fpp_model import Instance
 from fsw.mock import ARGS, MOCK
 
 
-def test_from_component_writes_nothing_beside_the_model_and_generates_once_per_content(
-    tmp_path: Path, render_mock: Callable[..., Dictionary]
-):
+def test_from_component_writes_nothing_beside_the_model_and_generates_once_per_content(tmp_path: Path):
     """The deployment is never written in the model's directory; a second call is the cached one.
 
     Args:
         tmp_path: where the mock's model is written.
-        render_mock: renders the mock.
     """
-    first = render_mock(tmp_path)
+    first = render_mock_dictionary(tmp_path)
 
     assert sorted(p.name for p in tmp_path.iterdir()) == ["Extra.fppi", "Mock.fpp"]
-    assert render_mock(tmp_path) is first
+    assert render_mock_dictionary(tmp_path) is first
     assert first.metadata["deploymentName"] == "PyMock.PyMock"
 
 
-def test_from_component_regenerates_when_a_group_beside_the_model_changes(
-    tmp_path: Path, render_mock: Callable[..., Dictionary]
-):
+def test_from_component_regenerates_when_a_group_beside_the_model_changes(tmp_path: Path):
     """An edited `.fppi` the component includes gives a new dictionary with the edit.
 
     Args:
         tmp_path: where the mock's model is written.
-        render_mock: renders the mock.
     """
-    before = render_mock(tmp_path)
+    before = render_mock_dictionary(tmp_path)
 
-    after = render_mock(tmp_path, extra=(("extra", "other"),))
+    after = render_mock_dictionary(tmp_path, extra=(("extra", "other"),))
 
     assert after is not before
     assert "other" in after.entries("mock")["channels"]
     assert "extra" not in after.entries("mock")["channels"]
 
 
-def test_from_component_raises_with_the_tool_s_error_for_a_bad_model(
-    tmp_path: Path, render_mock: Callable[..., Dictionary]
-):
+def test_from_component_raises_with_the_tool_s_error_for_a_bad_model(tmp_path: Path):
     """A model `fpp-to-dict` rejects raises, naming the component and carrying the tool's stderr.
 
     Args:
         tmp_path: where the mock's model is written.
-        render_mock: renders the mock.
     """
     with pytest.raises(RuntimeError, match=r"(?s)rejected Mock\.Mock.*symbol Missing"):
-        render_mock(tmp_path, ("telemetry count: U8", "telemetry count: Missing"))
+        render_mock_dictionary(tmp_path, ("telemetry count: U8", "telemetry count: Missing"))
 
 
 def test_arguments_are_typed_as_f_prime_s_handler_gets_them(mock_dictionary: Dictionary):
@@ -83,38 +77,166 @@ def test_arguments_are_typed_as_f_prime_s_handler_gets_them(mock_dictionary: Dic
     assert args["count"] == 7
 
 
-@pytest.mark.parametrize(
-    ("args", "match"),
-    [
-        ({k: v for k, v in ARGS.items() if k != "mode"}, r"takes \['gain'"),
-        (ARGS | {"extra": 1}, r"takes \['gain'"),
-        (ARGS | {"offset": [1.0, 2.0]}, "parameter offset"),
-    ],
-    ids=["missing", "extra", "short-array"],
-)
-def test_arguments_that_will_not_fit_are_refused_naming_what(mock_dictionary: Dictionary, args: dict, match: str):
-    """Missing arguments, or one that does not fit its type, raise naming it.
+FLOAT32_MAX = float(np.finfo(np.float32).max)
+"""The greatest F32, as a Python float."""
+
+FLOAT32_OVERFLOW = FLOAT32_MAX + 2.0**103
+"""The least value that rounds to an infinity in F32: the greatest plus half an ulp."""
+
+FLOAT64_MAX = float(np.finfo(np.float64).max)
+"""The greatest F64."""
+
+TEXT_SIZE = 256
+"""The size in bytes of `label`'s text, F´'s default string size."""
+
+BASE = {
+    "mock.setMock": ARGS,
+    "mock.bounds": {"i16": 0, "i32": 0, "u32": 0},
+    "mock.label": {"note": ""},
+}
+"""Each command's full arguments, which a row overrides one of."""
+
+
+class Bound(NamedTuple):
+    """A type's least and greatest value in one parameter.
+
+    Attributes:
+        label: the type.
+        command: the command whose parameter holds it.
+        param: the parameter.
+        least: the type's least value.
+        greatest: the type's greatest value.
+    """
+
+    label: str
+    command: str
+    param: str
+    least: Any
+    greatest: Any
+
+
+BOUNDS = [
+    Bound("U8", "mock.setMock", "count", 0, 255),
+    Bound("I16", "mock.bounds", "i16", -(2**15), 2**15 - 1),
+    Bound("I32", "mock.bounds", "i32", -(2**31), 2**31 - 1),
+    Bound("U32", "mock.bounds", "u32", 0, 2**32 - 1),
+    Bound("F32", "mock.setMock", "gain", -FLOAT32_MAX, FLOAT32_MAX),
+    Bound("F64-array", "mock.setMock", "offset", np.full(3, -FLOAT64_MAX), np.full(3, FLOAT64_MAX)),
+    Bound("enum", "mock.setMock", "mode", "slow", "fast"),
+    Bound("text", "mock.label", "note", "", "x" * (TEXT_SIZE - 2) + "é"),
+]
+"""Each type's least and greatest value."""
+
+
+def _past(row: Bound) -> dict[str, Any]:
+    """The values just past a type's least and greatest, for a type that has such values.
 
     Args:
-        mock_dictionary: the mock's dictionary.
-        args: the arguments.
-        match: what the error names.
+        row: the type's bounds.
+
+    Returns:
+        By `least` or `greatest`: an integer's value one past, F32's value that rounds to an
+        infinity, text one byte longer than it holds; none for F64 or an enumeration.
     """
-    with pytest.raises(ValueError, match=match):
-        mock_dictionary.arguments("mock.setMock", args)
+    match row.label:
+        case "U8" | "I16" | "I32" | "U32":
+            return {"least": row.least - 1, "greatest": row.greatest + 1}
+        case "F32":
+            return {"least": -FLOAT32_OVERFLOW, "greatest": FLOAT32_OVERFLOW}
+        case "text":
+            return {"greatest": row.greatest + "x"}
+        case _:
+            return {}
 
 
-def test_a_command_with_a_parameter_type_not_coded_loads_and_refuses_its_arguments(
-    mock_dictionary: Dictionary,
-):
-    """A string parameter does not stop the load; typing that command's arguments is refused.
+class Refused(NamedTuple):
+    """Arguments that do not fit, and what the refusal names.
+
+    Attributes:
+        label: the row's name.
+        command: the command.
+        args: its arguments.
+        match: what the error names, as a pattern.
+    """
+
+    label: str
+    command: str
+    args: Mapping[str, Any]
+    match: str
+
+
+PAST = [
+    Refused(
+        f"{row.label}-past-{end}",
+        row.command,
+        BASE[row.command] | {row.param: value},
+        rf"{re.escape(row.command)} parameter {row.param}",
+    )
+    for row in BOUNDS
+    for end, value in _past(row).items()
+]
+"""Each value just past a type's least or greatest, in the arguments that hold it."""
+
+REFUSED = [
+    Refused("missing", "mock.setMock", {k: v for k, v in ARGS.items() if k != "mode"}, r"takes \[[^\]]*\].*\bmode\b"),
+    Refused("extra", "mock.setMock", ARGS | {"extra": 1}, r"takes \[[^\]]*\].*\bextra\b"),
+    Refused("short-array", "mock.setMock", ARGS | {"offset": [1.0, 2.0]}, "parameter offset"),
+    Refused("wrong-kind", "mock.setMock", ARGS | {"gain": "fast"}, r"mock\.setMock parameter gain"),
+    Refused("enum-lacking", "mock.setMock", ARGS | {"mode": "medium"}, r"mock\.setMock parameter mode"),
+    Refused("text-nul", "mock.label", {"note": "a\0b"}, r"mock\.label parameter note"),
+    *PAST,
+]
+"""Each way arguments do not fit: the classes, and each value just past a type's bounds."""
+
+
+@pytest.fixture(scope="module")
+def bounds_dictionary(tmp_path_factory: pytest.TempPathFactory) -> Dictionary:
+    """The mock's dictionary, rendered once, with a command of an I16, an I32 and a U32.
 
     Args:
-        mock_dictionary: the mock's dictionary, whose `label` takes a string.
+        tmp_path_factory: makes the directory the mock is written into.
+
+    Returns:
+        The dictionary.
     """
-    assert mock_dictionary.command("mock.label").types is None
-    with pytest.raises(ValueError, match=r"mock\.label has a parameter type .* does not code"):
-        mock_dictionary.arguments("mock.label", {"note": "hello"})
+    label = "sync command label(note: string)"
+    return render_mock_dictionary(
+        tmp_path_factory.mktemp("bounds"),
+        (label, f"{label}\n    sync command bounds(i16: I16, i32: I32, u32: U32)"),
+    )
+
+
+class TestArguments:
+    """`Dictionary.arguments`, which both builds type an operator's values with."""
+
+    @pytest.mark.parametrize("end", ["least", "greatest"])
+    @pytest.mark.parametrize("row", BOUNDS, ids=[row.label for row in BOUNDS])
+    def test_each_type_s_least_and_greatest_value_is_typed_as_given(
+        self, bounds_dictionary: Dictionary, row: Bound, end: str
+    ):
+        """A value at the least or greatest its type holds is typed to the same value.
+
+        Args:
+            bounds_dictionary: the mock's dictionary with the `bounds` command.
+            row: the type's bounds.
+            end: which of them is typed.
+        """
+        value = getattr(row, end)
+
+        typed = bounds_dictionary.arguments(row.command, BASE[row.command] | {row.param: value})
+
+        np.testing.assert_array_equal(typed[row.param], value, err_msg=f"{row.label} comes back as given")
+
+    @pytest.mark.parametrize("case", REFUSED, ids=[case.label for case in REFUSED])
+    def test_an_argument_that_does_not_fit_is_refused_naming_it(self, bounds_dictionary: Dictionary, case: Refused):
+        """Arguments missing, undeclared, of the wrong kind or outside the type raise naming what.
+
+        Args:
+            bounds_dictionary: the mock's dictionary with the `bounds` command.
+            case: the arguments and what the error names.
+        """
+        with pytest.raises(ValueError, match=case.match):
+            bounds_dictionary.arguments(case.command, case.args)
 
 
 def test_a_mistyped_name_is_refused_naming_it(mock_dictionary: Dictionary):
@@ -145,16 +267,13 @@ def test_values_in_the_channel_s_type_come_back_in_one_batch_with_their_units(
     assert mock.channels_by_id[offset.id] is offset
 
 
-def test_a_channel_s_units_follow_its_placeholder_whatever_the_placeholder_holds(
-    tmp_path: Path, render_mock: Callable[..., Dictionary]
-):
+def test_a_channel_s_units_follow_its_placeholder_whatever_the_placeholder_holds(tmp_path: Path):
     """A format spec inside the placeholder does not lose the units.
 
     Args:
         tmp_path: where the mock's model is written.
-        render_mock: renders the mock.
     """
-    mock = render_mock(tmp_path, ('format "{} rad"', 'format "{.3f} rad"'))
+    mock = render_mock_dictionary(tmp_path, ('format "{} rad"', 'format "{.3f} rad"'))
 
     assert mock.channel("mock.gain").units == "rad"
 
@@ -248,17 +367,14 @@ def test_a_written_value_that_will_not_fit_fails_naming_the_channel(
         mock_dictionary.channel(channel).pack_many(values)
 
 
-def test_a_channel_of_a_type_not_coded_is_refused_at_load_naming_channel_and_type(
-    tmp_path: Path, render_mock: Callable[..., Dictionary]
-):
+def test_a_channel_of_a_type_not_coded_is_refused_at_load_naming_channel_and_type(tmp_path: Path):
     """A struct channel fails the dictionary's load, naming the channel and its type.
 
     Args:
         tmp_path: where the mock's model is written.
-        render_mock: renders the mock.
     """
     with pytest.raises(ValueError, match=r"channel mock\.count has type Mock\.Pair"):
-        render_mock(
+        render_mock_dictionary(
             tmp_path,
             ("  passive", "  struct Pair { a: F64, b: F64 }\n\n  passive"),
             ("telemetry count: U8", "telemetry count: Pair"),
@@ -276,40 +392,36 @@ def test_a_channel_of_a_type_not_coded_is_refused_at_load_naming_channel_and_typ
     ],
     ids=["channel-renamed", "channel-retyped", "units", "parameter-renamed", "constant-added"],
 )
-def test_entries_differ_when_the_contract_does(
-    tmp_path: Path, render_mock: Callable[..., Dictionary], before: str, after: str
-):
+def test_entries_differ_when_the_contract_does(tmp_path: Path, before: str, after: str):
     """Each change to a name, a type, a format or an enum shows in `entries`.
 
     Args:
         tmp_path: where the two models are written.
-        render_mock: renders the mock.
         before: the text the change replaces.
         after: what it becomes.
     """
     (tmp_path / "a").mkdir()
     (tmp_path / "b").mkdir()
 
-    changed = render_mock(tmp_path / "b", (before, after))
+    changed = render_mock_dictionary(tmp_path / "b", (before, after))
 
-    assert render_mock(tmp_path / "a").entries("mock") != changed.entries("mock")
+    assert render_mock_dictionary(tmp_path / "a").entries("mock") != changed.entries("mock")
 
 
-def test_entries_are_equal_when_only_ids_and_opcodes_differ(tmp_path: Path, render_mock: Callable[..., Dictionary]):
+def test_entries_are_equal_when_only_ids_and_opcodes_differ(tmp_path: Path):
     """A channel ID and an opcode set by hand leave `entries` unchanged.
 
     Args:
         tmp_path: where the mock's model is written.
-        render_mock: renders the mock.
     """
     (tmp_path / "a").mkdir()
     (tmp_path / "b").mkdir()
-    moved = render_mock(
+    moved = render_mock_dictionary(
         tmp_path / "b",
         ('format "{} rad"', 'id 0x20 format "{} rad"'),
         ("      count: U8\n    )", "      count: U8\n    ) opcode 5"),
     )
-    original = render_mock(tmp_path / "a")
+    original = render_mock_dictionary(tmp_path / "a")
 
     assert moved.channel("mock.gain").id != original.channel("mock.gain").id
     assert moved.entries("mock") == original.entries("mock")
@@ -323,16 +435,15 @@ _PARAMETERS = """    param get port prmGetOut
 """Parameters given to the mock, with the ports a component with parameters needs."""
 
 
-def test_each_parameter_is_listed_by_id_with_its_name(tmp_path: Path, render_mock: Callable[..., Dictionary]):
+def test_each_parameter_is_listed_by_id_with_its_name(tmp_path: Path):
     """The mock's two parameters come by ID, named `mock.<parameter>`; their commands are marked.
 
     Instanced at base ID 0x2000, the two parameters are 0x2000 and 0x2001.
 
     Args:
         tmp_path: where the mock's model is written.
-        render_mock: renders the mock.
     """
-    mock = render_mock(tmp_path, ("    time get port", _PARAMETERS + "    time get port"), base_id=0x2000)
+    mock = render_mock_dictionary(tmp_path, ("    time get port", _PARAMETERS + "    time get port"), base_id=0x2000)
 
     named = {p.name: p for p in mock.parameters_by_id.values()}
 
@@ -347,17 +458,14 @@ def test_each_parameter_is_listed_by_id_with_its_name(tmp_path: Path, render_moc
     assert mock.command("mock.setMock").kind == "sync"
 
 
-def test_a_parameter_of_a_type_not_coded_does_not_stop_the_dictionary_loading(
-    tmp_path: Path, render_mock: Callable[..., Dictionary]
-):
-    """A struct and a string parameter load: no consumer reads a parameter's type.
+def test_a_parameter_of_a_type_not_coded_does_not_stop_the_dictionary_loading(tmp_path: Path):
+    """A struct and a string parameter load, and the command that sets the struct refuses its arguments.
 
     Args:
         tmp_path: where the mock's model is written.
-        render_mock: renders the mock.
     """
     added = "    param pair: Pair\n    param label: string\n"
-    mock = render_mock(
+    mock = render_mock_dictionary(
         tmp_path,
         ("  passive", "  struct Pair { a: F64, b: F64 }\n\n  passive"),
         ("    time get port", _PARAMETERS + added + "    time get port"),
@@ -366,6 +474,10 @@ def test_a_parameter_of_a_type_not_coded_does_not_stop_the_dictionary_loading(
     names = {p.name for p in mock.parameters_by_id.values()}
 
     assert {"mock.pair", "mock.label"} <= names
+    with pytest.raises(
+        ValueError, match=r"mock\.PAIR_PRM_SET has a parameter type the dictionary module does not code"
+    ):
+        mock.arguments("mock.PAIR_PRM_SET", {"val": {"a": 1.0, "b": 2.0}})
 
 
 def test_every_gnc_instance_s_generated_dictionary_is_wise_fsw_s_entries_and_parameter_ids(
@@ -410,6 +522,37 @@ def test_every_gnc_instance_s_generated_dictionary_is_wise_fsw_s_entries_and_par
         assert expected["channels"] or expected["commands"] or ids(wise_fsw, short), instance.name
         assert generated.entries(short) == expected, instance.name
         assert ids(generated, short) == ids(wise_fsw, short), instance.name
+
+
+def test_no_command_text_is_larger_than_the_one_the_f_prime_configuration_reads_whole(dictionary: Dictionary):
+    """Every command's text parameter holds at most what `PRM_LOAD_FILE`'s file name does.
+
+    The deployment's configuration sets F´'s command string size to `FileNameStringSize`, the size of
+    that file name; a text parameter declared larger would not be read whole.
+
+    Args:
+        dictionary: the dictionary the configuration's F´ build generated.
+    """
+    commands = json.loads(dictionary.path.read_text())["commands"]
+    texts = {
+        unqualified(command["name"]): {
+            param["name"]: param["type"]["size"]
+            for param in command["formalParams"]
+            if param["type"].get("kind") == "string"
+        }
+        for command in commands
+    }
+    assert "fileName" in texts.get("prmDb.PRM_LOAD_FILE", {}), "PRM_LOAD_FILE's file name is a text parameter"
+    limit = texts["prmDb.PRM_LOAD_FILE"]["fileName"]
+
+    larger = [
+        f"{name} parameter {param} holds {size} bytes, more than the {limit} the build reads"
+        for name, params in texts.items()
+        for param, size in params.items()
+        if size > limit
+    ]
+
+    assert not larger, "; ".join(larger)
 
 
 def test_a_configuration_s_dictionary_is_its_own_deployment_generated_once_per_content(
@@ -493,34 +636,34 @@ class TestStringChannels:
 @pytest.mark.parametrize(
     "build",
     [
-        lambda tmp_path, render_mock: (
-            Dictionary(given := Path(shutil.copy(render_mock(tmp_path / "source").path, tmp_path / "given.json"))),
+        lambda tmp_path: (
+            Dictionary(
+                given := Path(shutil.copy(render_mock_dictionary(tmp_path / "source").path, tmp_path / "given.json"))
+            ),
             given.resolve(),
         ),
-        lambda tmp_path, render_mock: (render_mock(tmp_path / "mock"), None),
-        lambda tmp_path, render_mock: (Dictionary.from_sub_topology("MockFrame", contract=MOCK), None),
+        lambda tmp_path: (render_mock_dictionary(tmp_path / "mock"), None),
+        lambda tmp_path: (Dictionary.from_sub_topology("MockFrame", contract=MOCK), None),
     ],
     ids=["read_from_a_path", "from_component", "from_sub_topology"],
 )
 def test_a_dictionary_holds_the_file_it_was_read_from_and_a_generated_one_s_file_lasts(
     tmp_path: Path,
-    render_mock: Callable[..., Dictionary],
-    build: Callable[[Path, Callable[..., Dictionary]], tuple[Dictionary, Path | None]],
+    build: Callable[[Path], tuple[Dictionary, Path | None]],
 ):
     """`path` is a resolved file that parses as the dictionary JSON, and stays so after another is generated.
 
     Args:
         tmp_path: where the models and the given file are written.
-        render_mock: renders the mock.
         build: makes the dictionary under test, and the file it was read from when it was read from one.
     """
     (tmp_path / "source").mkdir()
     (tmp_path / "mock").mkdir()
     (tmp_path / "other").mkdir()
-    dictionary, given = build(tmp_path, render_mock)
+    dictionary, given = build(tmp_path)
     first = dictionary.path.read_text()
 
-    render_mock(tmp_path / "other", base_id=0x2000)
+    render_mock_dictionary(tmp_path / "other", base_id=0x2000)
 
     assert given is None or dictionary.path == given, "a dictionary read from a file holds that file"
     assert dictionary.path == dictionary.path.resolve(), "the path is resolved"

@@ -24,7 +24,7 @@ from fsw.codegen.fpp_model import Instance
 from fsw.mock import edited
 
 if TYPE_CHECKING:
-    from fsw.codegen.dictionary import Dictionary
+    from fsw.codegen.dictionary import Dictionary, EventRecord
     from fsw.codegen.fpp_model import Model
     from fsw.codegen.roles import Role
     from ground.fprime_station import FprimeStation
@@ -96,40 +96,28 @@ def mock_dictionary() -> Dictionary:
     return Dictionary.from_component([_MOCK], _INSTANCE)
 
 
-@pytest.fixture
-def render_mock() -> Callable[..., Dictionary]:
-    """Renders an edited mock and gives its dictionary.
+def render_mock_dictionary(
+    directory: Path,
+    *edits: tuple[str, str],
+    extra: tuple[tuple[str, str], ...] = (),
+    base_id: int = 0x1000,
+) -> Dictionary:
+    """Writes the edited mock into the directory and generates its dictionary.
+
+    Args:
+        directory: where `Mock.fpp` and `Extra.fppi` are written.
+        *edits: `Mock.fpp`'s edits, each `(old, new)` as `fsw.mock.edited` applies it.
+        extra: `Extra.fppi`'s edits.
+        base_id: the instance's base ID.
 
     Returns:
-        A function taking the directory the model and its `Extra.fppi` are written into, then
-        `Mock.fpp`'s edits, `extra`, `Extra.fppi`'s edits, and `base_id`, the instance's base ID,
-        each edit `(old, new)` as `fsw.mock.edited` applies it, and giving the dictionary
-        `from_component` generates.
+        The dictionary `from_component` generates.
     """
     from fsw.codegen.dictionary import Dictionary
 
-    def render(
-        directory: Path,
-        *edits: tuple[str, str],
-        extra: tuple[tuple[str, str], ...] = (),
-        base_id: int = 0x1000,
-    ) -> Dictionary:
-        """Writes the edited mock into the directory and generates its dictionary.
-
-        Args:
-            directory: where `Mock.fpp` and `Extra.fppi` are written.
-            *edits: `Mock.fpp`'s edits.
-            extra: `Extra.fppi`'s edits.
-            base_id: the instance's base ID.
-
-        Returns:
-            The dictionary.
-        """
-        (directory / "Mock.fpp").write_text(edited(_MOCK.read_text(), *edits))
-        (directory / "Extra.fppi").write_text(edited(_MOCK.with_name("Extra.fppi").read_text(), *extra))
-        return Dictionary.from_component([directory / "Mock.fpp"], _INSTANCE._replace(base_id=base_id))
-
-    return render
+    (directory / "Mock.fpp").write_text(edited(_MOCK.read_text(), *edits))
+    (directory / "Extra.fppi").write_text(edited(_MOCK.with_name("Extra.fppi").read_text(), *extra))
+    return Dictionary.from_component([directory / "Mock.fpp"], _INSTANCE._replace(base_id=base_id))
 
 
 @pytest.fixture
@@ -175,6 +163,60 @@ def station(fsw: FswExtension, dictionary: Dictionary) -> FprimeStation:
     from ground.fprime_station import FprimeStation
 
     return FprimeStation(fsw, dictionary)
+
+
+FIRST = 1_500_007_000
+"""ns, the first frame's time: the first tick the deployment steps at."""
+
+
+class WiredCopy(NamedTuple):
+    """A booted copy wired to the bus, with its station.
+
+    Attributes:
+        fsw: the copy, booted.
+        station: the station on it.
+        configuration: the copy's configuration.
+        step: steps the copy at `t_ns`, writing the wired bus into its buffers first.
+        events: drains the station's downlink as events, oldest first.
+    """
+
+    fsw: FswExtension
+    station: FprimeStation
+    configuration: str
+    step: Callable[..., int]
+    events: Callable[[], list[EventRecord]]
+
+
+@pytest.fixture
+def wired_copy(
+    booted: FswExtension,
+    station: FprimeStation,
+    configuration: str,
+    bus: list[tuple[int, bytes]],
+    wire: Callable[..., Callable[..., int]],
+) -> WiredCopy:
+    """The test's booted copy wired to the bus, with its station, its step and its event drain.
+
+    Args:
+        booted: the test's copy, booted idle on the case's parameters.
+        station: the station on it.
+        configuration: the copy's configuration.
+        bus: every role's bus message on its LabBusDriver port.
+        wire: wires the copy to the bus.
+
+    Returns:
+        The copy, its station, its configuration, its step and its event drain.
+    """
+
+    def events() -> list[EventRecord]:
+        """Drains the station's downlink as events.
+
+        Returns:
+            Every event downlinked since the last drain, oldest first.
+        """
+        return station.events([station.telemetry()])
+
+    return WiredCopy(booted, station, configuration, wire(booted, configuration, bus), events)
 
 
 class Booted(NamedTuple):

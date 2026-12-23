@@ -1,16 +1,13 @@
 module Cdh {
 
-  @ The radio driver stand-in on the downlink: takes F´'s framed bytes within the step and holds them for the lab's
-  @ receiver. It also hands the ground's commands to the dispatcher.
+  @ The radio driver stand-in: hands the ground's bytes to the com stub as a byte-stream driver hands what it reads,
+  @ and holds each frame F´ downlinks for the lab's receiver
   passive component GroundLink {
-    @ Command packets to the dispatcher
-    output port cmdOut: Fw.Com
-    @ Each command's response, by the ground's context
-    sync input port cmdResponseIn: Fw.CmdResponse
-    @ Framed bytes from the com stub, sent synchronously
-    guarded input port $send: Drv.ByteStreamSend
-    @ The radio's ready signal, sent once when it starts
-    output port ready: Drv.ByteStreamReady
+    import Drv.ByteStreamDriver
+    @ Receive buffers, from the comms pool
+    output port allocate: Fw.BufferGet
+    @ Receive buffers back to the comms pool
+    output port deallocate: Fw.BufferSend
   }
 
 }

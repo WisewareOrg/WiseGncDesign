@@ -16,20 +16,23 @@ Sim::Cooperative g_cooperative;
 bool g_booted = false;
 bool g_stepped = false;
 
-//! What the flight downlinked and answered since Python last took it, copied from GroundLink as it fills.
-std::vector<U8> g_downlink;
-std::vector<Response> g_responses;
+//! The rounds a pump runs before it gives up on a queue. Each round takes at least one message off a queue. Within
+//! the operating limits (fsw/README.md: fewer than 10 commands between steps, at most one ID filter) a pump takes
+//! off at most 315: the dispatcher's 27 (9 commands, each with its seqCmdBuff, handler message and compCmdStat),
+//! 9 handler messages on other components' queues, 99 on the events queue (9 commands of 10 each, with
+//! DUMP_FILTER_STATE and one ID filter the most, and 9 of boot's), and at ComQueue 90 event packets and 90
+//! statuses. The margin is 685; one more round raises, naming the queue.
+constexpr FwSignedSizeType MAX_ROUNDS = 1000;
 
-//! Copies GroundLink's frames and responses out and empties it.
+//! What the flight downlinked since Python last took it, copied from GroundLink as it fills.
+std::vector<U8> g_downlink;
+
+//! Copies GroundLink's frames out and empties it.
 void drain() {
     Cdh::GroundLink& link = WiseFsw::groundLink;
     const Fw::ConstByteArray bytes = link.downlinked();
     g_downlink.insert(g_downlink.end(), bytes.bytes, bytes.bytes + bytes.size);
     link.clearDownlink();
-    Cdh::GroundLink::Response response{};
-    while (link.dequeueResponse(response) == Fw::Success::SUCCESS) {
-        g_responses.push_back({response.context, response.response});
-    }
 }
 
 //! Refuses a buffer on a port LabBusDriver lacks, on one that has one, or after the first step; the
@@ -47,10 +50,15 @@ void checkBufferPort(FwIndexType port, bool (Bus::LabBusDriver::*has)(FwIndexTyp
     }
 }
 
-//! Runs the active components for `rounds` rounds, and raises a queue that reached its depth or did not drain,
-//! naming it.
-void pumpOrRaise(int rounds = Sim::Cooperative::MAX_ROUNDS) {
-    const Os::Queue* stuck = g_cooperative.pump(rounds);
+//! Runs the active components round by round, draining GroundLink after each, until no queue they drain holds a
+//! message, and raises a queue that reached its depth or did not drain, naming it.
+void pumpOrRaise() {
+    const Os::Queue* stuck = g_cooperative.pumpRound();
+    drain();
+    for (FwSignedSizeType round = 1; stuck != nullptr && round < MAX_ROUNDS; round++) {
+        stuck = g_cooperative.pumpRound();
+        drain();
+    }
     const Os::Queue* full = g_cooperative.full();
     if (full != nullptr) {
         throw std::runtime_error("queue " + std::string(full->getName().toChar()) + " reached its depth " +
@@ -60,15 +68,11 @@ void pumpOrRaise(int rounds = Sim::Cooperative::MAX_ROUNDS) {
     if (stuck != nullptr) {
         throw std::runtime_error("queue " + std::string(stuck->getName().toChar()) + " did not drain: messages left " +
                                  std::to_string(stuck->getMessagesAvailable()) + ", rounds " +
-                                 std::to_string(rounds));
+                                 std::to_string(MAX_ROUNDS));
     }
 }
 
 }  // namespace
-
-int defaultRounds() {
-    return Sim::Cooperative::MAX_ROUNDS;
-}
 
 void boot(const std::string& prm_path, const std::vector<FwPrmIdType>& parameter_ids) {
     if (g_booted) {
@@ -101,16 +105,10 @@ void boot(const std::string& prm_path, const std::vector<FwPrmIdType>& parameter
     if (!invalid.empty()) {
         throw std::runtime_error("parameters " + invalid + " are not valid after loading " + prm_path);
     }
-    drain();
 }
 
-void uplink(const U8* packet, FwSizeType size, U32 context) {
-    Fw::ComBuffer buffer;
-    if (buffer.setBuff(packet, size) != Fw::FW_SERIALIZE_OK) {
-        throw std::invalid_argument("a command packet of " + std::to_string(size) + " bytes exceeds the " +
-                                    std::to_string(buffer.getCapacity()) + "-byte buffer");
-    }
-    WiseFsw::groundLink.uplink(buffer, context);
+void uplink(const U8* bytes, FwSizeType size) {
+    WiseFsw::groundLink.uplink(bytes, size);
 }
 
 U8* receiveBuffer(FwIndexType port, FwSizeType size) {
@@ -130,27 +128,12 @@ U32 step(U64 t_ns) {
     WiseFsw::labBusDriver.push();
     WiseFsw::simTime.tick();
     pumpOrRaise();
-    drain();
     return WiseFsw::labBusDriver.takeWritten();
 }
 
-void pump(int rounds) {
-    pumpOrRaise(rounds);
-    drain();
-}
-
 std::vector<U8> takeTelemetry() {
-    // A step whose pump raised on a stuck queue left its frames in GroundLink; they come out first.
-    drain();
     std::vector<U8> taken = std::move(g_downlink);
     g_downlink.clear();
-    return taken;
-}
-
-std::vector<Response> takeResponses() {
-    drain();
-    std::vector<Response> taken = std::move(g_responses);
-    g_responses.clear();
     return taken;
 }
 

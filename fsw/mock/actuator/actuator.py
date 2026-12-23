@@ -8,7 +8,7 @@ from fsw.codegen.fpp_types import named
 
 
 class Actuator:
-    """Counts each step and mark, and sends one fixed wheel command at every step, as `Actuator.cpp` does.
+    """Counts each step and mark, echoes an I16, and sends one fixed wheel command each step, as `Actuator.cpp`.
 
     The command's element i is (i + 1) mN*m.
 
@@ -32,6 +32,17 @@ class Actuator:
         self._tally += 1
         wide = 1000.0 * self._tally + np.arange(50)
         return named("MockGnc.ActuatorTelemetry")(tally=self._tally, wide=wide)
+
+    def echo(self, value: int) -> Any:
+        """Writes its argument to `echoed`, as read.
+
+        Args:
+            value: the I16 to echo.
+
+        Returns:
+            The echoed value, written.
+        """
+        return named("MockGnc.ActuatorTelemetry")(echoed=value)
 
     def step(self, t: float) -> tuple[Any, Any]:
         """Sends the command.

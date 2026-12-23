@@ -17,6 +17,9 @@ class Actuator final : public ActuatorComponentBase {
     //! Counts the mark, and writes it wide.
     void mark_cmdHandler(FwOpcodeType opCode, U32 cmdSeq) override;
 
+    //! Writes its argument to `echoed`, as read.
+    void echo_cmdHandler(FwOpcodeType opCode, U32 cmdSeq, I16 value) override;
+
     U32 m_tally = 0;
 };
 

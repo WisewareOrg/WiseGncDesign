@@ -3,29 +3,41 @@
 The codec runs against a mock component's dictionary, generated from FPP alone. The packets that
 reach the deployment crafted or malformed are made from F´'s own `cmdDisp.CMD_TEST_CMD_1`, which
 every deployment has; they need the deployment `just fsw` builds, and skip without it. What every
-build decodes alike is `radio_edge_test.py`'s; this file holds the station's packet layout and its
-refusals.
+build decodes alike is `radio_edge_test.py`'s; this file holds the station's packet layout, its
+refusals and how it answers each command.
 """
 
 import json
 import struct
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from pathlib import Path
 from types import ModuleType
 from typing import Any, NamedTuple
 
 import numpy as np
 import pytest
 
-from fsw.codegen.deployment import gnc_instances
-from fsw.codegen.dictionary import Dictionary, EventRecord
+from conftest import FIRST, WiredCopy
+from fsw.codegen.dictionary import Dictionary, EventRecord, unqualified
 from fsw.mock import ARGS
 from ground.conftest import NS, TlmPacker
 from ground.fprime_station import FprimeStation
 from lab import dictionary_path
-from lab.power_cycle import power_cycle
 
 TEST_COMMAND = "cmdDisp.CMD_TEST_CMD_1"
 """F´'s CommandDispatcher's test command, which takes arguments, in every deployment."""
+
+NO_OP = "cmdDisp.CMD_NO_OP"
+"""F´'s CommandDispatcher's no-op command, which takes no argument and completes."""
+
+TEST_ARGS = {"arg1": 1, "arg2": 1.5, "arg3": 1}
+"""`TEST_COMMAND`'s arguments."""
+
+SET_ID_FILTER = "events.SET_ID_FILTER"
+"""The event manager's command that sets one event ID's filter."""
+
+UNUSED_EVENT_ID = 2**32 - 1
+"""An event ID no event of the deployment uses."""
 
 GAIN = "mock.gain"
 """A channel of the mock whose value is an F32."""
@@ -72,22 +84,123 @@ MALFORMED = [
 """Each way a packet is not one whole event."""
 
 
-def _test_command(dictionary: Dictionary) -> bytes:
-    """`cmdDisp.CMD_TEST_CMD_1` with an argument of each parameter's type, as the station codes it.
+OUT_OF_STEP = {
+    "absent-command": lambda command, unknown: command.update(opcode=unknown),
+    "one-argument-short": lambda command, unknown: command["formalParams"].pop(),
+}
+"""Each edit of `TEST_COMMAND`'s entry in the dictionary: given it and an opcode no instance has, makes it
+differ from the deployment's definition. A station on the edited dictionary codes a command the deployment
+does not take."""
 
-    Args:
-        dictionary: the deployment's dictionary.
 
-    Returns:
-        The packet.
+class Response(NamedTuple):
+    """A command F´ gives a response to, and the response.
+
+    Attributes:
+        label: the row's name.
+        command: the command sent.
+        args: its arguments.
+        response: the `Fw.CmdResponse` constant name F´ gives it.
+        edit: the `OUT_OF_STEP` edit of the dictionary the station sends it by, or `None` for the deployment's.
     """
-    command = dictionary.command(TEST_COMMAND)
-    assert command.types is not None, f"{TEST_COMMAND} takes parameters of coded types"
-    args = {
-        param: 1.5 if type_.dtype.kind == "f" else 1 for param, type_ in zip(command.params, command.types, strict=True)
-    }
-    station = FprimeStation(ModuleType("no_deployment"), dictionary)
-    return station.encode_command(TEST_COMMAND, dictionary.arguments(TEST_COMMAND, args))
+
+    label: str
+    command: str
+    args: Mapping[str, Any]
+    response: str
+    edit: Callable[[dict[str, Any], int], object] | None
+
+
+RESPONSES = [
+    Response("completes", NO_OP, {}, "OK", None),
+    Response("handler-refuses", SET_ID_FILTER, {"ID": 0, "idFilterEnabled": "DISABLED"}, "EXECUTION_ERROR", None),
+    Response("not-defined", TEST_COMMAND, TEST_ARGS, "INVALID_OPCODE", OUT_OF_STEP["absent-command"]),
+    Response("arguments-unfit", TEST_COMMAND, TEST_ARGS, "FORMAT_ERROR", OUT_OF_STEP["one-argument-short"]),
+]
+"""Each way a command ends that F´ gives a response to."""
+
+
+class End(NamedTuple):
+    """An event the dispatcher raises, queued on the pins' downlink.
+
+    Attributes:
+        name: `<instance>.<event>`.
+        command: the command whose opcode the event reports, or `None` for an event that reports none.
+        extra: the event's arguments after the opcode, an enum by constant name.
+    """
+
+    name: str
+    command: str | None
+    extra: tuple[str | int, ...] = ()
+
+
+class Answer(NamedTuple):
+    """Commands sent and the dispatcher's events queued, and the answers the station holds.
+
+    Attributes:
+        label: the row's name.
+        sent: each command sent, its arguments and its context, in order.
+        events: the events queued on the downlink, oldest first.
+        answers: the station's `responses()`.
+    """
+
+    label: str
+    sent: tuple[tuple[str, Mapping[str, Any], int], ...]
+    events: tuple[End, ...]
+    answers: list[tuple[int, str, None]]
+
+
+DISPATCHED = "cmdDisp.OpCodeDispatched"
+"""The dispatcher's event, with the opcode and the port, that F´ raises before each command's end."""
+
+PORT = 0
+"""The dispatcher's port a command is dispatched to."""
+
+COMPLETED = "cmdDisp.OpCodeCompleted"
+"""The dispatcher's event for a command that completed."""
+
+INVALID = "cmdDisp.InvalidCommand"
+"""The dispatcher's event for a command whose opcode it does not know."""
+
+ERROR = "cmdDisp.OpCodeError"
+"""The dispatcher's event for a command whose handler refused it."""
+
+ANSWERS = [
+    Answer(
+        "oldest-first",
+        ((NO_OP, {}, 1), (TEST_COMMAND, TEST_ARGS, 2), (NO_OP, {}, 3)),
+        (
+            End(DISPATCHED, NO_OP, (PORT,)),
+            End(COMPLETED, NO_OP),
+            End(DISPATCHED, TEST_COMMAND, (PORT,)),
+            End(COMPLETED, TEST_COMMAND),
+            End(DISPATCHED, NO_OP, (PORT,)),
+            End(COMPLETED, NO_OP),
+        ),
+        [(1, "OK", None), (2, "OK", None), (3, "OK", None)],
+    ),
+    Answer(
+        "error-named",
+        ((NO_OP, {}, 1),),
+        (End(DISPATCHED, NO_OP, (PORT,)), End(ERROR, NO_OP, ("EXECUTION_ERROR",))),
+        [(1, "EXECUTION_ERROR", None)],
+    ),
+    Answer("invalid-opcode", ((NO_OP, {}, 1),), (End(INVALID, NO_OP),), [(1, "INVALID_OPCODE", None)]),
+    Answer(
+        "another-sender",
+        ((NO_OP, {}, 1),),
+        (End(INVALID, "cmdDisp.CMD_NO_OP_STRING"), End(COMPLETED, NO_OP)),
+        [(1, "OK", None)],
+    ),
+    Answer(
+        "non-opcode-event",
+        ((NO_OP, {}, 1),),
+        (End("cmdDisp.MalformedCommand", None, ("SIZE_MISMATCH",)), End(ERROR, NO_OP, ("EXECUTION_ERROR",))),
+        [(1, "EXECUTION_ERROR", None)],
+    ),
+    Answer("not-yet", ((NO_OP, {}, 1),), (), []),
+]
+"""Each way the dispatcher's events answer, or do not answer, the commands sent."""
 
 
 def _unknown_opcode(configuration: str) -> int:
@@ -101,24 +214,6 @@ def _unknown_opcode(configuration: str) -> int:
     """
     document = json.loads(dictionary_path(configuration).read_text())
     return max(c["opcode"] for c in document["commands"]) + 1
-
-
-def _gnc_writes(writes: list[tuple[str, int, Any]], configuration: str) -> list[tuple[str, int, Any]]:
-    """The writes of the configuration's GNC instances among drained ones.
-
-    Args:
-        writes: drained writes, as `decoded` gives them.
-        configuration: the configuration.
-
-    Returns:
-        Those writes, in order, each value as plain lists.
-    """
-    prefixes = tuple(
-        f"{i.name.removeprefix(f'{configuration}.')}."
-        for i in gnc_instances()
-        if i.name.startswith(f"{configuration}.")
-    )
-    return [(n, t, np.asarray(v).tolist()) for n, t, v in writes if n.startswith(prefixes)]
 
 
 class TestStationCodec:
@@ -152,14 +247,13 @@ class TestStationCodec:
         ("name", "args", "error", "match"),
         [
             ("mock.setMock", {k: v for k, v in ARGS.items() if k != "mode"}, KeyError, "'mode'"),
-            ("mock.label", {"note": "hello"}, ValueError, r"mock\.label has a parameter type"),
         ],
-        ids=["missing-argument", "type-not-coded"],
+        ids=["missing-argument"],
     )
     def test_a_command_the_station_cannot_encode_is_refused_naming_what(
         self, name: str, args: dict, error: type[BaseException], match: str
     ):
-        """A missing argument, or a parameter of a type not coded, raises naming it.
+        """A missing argument raises naming it.
 
         Args:
             name: the command encoded.
@@ -390,58 +484,6 @@ class TestStationCodec:
             self.station.decode([self.packer.downlink([good, noted[:-1]])])
 
     @pytest.mark.parametrize(
-        ("change", "response"),
-        [
-            (lambda good, unknown: good[:2] + unknown.to_bytes(4, "big") + good[6:], "INVALID_OPCODE"),
-            (lambda good, unknown: b"\x00\x01" + good[2:], "VALIDATION_ERROR"),
-            (lambda good, unknown: good[:-1], "FORMAT_ERROR"),
-        ],
-        ids=["unknown-opcode", "not-a-command", "short-arguments"],
-    )
-    def test_a_rejected_packet_gets_f_prime_s_response_by_name_and_the_gnc_runs_as_untouched(
-        self,
-        booted: ModuleType,
-        station: FprimeStation,
-        configuration: str,
-        dictionary: Dictionary,
-        decoded: Callable[[Any], list[tuple[str, int, Any]]],
-        change: Callable[[bytes, int], bytes],
-        response: str,
-        prm: str,
-        parameter_ids: list[int],
-        bus: list[tuple[int, bytes]],
-        wire: Callable[..., Callable[..., int]],
-    ):
-        """F´ answers a bad packet with its `Fw.CmdResponse`, named, with no reason, and runs nothing.
-
-        The GNC instances write on the step what a copy with no packet writes on the same step.
-
-        Args:
-            booted: the test's copy of the deployment, booted idle on the case's parameters.
-            station: the station on it.
-            configuration: the copy's configuration.
-            dictionary: its dictionary.
-            decoded: drains a station's telemetry as values.
-            change: makes the bad packet from a good `cmdDisp.CMD_TEST_CMD_1` and an unknown opcode.
-            response: the response F´ gives it.
-            prm: the case's parameter file.
-            parameter_ids: every parameter's ID, which boot holds valid.
-            bus: every role's bus message on its LabBusDriver port.
-            wire: wires the copy to the bus.
-        """
-        untouched = power_cycle(configuration)
-        untouched.boot(prm, parameter_ids)
-        wire(untouched, configuration, bus)(NS)
-        expected = _gnc_writes(decoded(FprimeStation(untouched, dictionary)), configuration)
-        assert expected, "a copy with no packet writes GNC telemetry on its step"
-
-        booted.uplink(change(_test_command(dictionary), _unknown_opcode(configuration)), 7)
-        wire(booted, configuration, bus)(NS)
-
-        assert station.responses() == [(7, response, None)], "F´ answers the bad packet by name, with no reason"
-        assert _gnc_writes(decoded(station), configuration) == expected, "the GNC runs as if untouched"
-
-    @pytest.mark.parametrize(
         ("name", "args", "t_ns", "severity", "text"),
         EVENT_KINDS,
         ids=["numbers", "enum_and_bool", "string"],
@@ -515,3 +557,145 @@ def test_an_entry_of_an_uncoded_channel_is_refused_naming_it(dictionary: Diction
 
     with pytest.raises(ValueError, match=r"version\.CustomVersion\d\d"):
         FprimeStation(ModuleType("no_deployment"), dictionary).decode([packer.downlink([uncoded])])
+
+
+class TestStationAnswers:
+    """The station's answers to commands, from the dispatcher's events queued on mock pins."""
+
+    @pytest.fixture(autouse=True)
+    def _station(self, dictionary: Dictionary) -> None:
+        """Holds the deployment's dictionary, mock pins that keep what is uplinked, a station on them and a packer.
+
+        Args:
+            dictionary: the deployment's dictionary.
+        """
+        self.dictionary = dictionary
+        self.packer = TlmPacker(dictionary)
+        self.pins: Any = ModuleType("no_deployment")
+        self.uplinked: list[bytes] = []
+        self.pins.uplink = self.uplinked.append
+        self.station = FprimeStation(self.pins, dictionary)
+
+    @pytest.mark.parametrize("row", ANSWERS, ids=[row.label for row in ANSWERS])
+    def test_the_station_answers_each_command_from_the_dispatcher_s_end_events(self, row: Answer):
+        """Each end event answers the oldest command of its opcode, and an event that ends none answers none.
+
+        Args:
+            row: the commands sent, the events queued, and the answers the station holds.
+        """
+        packets = [
+            self.packer.event_packet(
+                end.name,
+                NS,
+                [*([self.dictionary.command(end.command).opcode] if end.command else []), *end.extra],
+            )
+            for end in row.events
+        ]
+        downlink = [self.packer.frames(packets)]
+        self.pins.telemetry = lambda: downlink.pop() if downlink else b""
+        for command, args, context in row.sent:
+            self.station.uplink(command, args, context)
+
+        assert self.station.responses() == row.answers, "each command is answered by its own opcode's end event"
+
+
+class TestStationOnADeployment:
+    """The station commanding a deployment through F´'s uplink, and the responses it holds by the end of a frame."""
+
+    @pytest.fixture(autouse=True)
+    def _wired(self, wired_copy: WiredCopy, tmp_path: Path) -> None:
+        """Holds the wired copy, its station and step, and a directory for a dictionary edited.
+
+        Args:
+            wired_copy: the test's booted copy wired to the bus, with its station.
+            tmp_path: the test's directory.
+        """
+        self.copy = wired_copy
+        self.station = wired_copy.station
+        self.step = wired_copy.step
+        self.tmp_path = tmp_path
+
+    def out_of_step(self, edit: Callable[[dict[str, Any], int], object]) -> FprimeStation:
+        """A station on the same copy whose dictionary differs from the deployment's by one edit.
+
+        Args:
+            edit: an `OUT_OF_STEP` edit of `TEST_COMMAND`'s entry.
+
+        Returns:
+            The station.
+        """
+        document = json.loads(self.station.dictionary.path.read_text())
+        command = next(c for c in document["commands"] if unqualified(c["name"]) == TEST_COMMAND)
+        edit(command, _unknown_opcode(self.copy.configuration))
+        path = self.tmp_path / "edited.json"
+        path.write_text(json.dumps(document))
+        return FprimeStation(self.copy.fsw, Dictionary(path))
+
+    def test_commands_in_successive_frames_arrive_as_sent_and_are_answered_by_the_end_of_their_frame(self):
+        """Three frames from the first after boot, each with its own command, are each answered in their frame."""
+        answers, texts = [], []
+        for frame, t_ns in enumerate([FIRST, 2 * NS, 3 * NS], start=1):
+            self.station.uplink(TEST_COMMAND, {"arg1": frame, "arg2": 1.5, "arg3": frame}, frame)
+            self.step(t_ns)
+            answers.append(self.station.responses())
+            texts += [event.text for event in self.copy.events() if event.name == "cmdDisp.TestCmd1Args"]
+
+        assert answers == [[(frame, "OK", None)] for frame in (1, 2, 3)], "each frame answers its own command"
+        assert texts == [f"TEST_CMD_1 args: I32: {k}, F32: 1.500000, U8: {k}" for k in (1, 2, 3)], (
+            "each arrived as sent"
+        )
+
+    @pytest.mark.parametrize("row", RESPONSES, ids=[row.label for row in RESPONSES])
+    def test_each_response_f_prime_gives_is_held_by_the_end_of_its_frame(self, row: Response):
+        """A command sent before a step is answered after it, with the response F´ gave it.
+
+        Args:
+            row: the command, the response F´ gives it, and the edit of the dictionary it is sent by.
+        """
+        station = self.station if row.edit is None else self.out_of_step(row.edit)
+        station.uplink(row.command, row.args, 7)
+
+        self.step(FIRST)
+
+        assert station.responses() == [(7, row.response, None)], "the response comes with the frame that ran it"
+
+    def test_a_packet_f_prime_cannot_decode_is_answered_by_its_event_and_the_stations_command_keeps_its_answer(self):
+        """A command packet cut inside its opcode comes down as `MalformedCommand`, beside the station's own answer."""
+        packer = TlmPacker(self.station.dictionary)
+        cut = self.station.encode_command(NO_OP, {})[:-1]
+        self.copy.fsw.uplink(packer.frames([cut]))
+        self.station.uplink(NO_OP, {}, 1)
+
+        self.step(FIRST)
+
+        assert self.station.responses() == [(1, "OK", None)], "the station's own command is answered"
+        assert "cmdDisp.MalformedCommand" in [event.name for event in self.copy.events()], "F´ reports the packet"
+
+    def test_the_only_command_of_the_busiest_frame_is_answered_by_its_end(self):
+        """`DUMP_FILTER_STATE` after one ID filter downlinks its 7 events and is answered `OK` in its frame."""
+        self.step(FIRST)
+        self.copy.events()
+        self.station.uplink(SET_ID_FILTER, {"ID": UNUSED_EVENT_ID, "idFilterEnabled": "ENABLED"}, 1)
+        self.step(2 * NS)
+        assert self.station.responses() == [(1, "OK", None)], "the filter is set"
+        self.copy.events()
+        self.station.uplink("events.DUMP_FILTER_STATE", {}, 2)
+
+        self.step(3 * NS)
+
+        names = [event.name for event in self.copy.events()]
+        assert names.count("events.SEVERITY_FILTER_STATE") == 6, "the frame downlinks each severity's state"
+        assert names.count("events.ID_FILTER_ENABLED") == 1, "the frame downlinks the one filter set"
+        assert self.station.responses() == [(2, "OK", None)], "the command is answered by the end of its frame"
+
+    def test_several_commands_in_one_frame_two_of_them_the_same_are_each_answered_by_its_end_in_order(self):
+        """No-op, test command and no-op again are answered in order, each to its own context."""
+        self.station.uplink(NO_OP, {}, 1)
+        self.station.uplink(TEST_COMMAND, TEST_ARGS, 2)
+        self.station.uplink(NO_OP, {}, 3)
+
+        self.step(FIRST)
+
+        assert self.station.responses() == [(1, "OK", None), (2, "OK", None), (3, "OK", None)], (
+            "each command is answered in order, to its own context"
+        )
