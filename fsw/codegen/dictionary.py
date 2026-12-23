@@ -647,7 +647,11 @@ class Dictionary:
         if command.types is None:
             raise ValueError(f"{name} has a parameter type the dictionary module does not code")
         if set(args) != set(command.params):
-            raise ValueError(f"{name} takes {list(command.params)}, not {sorted(args)}")
+            missing = [param for param in command.params if param not in args]
+            undeclared = sorted(set(args) - set(command.params))
+            raise ValueError(
+                f"{name} takes {list(command.params)}, not {sorted(args)}: missing {missing}, undeclared {undeclared}"
+            )
         typed = {}
         for param, ftype in zip(command.params, command.types, strict=True):
             if isinstance(ftype, StringArgument):
