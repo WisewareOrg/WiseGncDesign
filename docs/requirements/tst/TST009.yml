@@ -8,12 +8,13 @@ links:
 normative: true
 rationale: ''
 ref: ''
-reviewed: kEq4qmXCVvXxprj3bjUElJbwMSrC_bbC0JYAUmwHsXo=
+reviewed: 6JoU0hTMXEI3z7_CutJ6LE91WzMlpfHQQH2CJgUBSqY=
 status: proposed
 text: |
-  - **Given:** the flight software, booted, with none of the requirement's exclusions in force.
+  - **Given:** the flight software, booted, and no command corrupted by the link.
   - **When:** commands are sent from the ground over successive frames.
-  - **Then:** the ground holds each command's response within the requirement's frame bound.
+  - **Then:** within the requirement's frame bound, the ground holds a response to each command the requirement owes
+    one, and each response it holds is to its own command.
   - **Input classes:** a command its handler completes; one its handler refuses; a command the flight software does not
     define; a command whose arguments do not fit their types; a command packet the flight software cannot decode;
     several in one frame, two of them the same command; commands in successive frames.
