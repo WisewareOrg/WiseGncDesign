@@ -12,7 +12,7 @@ rationale: |
   one command at a time always answered.
 ref: ''
 reviewed: Bh18E6jkKk30B4L916ev9NR1TwExl1O8yiW-Ut4KxLE=
-status: proposed
+status: accepted
 text: |
   The flight software shall downlink its response to each command sent from the ground by the end of the first frame
   after it is sent, unless the link corrupted it or, when other commands arrive in the same frame, the flight software

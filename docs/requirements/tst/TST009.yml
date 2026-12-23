@@ -9,7 +9,7 @@ normative: true
 rationale: ''
 ref: ''
 reviewed: 6JoU0hTMXEI3z7_CutJ6LE91WzMlpfHQQH2CJgUBSqY=
-status: proposed
+status: accepted
 text: |
   - **Given:** the flight software, booted, and no command corrupted by the link.
   - **When:** commands are sent from the ground over successive frames.
