@@ -4,12 +4,12 @@ header: |
   Pending: Each command answered by the next frame's end
 level: 1.9
 links:
-- SRS012: W3TcIezVi1pCpXhkaF2Kf-XaxJ6VQmHt_1FnalitfJ0=
+- SRS012: 2TfadA6zlf_bDtEUcBNevNvxdR7t0i50-p8WoqhDzI0=
 normative: true
 rationale: ''
 ref: ''
-reviewed: jK9_kDYaKJfQIj5XZhliakqmxgGFo_oftqRWZ4_c6dE=
-status: accepted
+reviewed: kEq4qmXCVvXxprj3bjUElJbwMSrC_bbC0JYAUmwHsXo=
+status: proposed
 text: |
   - **Given:** the flight software, booted, with none of the requirement's exclusions in force.
   - **When:** commands are sent from the ground over successive frames.
@@ -20,6 +20,7 @@ text: |
   - **Boundaries:** a command sent at a frame's start, and one sent just after it; the first frame after boot; the run's
     last frame; the only command of a frame in which the flight software downlinks the most it can.
 verification-justification: |
-  Settles each class from what the ground receives. It leaves unproven a corrupted command, and a command after the
-  first in a frame with no room for it, where no response is owed, and frames carrying more commands than any tested.
+  Settles each class from what the ground receives. It leaves unproven a corrupted command, and a command sharing its
+  frame with others when there is no room for it, where no response is owed, and frames carrying more commands than any
+  tested.
 verification-method: test
