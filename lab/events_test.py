@@ -9,15 +9,12 @@ from typing import Any
 import numpy as np
 import pytest
 
-from conftest import WiredCopy
+from conftest import FIRST, WiredCopy
 from fsw.codegen.deployment import tick_period
 from ground.procedures import Ground
 
 NS = 1_000_000_000
 """ns per s."""
-
-FIRST = NS + 500_000_000 + 7_000
-"""ns, the first frame's time: the first tick the deployment steps at."""
 
 VERSION = "version.FrameworkVersion"
 """F´'s framework version event, which boot writes."""

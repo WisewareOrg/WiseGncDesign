@@ -175,6 +175,10 @@ def station(fsw: FswExtension, dictionary: Dictionary) -> FprimeStation:
     return FprimeStation(fsw, dictionary)
 
 
+FIRST = 1_500_007_000
+"""ns, the first frame's time: the first tick the deployment steps at."""
+
+
 class WiredCopy(NamedTuple):
     """A booted copy wired to the bus, with its station.
 

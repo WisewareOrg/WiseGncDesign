@@ -17,7 +17,7 @@ from typing import Any, NamedTuple
 import numpy as np
 import pytest
 
-from conftest import WiredCopy
+from conftest import FIRST, WiredCopy
 from fsw.codegen.dictionary import Dictionary, EventRecord, unqualified
 from fsw.mock import ARGS
 from ground.conftest import NS, TlmPacker
@@ -38,9 +38,6 @@ SET_ID_FILTER = "events.SET_ID_FILTER"
 
 UNUSED_EVENT_ID = 2**32 - 1
 """An event ID no event of the deployment uses."""
-
-FIRST = NS + NS // 2 + 7_000
-"""ns, the first frame's time: the first tick the deployment steps at."""
 
 GAIN = "mock.gain"
 """A channel of the mock whose value is an F32."""

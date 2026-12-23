@@ -14,7 +14,7 @@ from typing import Any
 import numpy as np
 import pytest
 
-from conftest import AdapterAndStation
+from conftest import FIRST, AdapterAndStation
 from fsw.codegen.deployment import fpp_files
 from fsw.codegen.fpp_model import read
 from fsw.mock.actuator.actuator import Actuator
@@ -79,13 +79,12 @@ def test_each_frame_s_rate_group_writes_are_downlinked_within_its_step(
         bus: every role's bus message on its LabBusDriver port.
         wire: wires the copy to the bus.
     """
-    first = NS + 500_000_000 + 7_000
     step = wire(booted, configuration, bus)
 
-    step(first)
+    step(FIRST)
     writes = _health(decoded(station), rate_groups)
     assert writes
-    assert {t for _, t, _ in writes} == {first}
+    assert {t for _, t, _ in writes} == {FIRST}
 
     step(2 * NS)
     writes = _health(decoded(station), rate_groups)

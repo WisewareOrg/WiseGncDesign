@@ -19,7 +19,7 @@ references:
   type: file
 - keyword: def test_the_station_answers_each_command_from_the_dispatcher_s_end_events
   path: ground/fprime_station_test.py
-  sha: 9eb22b49b8f98b141c592f2d9e18f136abfd86e5eb11309a64829aa50e19bee4
+  sha: 8083b06084a4b93b79ef673f3215272e8083cca5dc11515397a884b9e780888a
   type: file
 - keyword: def test_a_command_the_ground_sends_is_logged_alike_on_both_builds
   path: ground/radio_edge_test.py
@@ -41,7 +41,7 @@ references:
   path: fsw/fprime/fprime-tag
   sha: 58e17e7e5017be0a801c555cd55fac1f94fb00df6f845799c3cdb68323cad265
   type: file
-reviewed: GadtUh_X6I9XVacc4JuWzrvOxCUK4zfSAx1jLeg3luw=
+reviewed: QXSuuHkAtY6kCxVHj00ZhfbxPt4JqGTnfVKmdjeRyIg=
 status: accepted
 text: |
   - **Given:** an operator whose wait is no shorter than the requirement assumes.
