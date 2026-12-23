@@ -4,7 +4,7 @@ header: |
   Commands reach the flight software as sent
 level: 1.8
 links:
-- SRS011: uIk-KgWCKrywBolLUDhlnEPaxXtiUenvBqJMpcaMylw=
+- SRS011: t6Ioydr-4eVODLAWkcCALb0oE9C9TWAmJvvxqAjZvNI=
 normative: true
 rationale: ''
 ref: ''
@@ -37,10 +37,10 @@ references:
   path: fsw/fprime/fprime-tag
   sha: 58e17e7e5017be0a801c555cd55fac1f94fb00df6f845799c3cdb68323cad265
   type: file
-reviewed: OYSpe4Gk5nPy768na6Fs8ery-6eA8SjFtB0L15-zjh4=
-status: accepted
+reviewed: AziXLW2nrEXuCRKxLmlz8dK-KWwEjE8Ietqb6hyylVI=
+status: proposed
 text: |
-  - **Given:** the flight software, booted.
+  - **Given:** the flight software, booted, commanded within the requirement's operating limits.
   - **When:** the ground sends commands for an operator.
   - **Then:** the command the flight software runs is the one sent, and each argument it reads equals the operator's
     value in that argument's type.
@@ -49,6 +49,6 @@ text: |
   - **Boundaries:** each type's least and greatest value; empty text and the longest its type holds; the first frame
     after boot; the run's last frame.
 verification-justification: |
-  Settles each class from what the flight software receives. It leaves unproven argument types no command declares,
-  and a link that alters a command.
+  Settles each class from what the flight software runs. It leaves unproven argument types no command declares, a
+  link that alters a command, and commanding outside the operating limits.
 verification-method: test

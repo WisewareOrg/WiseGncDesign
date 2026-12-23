@@ -4,7 +4,7 @@ header: |
   Each command answered by the next frame's end
 level: 1.9
 links:
-- SRS012: 2TfadA6zlf_bDtEUcBNevNvxdR7t0i50-p8WoqhDzI0=
+- SRS012: fL6ixbw6L7rClmOsPRi-oFkjkbKVnMzgZZ1u72YLoq8=
 normative: true
 rationale: ''
 ref: ''
@@ -45,10 +45,11 @@ references:
   path: fsw/fprime/fprime-tag
   sha: 58e17e7e5017be0a801c555cd55fac1f94fb00df6f845799c3cdb68323cad265
   type: file
-reviewed: RXAAh6PmCkEZZpt5RGsKFNd2MOWz_OwiMCcKGWlDRxg=
-status: accepted
+reviewed: 0kw1KugZTxxXShSbAfcoaCo8A3Y6IYnOB0pCX9naIGQ=
+status: proposed
 text: |
-  - **Given:** the flight software, booted, and no command corrupted by the link.
+  - **Given:** the flight software, booted, commanded within the requirement's operating limits, and no command
+    corrupted by the link.
   - **When:** commands are sent from the ground over successive frames.
   - **Then:** within the requirement's frame bound, the ground holds a response to each command the requirement owes
     one, and each response it holds is to its own command.
@@ -56,9 +57,8 @@ text: |
     define; a command whose arguments do not fit their types; a command packet the flight software cannot decode;
     several in one frame, two of them the same command; commands in successive frames.
   - **Boundaries:** a command sent at a frame's start, and one sent just after it; the first frame after boot; the run's
-    last frame; the only command of a frame in which the flight software downlinks the most it can.
+    last frame; the only command of the busiest frame the operating limits allow.
 verification-justification: |
-  Settles each class from what the ground receives. It leaves unproven a corrupted command, and a command sharing its
-  frame with others when there is no room for it, where no response is owed, and frames carrying more commands than any
-  tested.
+  Settles each class from what the ground receives. It leaves unproven a corrupted command, a command sharing its frame
+  with others when there is no room for it, and commanding outside the operating limits, where no response is owed.
 verification-method: test

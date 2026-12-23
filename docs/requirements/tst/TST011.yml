@@ -4,7 +4,7 @@ header: |
   Commands the ground cannot send refused
 level: 1.11
 links:
-- SRS014: vZdcPKyIc21j8bROo0KBOuBsrCGJ38sPPOEUWggV-k8=
+- SRS014: Tq19S4yR9Wg6FYdiMmry6uoxXr5J-Sc1TnAiWggu6Mo=
 normative: true
 rationale: ''
 ref: ''
@@ -21,17 +21,18 @@ references:
   path: ground/procedures_test.py
   sha: aebf8e477d012af5a4619a2b299ec0302a7ff5457082775a7e658578dc6a4fab
   type: file
-reviewed: qP2-pNAlxX_0PtRKv5p97D6lVWgZaN8xXNvlLZMwJGU=
-status: accepted
+reviewed: WPsq4my_QGMrh2vE_c8UIHSN8XEXD4OYW9bPux9UAAY=
+status: proposed
 text: |
-  - **Given:** the ground, holding the flight software's command definitions, and the flight software, booted.
+  - **Given:** the ground, holding the flight software's command definitions.
   - **When:** an operator gives the ground commands it cannot send.
-  - **Then:** the ground refuses each when it is given, and the flight software receives nothing for it.
+  - **Then:** the ground refuses each when it is given, naming the unknown command or the argument that does not fit,
+    and uplinks nothing for it.
   - **Input classes:** a name the flight software does not define; a missing argument; an argument the command does not
     declare; a value of the wrong kind for its type; a value outside its type's range; an enumerated value its type
-    lacks.
+    lacks; text holding a character its type cannot carry.
   - **Boundaries:** a value just past its type's least and greatest value; text one longer than its type holds.
 verification-justification: |
-  Settles each class from the ground's refusal and what the flight software receives. It leaves unproven ways of not
-  fitting a type that no class covers.
+  Settles each class from the ground's refusal and from what it uplinks. It leaves unproven ways of not fitting a type
+  that no class covers.
 verification-method: test

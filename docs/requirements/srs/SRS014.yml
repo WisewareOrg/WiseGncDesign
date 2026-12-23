@@ -8,14 +8,14 @@ links:
 normative: true
 rationale: |
   A command the flight software cannot read would end only in an error or no answer, after the wait. Refusing it at the
-  ground tells the operator at once what they got wrong, as F´'s own ground software does.
+  ground, naming the unknown command or the argument that does not fit, tells the operator at once what they got wrong.
 ref: ''
-reviewed: T3R3Kid7ObQ7ElVZBE_yuPtf1y_Aol_ERBN_f77chKw=
-status: accepted
+reviewed: SI6EGxhYDxixRfx1ddW3FmS-0kZFkXrGKoUJeI-AvGw=
+status: proposed
 text: |
-  The ground shall refuse at once, without sending it, any command an operator gives it that the flight software does
-  not define or whose arguments do not fit their types.
+  The ground shall refuse at once, without sending it and naming what it cannot send, any command an operator gives it
+  that the flight software does not define or whose arguments do not fit their types.
 verification-justification: |
-  Settled by the tests its verification item references, from the ground's refusal and what the flight software
-  receives. It does not establish ways of not fitting a type that no tested class covers.
+  Settled by the tests its verification item references, from the ground's refusal and what it uplinks. It does not
+  establish ways of not fitting a type that no tested class covers.
 verification-method: test

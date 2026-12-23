@@ -7,17 +7,17 @@ links:
 - SYS005: dTWyYI8WXIffQ5NBf2fwe2FZvClCKuMl4Qjg8Z4omXE=
 normative: true
 rationale: |
-  The ground learns how a command ended only from what the flight software downlinks, and this is the one-frame answer
-  deadline. Room for a frame's only command, however busy the downlink sharing its buffers, keeps an operator who sends
-  one command at a time always answered.
+  The ground learns how a command ended only from what the flight software downlinks, so a response held past the next
+  frame keeps the operator waiting on a command already run. Within the operating limits a frame's only command always
+  has room, so an operator who sends one command at a time is always answered.
 ref: ''
-reviewed: Bh18E6jkKk30B4L916ev9NR1TwExl1O8yiW-Ut4KxLE=
-status: accepted
+reviewed: tNuOTvMKcToQryfJS0vjvQYbGlzLYxVP3YNXLClPeGQ=
+status: proposed
 text: |
-  The flight software shall downlink its response to each command sent from the ground by the end of the first frame
-  after it is sent, unless the link corrupted it or, when other commands arrive in the same frame, the flight software
-  had no room for it.
+  Within the flight software's operating limits, the flight software shall downlink its response to each command sent
+  from the ground by the end of the first frame after it is sent, unless the link corrupted the command or, when other
+  commands arrive in the same frame, the flight software had no room for it.
 verification-justification: |
   Settled by the tests its verification item references, from what the ground receives. It does not establish frames
-  carrying more commands than any tested.
+  carrying more commands than any tested, nor commanding outside the operating limits.
 verification-method: test

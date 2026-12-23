@@ -4,7 +4,7 @@ header: |
   Each command's end
 level: '1.10'
 links:
-- SRS013: 1Z-yU9XySGUsoE0AeMQVCnFK47zZJVwjS2mxS1Q2Bns=
+- SRS013: uin7tWWB5QqqrPD7-emGEqcd_nGjYroGDuioikzatBc=
 normative: true
 rationale: ''
 ref: ''
@@ -41,10 +41,11 @@ references:
   path: fsw/fprime/fprime-tag
   sha: 58e17e7e5017be0a801c555cd55fac1f94fb00df6f845799c3cdb68323cad265
   type: file
-reviewed: QXSuuHkAtY6kCxVHj00ZhfbxPt4JqGTnfVKmdjeRyIg=
-status: accepted
+reviewed: vTlcvAZrPPxsyPYDf6RME003aAeCXVC2He33aFAcxrI=
+status: proposed
 text: |
-  - **Given:** an operator whose wait is no shorter than the requirement assumes.
+  - **Given:** an operator commanding within the requirement's operating limits, whose wait is no shorter than the
+    requirement assumes.
   - **When:** they send commands, each with a wait, and responses arrive or do not.
   - **Then:** each command ends in its own response if one arrives within the wait, and otherwise in no answer when the
     wait ends, not before.
@@ -55,5 +56,5 @@ text: |
     wait ending on a frame's end, and between two frames' ends.
 verification-justification: |
   Settles each class from what the ground reports, taking the downlinked responses as given. It leaves unproven an
-  operator who stops waiting sooner, which no item covers.
+  operator who stops waiting sooner, which no item covers, and commanding outside the operating limits.
 verification-method: test
