@@ -51,11 +51,8 @@ class FprimeStation:
     Each of the dispatcher's end events answers the oldest unanswered command of its opcode, as fprime-gds
     pairs a command with its events. That binding is exact because the pins raise when any Os queue reaches
     its depth, before F´ could drop a command or event the station sent, and because `ComQueue`'s internal
-    queues, which the pins cannot see, hold more than a frame within the operating limits puts on them
-    (`fsw/README.md`). A copy power-cycled under the station (`Adapter.boot`) leaves nothing pending, since
-    every command is answered within its frame; a command sent after a copy's last step and before its power
-    cycle is outside the operating limits. A command of the same opcode from another sender on the
-    deployment is indistinguishable by its events, as it is for fprime-gds.
+    queues, which the pins cannot see, hold more than a frame within the operating limits puts on them. The
+    pairing and the operating limits are in `fsw/README.md`.
 
     Attributes:
         dictionary: the deployment's dictionary.
@@ -152,7 +149,7 @@ class FprimeStation:
             for param in command.params
         ]
         data = CmdData(tuple(values), template)
-        # strips the ground socket's header, as fprime-gds's uplinker does (`updown.py:200-206`)
+        # strips the ground socket's header, as fprime-gds's uplinker does
         packet, _, _ = self._socket.deframe(self._encoder.encode_api(data))
         return packet
 

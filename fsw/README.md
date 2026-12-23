@@ -72,24 +72,10 @@ frames it as fprime-gds's uplinker does, as SRS011<!-- Command uplink: as sent -
 `CdhCore`'s dispatcher through `ComStub`, `FrameAccumulator`, `FprimeDeframer` and `FprimeRouter`, wired as
 F´'s Ref deployment wires them; the router's file and unknown-data outputs are unconnected, so there is no
 file uplink. The station reads each command's end from the dispatcher's end events, each answering the oldest
-pending command of its opcode, as fprime-gds pairs them, and a command is answered by the end of the first
-frame after it is sent, as SRS012<!-- Command response: by the next frame's end --> and
-SRS013<!-- Command end: its response or no answer --> state. The ground refuses a command whose arguments
-do not fit their types before anything is sent, as SRS014<!-- Command refusal: at the ground --> states.
-
-### Operating limits
-
-The F´ queues are stock, so the build holds the requirements above only within these limits:
-
-| Limit | When it is broken |
-|---|---|
-| Send fewer than 10 commands to one copy between two of its steps (`Ground.send` sends one per frame) | the dispatcher's queue reaches its depth and the pins end the run, naming the queue (the 11th would be dropped by F´) |
-| In a frame of several commands, expect the run to end if their events together fill a queue | the pins end the run, naming the queue; SRS012<!-- Command response: by the next frame's end --> excuses such a frame |
-| Set at most one event ID filter (`CdhCore.events.SET_ID_FILTER`) at a time | `DUMP_FILTER_STATE` alone fills the events queue (6 severity states and one event per filter), and the pins end the run |
-| Load only parameter files that hold the deployment's own parameters (such as one `PRM_SAVE_FILE` wrote) | each record past the database's free slots logs `PrmDbFull`, which can fill the events queue and end the run |
-| Give `PRM_LOAD_FILE` a file name of at most 239 bytes | a name of 240 bytes is received whole but PrmDb cannot open it: answered `EXECUTION_ERROR` with `PrmFileReadError(OPEN)` |
-| Power-cycle a copy (`Adapter.boot`) only once every command sent to it is answered | a command left pending is never answered, and the next answer of its opcode from the new copy is reported against it |
-| Send no command through another sender to the same copy while the station waits on one of the same opcode | the station cannot tell the two apart by their events, as fprime-gds cannot, and may report one's answer against the other |
+pending command of its opcode, as fprime-gds pairs them. Its answers and refusals are as
+SRS012<!-- Command response: by the next frame's end -->,
+SRS013<!-- Command end: its response or no answer --> and
+SRS014<!-- Command refusal: at the ground --> state.
 
 The Python build raises no events: its `FrameRunner.events` returns `[]` and its run files hold no
 `events/` datasets.
@@ -101,6 +87,20 @@ records. How commands and telemetry travel between the ground and each build, an
 write is pushed rather than sampled, is in
 [ADR 0004 rev 3](../docs/decisions/0004-hold-both-builds-to-one-fpp-contract-spoken-in-fprime-s-names.md);
 the F´ build's uplink is the constraint record above.
+
+### Operating limits
+
+The F´ queues are stock, so the build holds the requirements above only within these limits:
+
+| Limit | When it is broken |
+|---|---|
+| Send fewer than 10 commands (`CdhCoreConfig::QueueSizes::cmdDisp`) to one copy between two of its steps (`Ground.send` sends one per frame) | the dispatcher's queue reaches its depth and the pins end the run, naming the queue (the 11th would be dropped by F´) |
+| In a frame of several commands, expect the run to end if their events together fill a queue | the pins end the run, naming the queue; SRS012<!-- Command response: by the next frame's end --> excuses such a frame |
+| Set at most one event ID filter (`CdhCore.events.SET_ID_FILTER`) at a time | `DUMP_FILTER_STATE` alone fills the events queue (one event per `EventManager.FilterSeverity` value, 6, and one per filter), and the pins end the run |
+| Load only parameter files that hold the deployment's own parameters (such as one `PRM_SAVE_FILE` wrote) | each record past the database's free slots logs `PrmDbFull`, which can fill the events queue and end the run |
+| Give `PRM_LOAD_FILE` a file name of at most 239 bytes (`FileNameStringSize`, 240, less the terminator) | a name of 240 bytes is received whole but PrmDb cannot open it: answered `EXECUTION_ERROR` with `PrmFileReadError(OPEN)` |
+| Power-cycle a copy (`Adapter.boot`) only once every command sent to it is answered | a command left pending is never answered, and the next answer of its opcode from the new copy is reported against it |
+| Send no command through another sender to the same copy while the station waits on one of the same opcode | the station cannot tell the two apart by their events, as fprime-gds cannot, and may report one's answer against the other |
 
 ## Example: fly the dead reckoner against a simulated spacecraft
 
