@@ -27,11 +27,11 @@ references:
   type: file
 - keyword: def test_each_type_s_least_and_greatest_value_is_typed_as_given
   path: fsw/codegen/dictionary_test.py
-  sha: b797de460c6330de9226ed455a35c95f44305b689460d6dc64734b4aef799219
+  sha: c2db6f345e6cf0a5d4a4769103067bde67fd0b87a9d2a7736517e38bf3cbe687
   type: file
 - keyword: def test_no_command_text_is_larger_than_the_one_the_f_prime_configuration_reads_whole
   path: fsw/codegen/dictionary_test.py
-  sha: b797de460c6330de9226ed455a35c95f44305b689460d6dc64734b4aef799219
+  sha: c2db6f345e6cf0a5d4a4769103067bde67fd0b87a9d2a7736517e38bf3cbe687
   type: file
 - keyword: def test_commands_run_by_name_before_the_step_and_answer_with_f_prime_s_responses
   path: fsw/python/platform/frame_runner_test.py
@@ -45,7 +45,7 @@ references:
   path: fsw/fprime/fprime-tag
   sha: 58e17e7e5017be0a801c555cd55fac1f94fb00df6f845799c3cdb68323cad265
   type: file
-reviewed: NXd2QHlhieCwBdpm9sNod8O0Bbglhy2i-RLPkbs58LY=
+reviewed: twDwZa0MQc1RNGty5W_I57qAPK6CgW3hmWTmaPhtZes=
 status: accepted
 text: |
   - **Given:** the flight software, booted, commanded within the requirement's operating limits.

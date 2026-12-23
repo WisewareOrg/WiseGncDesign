@@ -11,17 +11,17 @@ ref: ''
 references:
 - keyword: def test_an_argument_that_does_not_fit_is_refused_naming_it
   path: fsw/codegen/dictionary_test.py
-  sha: b797de460c6330de9226ed455a35c95f44305b689460d6dc64734b4aef799219
+  sha: c2db6f345e6cf0a5d4a4769103067bde67fd0b87a9d2a7736517e38bf3cbe687
   type: file
 - keyword: def test_a_mistyped_name_is_refused_naming_it
   path: fsw/codegen/dictionary_test.py
-  sha: b797de460c6330de9226ed455a35c95f44305b689460d6dc64734b4aef799219
+  sha: c2db6f345e6cf0a5d4a4769103067bde67fd0b87a9d2a7736517e38bf3cbe687
   type: file
 - keyword: def test_send_refuses_a_command_the_dictionary_cannot_type_before_uplink
   path: ground/procedures_test.py
-  sha: e9e5473ee2200f48f3f69e5fc6a2e3639382bf70b2354f0186c6a8682a737604
+  sha: 730cd586897454ab0bd569985d347d1062df8e974ee7c088030e08644a743bd8
   type: file
-reviewed: AjFrAXEKGYPOCewylS0FkCQYVH3NheOVV1DSKXVKuys=
+reviewed: Kk5dWlvTwrjp7yphaATvtHl1zJ92XtZ1Vp1fTVvQyZo=
 status: accepted
 text: |
   - **Given:** the ground, holding the flight software's command definitions.
