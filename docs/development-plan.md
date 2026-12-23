@@ -15,6 +15,10 @@ this document holds the rules and settings that follow from it, and changes with
   `mise.toml` and stops the configure unless both compilers are conda-forge's gcc at that version.
 - **F´ and Eigen** are fetched by git tag into gitignored folders: F´'s tag is in
   `fsw/fprime/fprime-tag`, Eigen's in `fsw/fprime/CMakeLists.txt`.
+- **F´ runs with one configuration file overridden**, `fsw/fprime/config-overrides/FpConstants.fpp`: the pinned
+  tag's file with `FW_CMD_STRING_MAX_SIZE` changed, so the flight software reads every command text the
+  deployment declares (SRS011<!-- Command uplink: as sent -->). A tag bump re-copies it, and
+  `fsw/fprime/config_overrides_test.py` fails until it does.
 
 ## Code standards
 

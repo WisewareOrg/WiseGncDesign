@@ -37,6 +37,7 @@ __all__ = [
     "Dictionary",
     "EventRecord",
     "Parameter",
+    "StringArgument",
     "StringChannel",
     "Type",
     "unqualified",
@@ -139,6 +140,17 @@ class Type:
 
 
 @dataclass(frozen=True)
+class StringArgument:
+    """A command parameter of F´'s `string` kind.
+
+    Attributes:
+        size: the most bytes of text the parameter holds, as the dictionary declares it.
+    """
+
+    size: int
+
+
+@dataclass(frozen=True)
 class Command:
     """One command of an instance.
 
@@ -146,7 +158,8 @@ class Command:
         name: `<instance>.<command>`.
         opcode: the command's opcode.
         params: the parameter names, in order.
-        types: each parameter's type, in order, or `None` when one is of a type not coded.
+        types: each parameter's type, in order, or `None` when one is of a type not coded; a text
+            parameter's is a `StringArgument`.
         kind: the dictionary's `commandKind`, such as `sync`, or `set` and `save` for the commands
             F´ generates for a parameter.
     """
@@ -154,7 +167,7 @@ class Command:
     name: str
     opcode: int
     params: tuple[str, ...]
-    types: tuple[Type, ...] | None
+    types: tuple[Type | StringArgument, ...] | None
     kind: str
 
 
@@ -351,9 +364,8 @@ class Dictionary:
     def __init__(self, path: Path) -> None:
         """Parses the dictionary.
 
-        A command with a parameter of a type the module does not code loads, and is refused only
-        when its arguments are typed, so a deployment's framework commands, which take strings, do
-        not stop it loading.
+        A command with a parameter of a type the module does not code (a struct; none of the built
+        dictionaries declares one) loads, and is refused when its arguments are typed.
 
         Args:
             path: the JSON file F´ generated.
@@ -378,7 +390,12 @@ class Dictionary:
             name = unqualified(entry["name"])
             params = tuple(p["name"] for p in entry["formalParams"])
             try:
-                types = tuple(self.type(p["type"]["name"]) for p in entry["formalParams"])
+                types = tuple(
+                    StringArgument(p["type"]["size"])
+                    if p["type"].get("kind") == "string"
+                    else self.type(p["type"]["name"])
+                    for p in entry["formalParams"]
+                )
             except ValueError:
                 types = None
             self._commands[name] = Command(name, entry["opcode"], params, types, entry["commandKind"])
@@ -624,11 +641,12 @@ class Dictionary:
 
         Returns:
             Each argument by parameter name, in the parameters' order: an F32 as F32 holds it, a
-            bool, an enum constant's name, an integer, or an array of the type's shape.
+            bool, an enum constant's name, an integer, text, or an array of the type's shape.
 
         Raises:
             ValueError: when the arguments are not exactly the parameters, or one does not fit its
-                type.
+                type: text that is not a `str`, is longer than its size in UTF-8 bytes or holds a NUL,
+                or an F32 that rounds to an infinity.
         """
         command = self.command(name)
         if command.types is None:
@@ -637,8 +655,17 @@ class Dictionary:
             raise ValueError(f"{name} takes {list(command.params)}, not {sorted(args)}")
         typed = {}
         for param, ftype in zip(command.params, command.types, strict=True):
+            if isinstance(ftype, StringArgument):
+                text = args[param]
+                if not isinstance(text, str) or len(text.encode()) > ftype.size or "\0" in text:
+                    raise ValueError(f"{name} parameter {param} cannot take {text!r}")
+                typed[param] = text
+                continue
             try:
-                raw = ftype.serialized([args[param]])[0]
+                with np.errstate(over="ignore"):
+                    raw = ftype.serialized([args[param]])[0]
+                if ftype.dtype.base.kind == "f" and np.isfinite(args[param]).all() and not np.isfinite(raw).all():
+                    raise ValueError("rounds to an infinity")
             except ValueError as error:
                 raise ValueError(f"{name} parameter {param} cannot take {args[param]!r}") from error
             value = np.array(raw.tolist()) if ftype.dtype.shape else raw.item()

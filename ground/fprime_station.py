@@ -8,12 +8,15 @@ channel. The packets also carry events, as log packets, which `decode` skips.
 
 import contextlib
 import io
+import json
 from collections.abc import Collection, Mapping, Sequence
 from typing import Any, cast
 
 import numpy as np
-from fprime_gds.common.communication.framing import FpFramerDeframer
+from fprime_gds.common.communication.framing import FpFramerDeframer, TcpServerFramerDeframer
+from fprime_gds.common.data_types.cmd_data import CmdData
 from fprime_gds.common.decoders.event_decoder import EventDecoder
+from fprime_gds.common.encoders.cmd_encoder import CmdEncoder
 from fprime_gds.common.models.dictionaries import Dictionaries
 
 from fsw.codegen.dictionary import ChannelWrites, Dictionary, EventRecord, unqualified
@@ -59,10 +62,8 @@ class FprimeStation:
         self._deframer = FpFramerDeframer()
         self.dictionary = dictionary
         self._descriptor = dictionary.type("FwPacketDescriptorType")
-        self._opcode = dictionary.type("FwOpcodeType")
         apids = dictionary.type("ComCfg.Apid").constants
         assert apids is not None, "`ComCfg.Apid` is an enum"
-        self._command_descriptor = apids["FW_PACKET_COMMAND"]
         self._responses = {value: name for name, value in dictionary.responses.items()}
         self._apids = apids
         self._telem_descriptor = apids["FW_PACKET_TELEM"]
@@ -85,6 +86,9 @@ class FprimeStation:
         with contextlib.redirect_stdout(io.StringIO()):
             loaded = Dictionaries.load_dictionaries_into_config(str(dictionary.path))
         self._events = EventDecoder(loaded.event_id)
+        self._templates = loaded.command_id
+        self._encoder = CmdEncoder()
+        self._socket = TcpServerFramerDeframer()
 
     @property
     def period_s(self) -> float:
@@ -99,27 +103,26 @@ class FprimeStation:
         """A command packet.
 
         A name the dictionary lacks raises `KeyError`, as `Dictionary.command` does, and so does a
-        missing argument.
+        missing argument. Nothing else is caught: fprime-gds's encoder takes every value
+        `Dictionary.arguments` passes.
 
         Args:
             name: `<instance>.<command>`.
             args: the arguments by parameter name.
 
         Returns:
-            The packet, big-endian: a `FwPacketDescriptorType` holding `FW_PACKET_COMMAND`, a
-            `FwOpcodeType`, then the arguments in order.
-
-        Raises:
-            ValueError: when a parameter is of a type the dictionary does not code, or an argument
-                does not fit its type.
+            The packet, as fprime-gds's `CmdEncoder` writes it: a `FwPacketDescriptorType` holding
+            `FW_PACKET_COMMAND`, a `FwOpcodeType`, then the arguments in order.
         """
         command = self.dictionary.command(name)
-        if command.types is None:
-            raise ValueError(f"{name} has a parameter type the dictionary module does not code")
-        packet = self._descriptor.serialized([self._command_descriptor]).tobytes()
-        packet += self._opcode.serialized([command.opcode]).tobytes()
-        for param, ftype in zip(command.params, command.types, strict=True):
-            packet += ftype.serialized([args[param]]).tobytes()
+        template = self._templates[command.opcode]
+        values = [
+            json.dumps(args[param].tolist()) if isinstance(args[param], np.ndarray) else args[param]
+            for param in command.params
+        ]
+        data = CmdData(tuple(values), template)
+        # strips the ground socket's header, as fprime-gds's uplinker does (`updown.py:200-206`)
+        packet, _, _ = self._socket.deframe(self._encoder.encode_api(data))
         return packet
 
     def uplink(self, name: str, args: Mapping[str, Any], context: int) -> None:

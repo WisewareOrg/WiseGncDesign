@@ -112,12 +112,14 @@ _FRAMEWORK = (
     "default/config/ComCfg.fpp",
     "default/config/DpCfg.fpp",
     "default/config/FpConfig.fpp",
-    "default/config/FpConstants.fpp",
     "default/config/FpySequencerCfg.fpp",
     "default/config/VersionCfg.fpp",
     "default/config/WasmSequencerCfg.fpp",
 )
 """The F´ framework files the deployment's model imports, in the clone `just _sync` fetches."""
+
+_CONFIGURATION_OVERRIDE = "fsw/fprime/config-overrides/FpConstants.fpp"
+"""The deployment's configuration override, which the build uses in place of F´'s file of the same name."""
 
 _PROJECT = (
     "fsw/fpp/interfaces/Bus.fpp",
@@ -138,12 +140,15 @@ _TEMPLATE = REPOSITORY / "fsw" / "fprime" / "deployment" / "Fsw.fpp.in"
 
 
 def framework_files() -> tuple[Path, ...]:
-    """The F´ framework files the model imports, in the clone `just _sync` fetches.
+    """The F´ framework files the model imports, as the build configures them.
+
+    They are the clone `just _sync` fetches, with the deployment's override in place of F´'s file of
+    that name.
 
     Returns:
         The files, absolute.
     """
-    return tuple(CLONE / path for path in _FRAMEWORK)
+    return (*(CLONE / path for path in _FRAMEWORK), REPOSITORY / _CONFIGURATION_OVERRIDE)
 
 
 def algorithm_files() -> tuple[Path, ...]:
