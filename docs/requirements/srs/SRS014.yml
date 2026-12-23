@@ -1,0 +1,21 @@
+active: true
+derived: false
+header: |
+  Command refusal: at the ground
+level: 5.4
+links:
+- SYS005: dTWyYI8WXIffQ5NBf2fwe2FZvClCKuMl4Qjg8Z4omXE=
+normative: true
+rationale: |
+  A command the flight software cannot read would end only in an error or no answer, after the wait. Refusing it at the
+  ground tells the operator at once what they got wrong, as F´'s own ground software does.
+ref: ''
+reviewed: T3R3Kid7ObQ7ElVZBE_yuPtf1y_Aol_ERBN_f77chKw=
+status: proposed
+text: |
+  The ground shall refuse at once, without sending it, any command an operator gives it that the flight software does
+  not define or whose arguments do not fit their types.
+verification-justification: |
+  Settled by the tests its verification item references, from the ground's refusal and what the flight software
+  receives. It does not establish ways of not fitting a type that no tested class covers.
+verification-method: test

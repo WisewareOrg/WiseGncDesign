@@ -1,0 +1,24 @@
+active: false
+derived: false
+header: |
+  Pending: Commands the ground cannot send refused
+level: 1.11
+links:
+- SRS014: vZdcPKyIc21j8bROo0KBOuBsrCGJ38sPPOEUWggV-k8=
+normative: true
+rationale: ''
+ref: ''
+reviewed: 5PnN7fHaMzu00xfUE7TQ0FNJD8v_vUQawRqAv5jZEqA=
+status: proposed
+text: |
+  - **Given:** the ground, holding the flight software's command definitions, and the flight software, booted.
+  - **When:** an operator gives the ground commands it cannot send.
+  - **Then:** the ground refuses each when it is given, and the flight software receives nothing for it.
+  - **Input classes:** a name the flight software does not define; a missing argument; an argument the command does not
+    declare; a value of the wrong kind for its type; a value outside its type's range; an enumerated value its type
+    lacks.
+  - **Boundaries:** a value just past its type's least and greatest value; text one longer than its type holds.
+verification-justification: |
+  Settles each class from the ground's refusal and what the flight software receives. It leaves unproven ways of not
+  fitting a type that no class covers.
+verification-method: test
