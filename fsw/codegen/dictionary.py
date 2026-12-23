@@ -158,7 +158,8 @@ class Command:
         name: `<instance>.<command>`.
         opcode: the command's opcode.
         params: the parameter names, in order.
-        types: each parameter's type, in order; a text parameter's is a `StringArgument`.
+        types: each parameter's type, in order, or `None` when one is of a type not coded; a text
+            parameter's is a `StringArgument`.
         kind: the dictionary's `commandKind`, such as `sync`, or `set` and `save` for the commands
             F´ generates for a parameter.
     """
@@ -166,7 +167,7 @@ class Command:
     name: str
     opcode: int
     params: tuple[str, ...]
-    types: tuple[Type | StringArgument, ...]
+    types: tuple[Type | StringArgument, ...] | None
     kind: str
 
 
@@ -361,13 +362,16 @@ class Dictionary:
     def __init__(self, path: Path) -> None:
         """Parses the dictionary.
 
+        A command with a parameter of a type the module does not code (a struct) loads, and `arguments`
+        refuses it.
+
         Args:
             path: the JSON file F´ generated.
 
         Raises:
-            ValueError: naming a channel or a command parameter whose type is not a string, a primitive, an
-                enum, or an array of primitives or of such arrays, unless the channel is an F´ subtopology's
-                instance's, which is held in `uncoded`.
+            ValueError: naming a channel whose type is not a string, a primitive, an enum, or an array of
+                primitives or of such arrays, unless the channel is an F´ subtopology's instance's, which
+                is held in `uncoded`.
         """
         self.path = Path(path).resolve()
         document = json.loads(self.path.read_text())
@@ -380,10 +384,15 @@ class Dictionary:
         for entry in document["commands"]:
             name = unqualified(entry["name"])
             params = tuple(p["name"] for p in entry["formalParams"])
-            types = tuple(
-                StringArgument(p["type"]["size"]) if p["type"].get("kind") == "string" else self.type(p["type"]["name"])
-                for p in entry["formalParams"]
-            )
+            try:
+                types = tuple(
+                    StringArgument(p["type"]["size"])
+                    if p["type"].get("kind") == "string"
+                    else self.type(p["type"]["name"])
+                    for p in entry["formalParams"]
+                )
+            except ValueError:
+                types = None
             self._commands[name] = Command(name, entry["opcode"], params, types, entry["commandKind"])
         self._channels: dict[str, Channel] = {}
         self.strings = {}
@@ -635,6 +644,8 @@ class Dictionary:
                 or an F32 that rounds to an infinity.
         """
         command = self.command(name)
+        if command.types is None:
+            raise ValueError(f"{name} has a parameter type the dictionary module does not code")
         if set(args) != set(command.params):
             raise ValueError(f"{name} takes {list(command.params)}, not {sorted(args)}")
         typed = {}
