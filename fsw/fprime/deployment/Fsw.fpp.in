@@ -40,9 +40,13 @@ module WiseFsw {
 @SIMULATION@
     }
 
-    connections Ground {
-      groundLink.cmdOut -> CdhCore.Subtopology.seqCmdBuff[0]
-      CdhCore.Subtopology.seqCmdStatus[0] -> groundLink.cmdResponseIn
+    connections Uplink {
+      groundLink.allocate -> ComFprime.Subtopology.commsBufferGetCallee
+      groundLink.deallocate -> ComFprime.Subtopology.commsBufferSendIn
+      groundLink.$recv -> ComFprime.Subtopology.drvReceiveIn
+      ComFprime.Subtopology.drvReceiveReturnOut -> groundLink.recvReturnIn
+      ComFprime.Subtopology.commandOut -> CdhCore.Subtopology.seqCmdBuff
+      CdhCore.Subtopology.seqCmdStatus -> ComFprime.Subtopology.cmdResponseIn
     }
 
     connections Downlink {

@@ -27,11 +27,12 @@ PYBIND11_MODULE(WISE_FSW_MODULE, m) {
 
     m.def(
         "uplink",
-        [](const py::bytes& packet, U32 context) {
-            Pins::uplink(reinterpret_cast<const U8*>(PyBytes_AS_STRING(packet.ptr())), py::len(packet), context);
+        [](const py::bytes& frames) {
+            Pins::uplink(reinterpret_cast<const U8*>(PyBytes_AS_STRING(frames.ptr())), py::len(frames));
         },
-        py::arg("packet"), py::arg("context"),
-        "Queues one F´ command packet at the dispatcher under the ground's context; it runs at the next step.");
+        py::arg("frames"),
+        "Hands bytes to the deployment's radio as the ground's radio sends them: F´ frames, which F´'s uplink "
+        "splits, deframes and routes. A command in them runs at the next step.");
 
     m.def(
         "receive_buffer",
@@ -65,11 +66,6 @@ PYBIND11_MODULE(WISE_FSW_MODULE, m) {
         "LabBusDriver.busIn[n].");
 
     m.def(
-        "pump", [](int rounds) { Pins::pump(rounds); }, py::arg("rounds") = Pins::defaultRounds(),
-        "Runs the active components until no queue holds a message; raises RuntimeError naming a queue that "
-        "still does after `rounds` rounds, or one that has reached its depth.");
-
-    m.def(
         "telemetry",
         []() {
             const std::vector<U8> taken = Pins::takeTelemetry();
@@ -77,15 +73,4 @@ PYBIND11_MODULE(WISE_FSW_MODULE, m) {
         },
         "Every byte downlinked since the last call, oldest first: the F´ frames back to back, as the radio "
         "carries them.");
-
-    m.def(
-        "responses",
-        []() {
-            py::list responses;
-            for (const auto& response : Pins::takeResponses()) {
-                responses.append(py::make_tuple(response.context, response.response));
-            }
-            return responses;
-        },
-        "Every command response since the last call, oldest first: (context, Fw.CmdResponse value).");
 }

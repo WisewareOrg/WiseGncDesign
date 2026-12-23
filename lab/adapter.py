@@ -59,8 +59,8 @@ class Adapter:
     sensor role's message into its receive buffer, as the bus emulator writes it, then steps the
     copy: the clock is set, the uplinked commands run, the buffers are pushed and the rate groups
     tick. It reads each transmit buffer the step wrote into its role's payload, as the bus emulator
-    reads it. The radio link is the copy's pins, in bytes: `uplink`, `responses` and `telemetry`
-    reach the loaded copy. `ground.fprime_station.FprimeStation` is the ground's codec for them.
+    reads it. The radio link is the copy's pins, in bytes: `uplink` and `telemetry` reach the
+    loaded copy. `ground.fprime_station.FprimeStation` is the ground's codec for them.
 
     Attributes:
         period_s: s, the base tick's period, the configuration's FPP constant `tickPeriod`.
@@ -198,22 +198,15 @@ class Adapter:
         self._inputs = tuple(to_bus(messages_by_role[role.role], self._receive[role.role]) for role, _ in self._sensors)
         self._bound = messages_by_role
 
-    def uplink(self, packet: bytes, context: int) -> None:
-        """Queues an F´ command packet at the loaded copy's dispatcher; the next tick runs it.
+    def uplink(self, frames: bytes) -> None:
+        """Hands bytes to the loaded copy's radio as the ground's radio sends them.
+
+        A command in them runs at the next tick.
 
         Args:
-            packet: the command packet, as F´ frames it.
-            context: the ground's number for the command, returned with its response.
+            frames: the F´ frames, back to back.
         """
-        self._fsw.uplink(packet, context)
-
-    def responses(self) -> list[tuple[int, int]]:
-        """The loaded copy's command responses since the last call, oldest first.
-
-        Returns:
-            `(context, Fw.CmdResponse value)`.
-        """
-        return self._fsw.responses()
+        self._fsw.uplink(frames)
 
     def telemetry(self) -> bytes:
         """The loaded copy's downlink since the last call, raw.

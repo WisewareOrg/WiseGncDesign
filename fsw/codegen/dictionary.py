@@ -346,7 +346,6 @@ class Dictionary:
         path: the JSON file the dictionary was read from, resolved; a generated dictionary's file lasts the
             process.
         metadata: the dictionary's `metadata` object.
-        responses: `Fw.CmdResponse`'s constants by name.
         channels_by_id: every coded channel by its ID.
         strings: every channel of F´'s `string` kind by its name.
         uncoded: the name of every struct channel of an F´ subtopology's instance by its ID.
@@ -355,7 +354,6 @@ class Dictionary:
 
     path: Path
     metadata: Mapping[str, Any]
-    responses: Mapping[str, int]
     channels_by_id: Mapping[int, Channel]
     strings: Mapping[str, StringChannel]
     uncoded: Mapping[int, str]
@@ -382,9 +380,6 @@ class Dictionary:
         self._definitions = {t["qualifiedName"]: t for t in document["typeDefinitions"]}
         constants = {c["qualifiedName"]: c["value"] for c in document["constants"]}
         self._bools = (constants["FW_SERIALIZE_FALSE_VALUE"], constants["FW_SERIALIZE_TRUE_VALUE"])
-        responses = self.type("Fw.CmdResponse").constants
-        assert responses is not None, "`Fw.CmdResponse` is an enum"
-        self.responses = responses
         self._commands: dict[str, Command] = {}
         for entry in document["commands"]:
             name = unqualified(entry["name"])

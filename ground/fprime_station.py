@@ -1,14 +1,17 @@
 """The F´ ground station: the F´ build's radio edge, the only F´ packet codec in the repository.
 
-It does a ground data system's job against the deployment's pins: commands go up as F´'s command
-packets, responses come down as `Fw.CmdResponse` names, and telemetry comes down as F´'s frames, which
+It does a ground data system's job against the deployment's pins: commands go up as F´ frames of
+fprime-gds's command packets, each command's response is read from the dispatcher's events, as
+fprime-gds's `send_and_assert_command` reads completion, and telemetry comes down as F´'s frames, which
 fprime-gds's deframer unframes into telemetry packets and `decode` turns into values in one batch per
 channel. The packets also carry events, as log packets, which `decode` skips.
 """
 
 import contextlib
+import functools
 import io
 import json
+from collections import defaultdict, deque
 from collections.abc import Collection, Mapping, Sequence
 from typing import Any, cast
 
@@ -29,6 +32,10 @@ _SECONDS_AND_MICROSECONDS_SIZE = 2 * _TIME_U32_SIZE
 """Bytes of an `Fw.TimeValue`'s seconds and microseconds, which end every entry's header."""
 _STRING = -1
 """A string channel's value size in `_value_sizes`: its size is read from the entry."""
+_DISPATCHER = "CdhCore.cmdDisp"
+"""The command dispatcher's instance, as the dictionary names it."""
+_ENDS = ("InvalidCommand", "OpCodeCompleted", "OpCodeError")
+"""The dispatcher's events that end a command."""
 
 
 class FprimeStation:
@@ -38,8 +45,17 @@ class FprimeStation:
     into fprime-gds's process-wide configuration, as `ground.parameters` does for parameters. That
     configuration holds the event id, time and string-prefix widths fprime-gds reads at every decode, so
     a station decodes with the widths of whichever dictionary any station or `ground.parameters` loaded
-    last; `events` checks each packet's bytes against the station's own widths for that reason. What the
-    load prints is discarded.
+    last; `events` checks each log packet decodes to one whole event for that reason. What the load prints is
+    discarded.
+
+    Each of the dispatcher's end events answers the oldest unanswered command of its opcode, as fprime-gds
+    pairs a command with its events. That binding is exact because the pins raise when any Os queue reaches
+    its depth, before F´ could drop a command or event the station sent, and because `ComQueue`'s internal
+    queues, which the pins cannot see, hold more than a frame within the operating limits puts on them
+    (`fsw/README.md`). A copy power-cycled under the station (`Adapter.boot`) leaves nothing pending, since
+    every command is answered within its frame; a command sent after a copy's last step and before its power
+    cycle is outside the operating limits. A command of the same opcode from another sender on the
+    deployment is indistinguishable by its events, as it is for fprime-gds.
 
     Attributes:
         dictionary: the deployment's dictionary.
@@ -54,17 +70,16 @@ class FprimeStation:
         earlier load set.
 
         Args:
-            fsw: the pins: anything with the extension's `uplink`, `responses` and `telemetry`,
+            fsw: the pins: anything with the extension's `uplink` and `telemetry`,
                 such as a copy of the extension or `lab.Adapter`, which also gives `period_s`.
             dictionary: the deployment's dictionary.
         """
         self._fsw = fsw
-        self._deframer = FpFramerDeframer()
+        self._framing = FpFramerDeframer()
         self.dictionary = dictionary
         self._descriptor = dictionary.type("FwPacketDescriptorType")
         apids = dictionary.type("ComCfg.Apid").constants
         assert apids is not None, "`ComCfg.Apid` is an enum"
-        self._responses = {value: name for name, value in dictionary.responses.items()}
         self._apids = apids
         self._telem_descriptor = apids["FW_PACKET_TELEM"]
         self._log_descriptor = apids["FW_PACKET_LOG"]
@@ -89,6 +104,22 @@ class FprimeStation:
         self._templates = loaded.command_id
         self._encoder = CmdEncoder()
         self._socket = TcpServerFramerDeframer()
+        self._event_names = loaded.event_name
+        self._pending: defaultdict[int, deque[int]] = defaultdict(deque)
+        self._answered: list[tuple[int, str, str | None]] = []
+        self._held: list[tuple[bytes, bytes]] = []
+
+    @functools.cached_property
+    def _ends(self) -> dict[int, str]:
+        """The dispatcher's end events by id, resolved at the first drain that carries an event.
+
+        A name the dictionary lacks raises the lookup's `KeyError`, naming it. A dictionary without the
+        dispatcher serves the codec (`encode_command`, `decode`, `events`) and never resolves them.
+
+        Returns:
+            Each of the end events' names by its event id.
+        """
+        return {self._event_names[f"{_DISPATCHER}.{name}"].get_id(): name for name in _ENDS}
 
     @property
     def period_s(self) -> float:
@@ -126,29 +157,44 @@ class FprimeStation:
         return packet
 
     def uplink(self, name: str, args: Mapping[str, Any], context: int) -> None:
-        """Queues a command at the deployment's dispatcher, which runs it at the next tick.
+        """Sends a command up as F´ frames; the dispatcher runs it at the next tick.
 
         Args:
             name: `<instance>.<command>`.
             args: the arguments by parameter name, in the command's types.
             context: the ground's number for the command, returned with its response.
         """
-        self._fsw.uplink(self.encode_command(name, args), context)
+        packet = self.encode_command(name, args)
+        self._pending[self.dictionary.command(name).opcode].append(context)
+        self._fsw.uplink(self._framing.frame(packet))
 
     def responses(self) -> list[tuple[int, str, str | None]]:
         """The command responses since the last call, oldest first.
 
+        A command F´ discards before running it is never answered.
+
         Returns:
-            `(context, response, None)`: the response a name of `Fw.CmdResponse`; F´ gives no
-            reason with it.
+            `(context, response, None)`: the response the dispatcher gave that command, a name of
+            `Fw.CmdResponse` or `INVALID_OPCODE`; F´ gives no reason with it.
         """
-        return [(context, self._responses[code], None) for context, code in self._fsw.responses()]
+        self._drain()
+        answered, self._answered = self._answered, []
+        return answered
 
     def telemetry(self) -> tuple[bytes, bytes]:
         """The deployment's downlink since the last call, deframed.
 
         Returns:
-            The packets back to back, oldest first, and each packet's size as native U32.
+            The packets back to back, oldest first, and each packet's size as native U32. A downlink
+            that does not deframe whole raises `ValueError`, naming the bytes left over and the bytes
+            discarded.
+        """
+        self._drain()
+        held, self._held = self._held, []
+        return b"".join(data for data, _ in held), b"".join(sizes for _, sizes in held)
+
+    def _drain(self) -> None:
+        """Takes the pins' downlink, holds it for `telemetry` and answers the commands its events end.
 
         Raises:
             ValueError: when the downlink does not deframe whole, naming the bytes left over and the bytes
@@ -157,12 +203,23 @@ class FprimeStation:
         downlink = self._fsw.telemetry()
         # fprime-gds annotates bytes but re-slices data per frame; a memoryview's slices copy nothing,
         # so the deframe is linear.
-        packets, leftover, discarded = self._deframer.deframe_all(cast("bytes", memoryview(downlink)), no_copy=True)
+        packets, leftover, discarded = self._framing.deframe_all(cast("bytes", memoryview(downlink)), no_copy=True)
         if leftover or discarded:
             raise ValueError(
                 f"the drain does not deframe whole: {len(leftover)} bytes left over, {len(discarded)} discarded"
             )
-        return b"".join(packets), np.array([len(packet) for packet in packets], np.uint32).tobytes()
+        drained = (b"".join(packets), np.array([len(packet) for packet in packets], np.uint32).tobytes())
+        self._held.append(drained)
+        for event in self._decoded([drained]):
+            end = self._ends.get(event.id)
+            if end is None:
+                continue
+            opcode = event.args[0].val
+            pending = self._pending.get(opcode)
+            if not pending:
+                continue
+            response = {"InvalidCommand": "INVALID_OPCODE", "OpCodeCompleted": "OK"}.get(end) or str(event.args[1].val)
+            self._answered.append((pending.popleft(), response, None))
 
     def decode(
         self, downlinks: Sequence[tuple[bytes, bytes]], names: Collection[str] | None = None
@@ -228,16 +285,32 @@ class FprimeStation:
 
         Returns:
             Each event with its flight software time tag, its name `<instance>.<event>`, its severity
-            and its display text.
+            and its display text. A packet fprime-gds cannot decode as an event, or that is not exactly
+            one whole event (none decoded, more than one, or bytes left over or missing against the
+            widths the dictionary gives), raises `ValueError` naming the packet.
+        """
+        records = []
+        for event in self._decoded(downlinks):
+            t_ns = event.time.seconds * 1_000_000_000 + event.time.useconds * 1_000
+            name = unqualified(event.template.get_full_name())
+            records.append(EventRecord(t_ns, name, event.get_severity().name, event.get_display_text()))
+        return records
+
+    def _decoded(self, downlinks: Sequence[tuple[bytes, bytes]]) -> list[Any]:
+        """The events of downlinks, as fprime-gds decodes them, oldest first.
+
+        Args:
+            downlinks: as `telemetry` gave them, oldest first.
+
+        Returns:
+            One fprime-gds `EventData` per log packet.
 
         Raises:
-            ValueError: naming the packet, when fprime-gds cannot decode it as an event, or it is not
-                exactly one whole event: no event decoded, more than one, or bytes left over or missing
-                against the widths the dictionary gives.
+            ValueError: as `events` does.
         """
         data, starts, ends, descriptors = self._route(downlinks)
         head = self._descriptor.dtype.itemsize
-        records = []
+        decoded = []
         for index in np.flatnonzero(descriptors == self._log_descriptor).tolist():
             body = data[starts[index] + head : ends[index]].tobytes()
             try:
@@ -252,11 +325,8 @@ class FprimeStation:
                     f"downlinked packet {index} is not one whole event: {len(found)} decoded, "
                     f"{consumed} of {len(body)} bytes"
                 )
-            event = found[0]
-            t_ns = event.time.seconds * 1_000_000_000 + event.time.useconds * 1_000
-            name = unqualified(event.template.get_full_name())
-            records.append(EventRecord(t_ns, name, event.get_severity().name, event.get_display_text()))
-        return records
+            decoded.append(found[0])
+        return decoded
 
     def _route(self, downlinks: Sequence[tuple[bytes, bytes]]) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
         """Every packet of the downlinks, with where it lies and its descriptor.

@@ -12,9 +12,6 @@ namespace Sim {
 //! A task drains the queue of the component with its name.
 class Cooperative final : public Os::TaskRegistry, public Os::QueueRegistry {
   public:
-    //! The rounds pump() runs by default before it gives up on a queue.
-    static constexpr FwSignedSizeType MAX_ROUNDS = 1000;
-
     //! The tasks and the queues a deployment may have; one more asserts, at boot.
     static constexpr FwSizeType CAPACITY = 64;
 
@@ -23,9 +20,9 @@ class Cooperative final : public Os::TaskRegistry, public Os::QueueRegistry {
     void removeTask(Os::Task* task) override;
     void registerQueue(Os::Queue* queue) override;
 
-    //! Runs every task's routine, round by round, until no queue a task drains holds a message.
-    //! Returns a drained queue that still holds messages after `rounds` rounds, else nullptr.
-    const Os::Queue* pump(FwSignedSizeType rounds = MAX_ROUNDS);
+    //! Runs every task's routine once, when a queue a task drains holds a message. Returns a drained queue that
+    //! still holds messages after it, else nullptr.
+    const Os::Queue* pumpRound();
 
     //! A queue that has reached its depth since it was created, else nullptr. A message sent past a full queue is
     //! dropped or asserts.

@@ -61,7 +61,35 @@ comm stack, `CdhCore`'s `tlmSend` and `events` through `ComFprime`, downlinks te
 SRS007<!-- Telemetry downlink: every frame --> states and events as
 SRS008<!-- Event downlink: every frame --> states, and the station deframes and decodes both; the
 ground records each event as SRS009<!-- Event recording: every downlinked event --> states.
-`Cdh.GroundLink` is the radio driver that holds the frames.
+`Cdh.GroundLink` is the radio driver stand-in: it hands the ground's bytes to `ComFprime`'s com stub as
+they arrive and holds each frame it downlinks until the lab's receiver takes it.
+
+The F´ build is commanded through F´'s own uplink, as F´ v4.4.2 and fprime-gds ship it. This is a
+constraint with one viable option ([ADR 0006 rev 1](../docs/decisions/0006-meet-the-sim-as-a-hardware-in-the-loop-rig-on-bus-bytes.md)'s
+stand-in rule and [ADR 0004 rev 3](../docs/decisions/0004-hold-both-builds-to-one-fpp-contract-spoken-in-fprime-s-names.md)'s
+station), so it has no ADR of its own. The station encodes each command with fprime-gds's `CmdEncoder` and
+frames it as fprime-gds's uplinker does, as SRS011<!-- Command uplink: as sent --> states. The frames reach
+`CdhCore`'s dispatcher through `ComStub`, `FrameAccumulator`, `FprimeDeframer` and `FprimeRouter`, wired as
+F´'s Ref deployment wires them; the router's file and unknown-data outputs are unconnected, so there is no
+file uplink. The station reads each command's end from the dispatcher's end events, each answering the oldest
+pending command of its opcode, as fprime-gds pairs them, and a command is answered by the end of the first
+frame after it is sent, as SRS012<!-- Command response: by the next frame's end --> and
+SRS013<!-- Command end: its response or no answer --> state. The ground refuses a command whose arguments
+do not fit their types before anything is sent, as SRS014<!-- Command refusal: at the ground --> states.
+
+### Operating limits
+
+The F´ queues are stock, so the build holds the requirements above only within these limits:
+
+| Limit | When it is broken |
+|---|---|
+| Send fewer than 10 commands to one copy between two of its steps (`Ground.send` sends one per frame) | the dispatcher's queue reaches its depth and the pins end the run, naming the queue (the 11th would be dropped by F´) |
+| In a frame of several commands, expect the run to end if their events together fill a queue | the pins end the run, naming the queue; SRS012<!-- Command response: by the next frame's end --> excuses such a frame |
+| Set at most one event ID filter (`CdhCore.events.SET_ID_FILTER`) at a time | `DUMP_FILTER_STATE` alone fills the events queue (6 severity states and one event per filter), and the pins end the run |
+| Load only parameter files that hold the deployment's own parameters (such as one `PRM_SAVE_FILE` wrote) | each record past the database's free slots logs `PrmDbFull`, which can fill the events queue and end the run |
+| Give `PRM_LOAD_FILE` a file name of at most 239 bytes | a name of 240 bytes is received whole but PrmDb cannot open it: answered `EXECUTION_ERROR` with `PrmFileReadError(OPEN)` |
+| Power-cycle a copy (`Adapter.boot`) only once every command sent to it is answered | a command left pending is never answered, and the next answer of its opcode from the new copy is reported against it |
+| Send no command through another sender to the same copy while the station waits on one of the same opcode | the station cannot tell the two apart by their events, as fprime-gds cannot, and may report one's answer against the other |
 
 The Python build raises no events: its `FrameRunner.events` returns `[]` and its run files hold no
 `events/` datasets.
@@ -71,7 +99,8 @@ Each build also has `build`, its build identity, which the harness records in th
 [ADR 0003 rev 4](../docs/decisions/0003-fly-the-fprime-flight-software-inside-the-basilisk-process.md)
 records. How commands and telemetry travel between the ground and each build, and why every
 write is pushed rather than sampled, is in
-[ADR 0004 rev 3](../docs/decisions/0004-hold-both-builds-to-one-fpp-contract-spoken-in-fprime-s-names.md).
+[ADR 0004 rev 3](../docs/decisions/0004-hold-both-builds-to-one-fpp-contract-spoken-in-fprime-s-names.md);
+the F´ build's uplink is the constraint record above.
 
 ## Example: fly the dead reckoner against a simulated spacecraft
 

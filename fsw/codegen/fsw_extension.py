@@ -1,7 +1,7 @@
 """The `FswExtension` protocol, `lab/fsw_extension.pyi`, generated from a built `_wise_fsw_<configuration>`.
 
-Every configuration's extension has the same fixed functions, `boot`, `uplink`, `step`, `pump`,
-`telemetry` and `responses`, besides the `bus_<Struct>` and `cdh_<role>` pins
+Every configuration's extension has the same fixed functions, `boot`, `uplink`, `step` and
+`telemetry`, besides the `bus_<Struct>` and `cdh_<role>` pins
 `fsw.codegen.bus_converter` generates per contract, which Python reaches only by computed name. The
 protocol is pybind11-stubgen's stub of the extension with the fixed functions as methods: their
 signatures and docstrings are the compiled module's own.
