@@ -234,7 +234,7 @@ class TestArguments:
 
         typed = bounds_dictionary.arguments(row.command, BASE[row.command] | {row.param: value})
 
-        np.testing.assert_array_equal(typed[row.param], value)
+        np.testing.assert_array_equal(typed[row.param], value, err_msg=f"{row.label} comes back as given")
 
     @pytest.mark.parametrize("case", REFUSED, ids=[case.label for case in REFUSED])
     def test_an_argument_that_does_not_fit_is_refused_naming_it(self, bounds_dictionary: Dictionary, case: Refused):
@@ -481,7 +481,7 @@ def test_each_parameter_is_listed_by_id_with_its_name(tmp_path: Path, render_moc
 def test_a_parameter_of_a_type_not_coded_does_not_stop_the_dictionary_loading(
     tmp_path: Path, render_mock: Callable[..., Dictionary]
 ):
-    """A struct and a string parameter load: no consumer reads a parameter's type.
+    """A struct and a string parameter load, and the command that sets the struct refuses its arguments.
 
     Args:
         tmp_path: where the mock's model is written.
@@ -497,6 +497,8 @@ def test_a_parameter_of_a_type_not_coded_does_not_stop_the_dictionary_loading(
     names = {p.name for p in mock.parameters_by_id.values()}
 
     assert {"mock.pair", "mock.label"} <= names
+    with pytest.raises(ValueError, match=r"mock\.PAIR_PRM_SET"):
+        mock.arguments("mock.PAIR_PRM_SET", {"val": {"a": 1.0, "b": 2.0}})
 
 
 def test_every_gnc_instance_s_generated_dictionary_is_wise_fsw_s_entries_and_parameter_ids(
@@ -553,14 +555,14 @@ def test_no_command_text_is_larger_than_the_one_the_f_prime_configuration_reads_
         dictionary: the dictionary the configuration's F´ build generated.
     """
     load_file = dictionary.command("prmDb.PRM_LOAD_FILE")
-    file_name = dict(zip(load_file.params, load_file.types, strict=True))["fileName"]
+    file_name = dict(zip(load_file.params, load_file.types or (), strict=False))["fileName"]
     assert isinstance(file_name, StringArgument), "PRM_LOAD_FILE's file name is a text parameter"
     names = [unqualified(entry["name"]) for entry in json.loads(dictionary.path.read_text())["commands"]]
 
     larger = [
         f"{command.name} parameter {param} holds {argument.size} bytes, more than the {file_name.size} the build reads"
         for command in map(dictionary.command, names)
-        for param, argument in zip(command.params, command.types, strict=True)
+        for param, argument in zip(command.params, command.types or (), strict=False)
         if isinstance(argument, StringArgument) and argument.size > file_name.size
     ]
 

@@ -281,8 +281,8 @@ def test_f_prime_stores_each_f64_value_scalar_or_array_as_set(
     station.uplink("prmDb.PRM_SAVE_FILE", {}, 3)
     step(3 * NS)
 
-    assert station.responses() == [(1, "OK", None), (2, "OK", None), (3, "OK", None)]
-    assert _image(dat, configuration, tmp_path) == expected
+    assert station.responses() == [(1, "OK", None), (2, "OK", None), (3, "OK", None)], "each command is answered OK"
+    assert _image(dat, configuration, tmp_path) == expected, "the saved image holds each value as set"
 
 
 @pytest.mark.parametrize("path", ["run_0000.prm.dat", "/run_0000.prm.dat"])
@@ -391,8 +391,8 @@ def test_f_prime_reads_a_command_s_text_whole_at_239_and_240_bytes(
     station.uplink("prmDb.PRM_LOAD_FILE", {"fileName": str(path), "merge": "MERGE"}, 1)
     step(NS)
 
-    assert station.responses() == [(1, response, None)]
-    assert event in {record.name for record in station.events([station.telemetry()])}
+    assert station.responses() == [(1, response, None)], "PrmDb answers as the row says"
+    assert event in {record.name for record in station.events([station.telemetry()])}, "PrmDb raises the row's event"
 
 
 def test_the_sandbox_is_the_case_s_directory(

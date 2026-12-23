@@ -156,6 +156,9 @@ COMPLETED = "cmdDisp.OpCodeCompleted"
 INVALID = "cmdDisp.InvalidCommand"
 """The dispatcher's event for a command whose opcode it does not know."""
 
+ERROR = "cmdDisp.OpCodeError"
+"""The dispatcher's event for a command whose handler refused it."""
+
 ANSWERS = [
     Answer(
         "oldest-first",
@@ -166,7 +169,7 @@ ANSWERS = [
     Answer(
         "error-named",
         ((NO_OP, {}, 1),),
-        (End("cmdDisp.OpCodeError", NO_OP, ("EXECUTION_ERROR",)),),
+        (End(ERROR, NO_OP, ("EXECUTION_ERROR",)),),
         [(1, "EXECUTION_ERROR", None)],
     ),
     Answer("invalid-opcode", ((NO_OP, {}, 1),), (End(INVALID, NO_OP),), [(1, "INVALID_OPCODE", None)]),
@@ -179,8 +182,8 @@ ANSWERS = [
     Answer(
         "non-opcode-event",
         ((NO_OP, {}, 1),),
-        (End("cmdDisp.MalformedCommand", None, ("SIZE_MISMATCH",)), End(COMPLETED, NO_OP)),
-        [(1, "OK", None)],
+        (End("cmdDisp.MalformedCommand", None, ("SIZE_MISMATCH",)), End(ERROR, NO_OP, ("EXECUTION_ERROR",))),
+        [(1, "EXECUTION_ERROR", None)],
     ),
     Answer("not-yet", ((NO_OP, {}, 1),), (), []),
 ]
@@ -680,4 +683,6 @@ class TestStationOnADeployment:
 
         self.step(FIRST)
 
-        assert self.station.responses() == [(1, "OK", None), (2, "OK", None), (3, "OK", None)]
+        assert self.station.responses() == [(1, "OK", None), (2, "OK", None), (3, "OK", None)], (
+            "each command is answered in order, to its own context"
+        )

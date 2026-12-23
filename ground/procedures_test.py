@@ -385,8 +385,10 @@ def test_a_response_arriving_in_the_tick_the_wait_ends_ends_the_command_in_that_
 
     run.tick(1)
 
-    assert seen == [1.0]
-    assert [(entry["response"], entry["response_t_s"]) for entry in run.ground.command_log] == [("OK", 1.0)]
+    assert seen == [1.0], "the procedure resumes at 1.0"
+    assert [(entry["response"], entry["response_t_s"]) for entry in run.ground.command_log] == [("OK", 1.0)], (
+        "OK is logged at 1.0"
+    )
 
 
 def test_every_downlinked_value_is_recorded_with_its_tag_in_order_and_tlm_reads_the_newest(edge: StubEdge):

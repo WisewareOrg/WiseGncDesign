@@ -287,7 +287,7 @@ class TestBothBuildsAnswerAlike:
                 "response_t_s": 1.0,
                 "reason": None,
             }
-        ]
+        ], "the command is logged as sent, answered OK a frame later"
 
 
 class TestBothBuildsDownlinkTheGnc:
