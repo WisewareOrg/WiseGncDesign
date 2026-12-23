@@ -1,14 +1,47 @@
-active: false
+active: true
 derived: false
 header: |
-  Pending: Each command's end
+  Each command's end
 level: '1.10'
 links:
 - SRS013: 1Z-yU9XySGUsoE0AeMQVCnFK47zZJVwjS2mxS1Q2Bns=
 normative: true
 rationale: ''
 ref: ''
-reviewed: OlOcWyH4MXQVylPRdbOkvf_njmJ59j_N2EDw_Xi3mig=
+references:
+- keyword: def test_a_response_arriving_in_the_tick_the_wait_ends_ends_the_command_in_that_response
+  path: ground/procedures_test.py
+  sha: aebf8e477d012af5a4619a2b299ec0302a7ff5457082775a7e658578dc6a4fab
+  type: file
+- keyword: def test_a_command_never_answered_times_out_when_its_wait_ends_and_not_before
+  path: ground/procedures_test.py
+  sha: aebf8e477d012af5a4619a2b299ec0302a7ff5457082775a7e658578dc6a4fab
+  type: file
+- keyword: def test_the_station_answers_each_command_from_the_dispatcher_s_end_events
+  path: ground/fprime_station_test.py
+  sha: 9eb22b49b8f98b141c592f2d9e18f136abfd86e5eb11309a64829aa50e19bee4
+  type: file
+- keyword: def test_a_command_the_ground_sends_is_logged_alike_on_both_builds
+  path: ground/radio_edge_test.py
+  sha: 5f447af93d2850186b2eb50d7ea5fceefef5384b521c5971284d8c46baf9524a
+  type: file
+- keyword: def test_send_uplinks_the_command_by_name_and_returns_on_its_ok
+  path: ground/procedures_test.py
+  sha: aebf8e477d012af5a4619a2b299ec0302a7ff5457082775a7e658578dc6a4fab
+  type: file
+- keyword: def test_a_command_answered_other_than_ok_fails_the_procedure_naming_it
+  path: ground/procedures_test.py
+  sha: aebf8e477d012af5a4619a2b299ec0302a7ff5457082775a7e658578dc6a4fab
+  type: file
+- keyword: def test_consecutive_commands_take_fresh_contexts_and_each_resumes_on_its_own_answer
+  path: ground/procedures_test.py
+  sha: aebf8e477d012af5a4619a2b299ec0302a7ff5457082775a7e658578dc6a4fab
+  type: file
+- keyword: v4.4.2
+  path: fsw/fprime/fprime-tag
+  sha: 58e17e7e5017be0a801c555cd55fac1f94fb00df6f845799c3cdb68323cad265
+  type: file
+reviewed: GadtUh_X6I9XVacc4JuWzrvOxCUK4zfSAx1jLeg3luw=
 status: accepted
 text: |
   - **Given:** an operator whose wait is no shorter than the requirement assumes.

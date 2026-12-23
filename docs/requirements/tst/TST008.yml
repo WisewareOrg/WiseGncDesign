@@ -1,14 +1,43 @@
-active: false
+active: true
 derived: false
 header: |
-  Pending: Commands reach the flight software as sent
+  Commands reach the flight software as sent
 level: 1.8
 links:
 - SRS011: uIk-KgWCKrywBolLUDhlnEPaxXtiUenvBqJMpcaMylw=
 normative: true
 rationale: ''
 ref: ''
-reviewed: luzBk3VJka9fyeuyL8ORASeZKVRt7WL3SDlz6fNxyyU=
+references:
+- keyword: def test_a_command_s_events_come_down_in_the_frame_that_ran_it_tagged_with_its_time
+  path: lab/events_test.py
+  sha: f9e54c29c44ea40bd16b0c28ede75726e36d113717b4dd408eeb21e1e034be06
+  type: file
+- keyword: def test_f_prime_stores_each_f64_value_scalar_or_array_as_set
+  path: lab/boot_test.py
+  sha: e734befbd1396160ac765ab791c453bbd59ba27303e0d32661a203da7dfdec7c
+  type: file
+- keyword: def test_f_prime_reads_a_command_s_text_whole_at_239_and_240_bytes
+  path: lab/boot_test.py
+  sha: e734befbd1396160ac765ab791c453bbd59ba27303e0d32661a203da7dfdec7c
+  type: file
+- keyword: def test_the_f_prime_build_reads_an_i16_argument_at_its_least_and_greatest_as_sent
+  path: lab/link_test.py
+  sha: 9d3578fab09aa10d9323d5ba5aaebe34d8db77dd5ff37339cfbbf754990ace9b
+  type: file
+- keyword: def test_each_type_s_least_and_greatest_value_is_typed_as_given
+  path: fsw/codegen/dictionary_test.py
+  sha: 478e0fb7b81ed776fa20af081b6e8d52f152a8d12a496d64b6abcb36d30da73f
+  type: file
+- keyword: def test_commands_in_successive_frames_arrive_as_sent_and_are_answered_by_the_end_of_their_frame
+  path: ground/fprime_station_test.py
+  sha: 9eb22b49b8f98b141c592f2d9e18f136abfd86e5eb11309a64829aa50e19bee4
+  type: file
+- keyword: v4.4.2
+  path: fsw/fprime/fprime-tag
+  sha: 58e17e7e5017be0a801c555cd55fac1f94fb00df6f845799c3cdb68323cad265
+  type: file
+reviewed: DjdQNDTG2gWsI5VSkLSay0_r9lWXKa28lqR8OwqxXmM=
 status: accepted
 text: |
   - **Given:** the flight software, booted.
