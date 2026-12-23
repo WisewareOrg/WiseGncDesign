@@ -96,7 +96,7 @@ FLOAT64_MAX = float(np.finfo(np.float64).max)
 """The greatest F64."""
 
 TEXT_SIZE = 256
-"""The size of `label`'s text, F´'s default string size."""
+"""The size in bytes of `label`'s text, F´'s default string size."""
 
 BASE = {
     "mock.setMock": ARGS,
@@ -132,7 +132,7 @@ BOUNDS = [
     Bound("F32", "mock.setMock", "gain", -FLOAT32_MAX, FLOAT32_MAX),
     Bound("F64-array", "mock.setMock", "offset", np.full(3, -FLOAT64_MAX), np.full(3, FLOAT64_MAX)),
     Bound("enum", "mock.setMock", "mode", "slow", "fast"),
-    Bound("text", "mock.label", "note", "", "x" * TEXT_SIZE),
+    Bound("text", "mock.label", "note", "", "x" * (TEXT_SIZE - 2) + "é"),
 ]
 """Each type's least and greatest value."""
 
