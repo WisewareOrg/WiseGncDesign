@@ -4,11 +4,11 @@ header: |
   Pending: Each command answered by the next frame's end
 level: 1.9
 links:
-- SRS012: e4S2u3Z7_IwG6GfpVjsgNXF-oIusNy7fx8YuDdddxtU=
+- SRS012: QTA4HxL26MdG58P2NdL7KCE8nln5O5q1HIHpVC-ApPk=
 normative: true
 rationale: ''
 ref: ''
-reviewed: AKyALgBmh77LYht9zh3dD6APErMkdaGVHpJUS91aCH4=
+reviewed: WohGXGeG7-PQ4cDuVDITBv_nfFCnySoKodFxV5_RA7c=
 status: proposed
 text: |
   - **Given:** the flight software, booted, with none of the requirement's exclusions in force.
@@ -18,7 +18,7 @@ text: |
     define; a command whose arguments do not fit their types; a command packet the flight software cannot decode;
     several in one frame, two of them the same command; commands in successive frames.
   - **Boundaries:** a command sent at a frame's start, and one sent just after it; the first frame after boot; the run's
-    last frame; as many commands in one frame as it has room for.
+    last frame; the only command of a frame in which the flight software downlinks the most it can.
 verification-justification: |
   Settles each class from what the ground receives. It leaves unproven a corrupted command or a full queue or buffer,
   where no response is owed, and frames carrying more commands than any tested.
