@@ -4,7 +4,7 @@ min_version = "2026.12.5"
 [tools]
 python = "3.12.16"
 uv = "0.14.0"
-just = "1.59.0"
+just = "1.60.0"
 # The compiler comes from conda-forge, as no upstream ships one prebuilt for every host. gcc and g++
 # come from this one install: separate installs fail to link (ld finds no libm), or on an Ubuntu
 # runner link the system's libm without error. The interpreter loads the host's libstdc++ before the
