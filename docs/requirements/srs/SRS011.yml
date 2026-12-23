@@ -1,21 +1,20 @@
 active: true
 derived: false
 header: |
-  Command uplink: in the next frame, as sent
+  Command uplink: as sent
 level: 5.1
 links:
 - SYS005: DBkzhCiK9LsNPL9SE1ww3iv11JAl6XPufYZZi1JMrPQ=
 normative: true
 rationale: |
   A command that arrives with other values runs as another command, and its response would tell the operator theirs
-  had run. The frame bound is the first half of the one-frame answer deadline.
+  had run. When it arrives is bounded by the answer deadline, since a command answered in time has run in time.
 ref: ''
-reviewed: qNFVzB16Br6R5WBd-nA4R7FLlMTB0EE2s2PqNkX0unk=
+reviewed: 94JzGz1TZ1kB65j28YCZ4sk_Km1bfLI3rM6HafdYqwM=
 status: proposed
 text: |
-  Each command an operator sends that the flight software defines, with arguments that fit their types, shall reach
-  the flight software in the first frame after it is sent, carrying the operator's argument values in their declared
-  types.
+  The flight software shall receive each command an operator sends that it defines, with arguments that fit their
+  types, carrying the operator's values in those types.
 verification-justification: |
   Settled by the tests its verification item references, from what the flight software receives. It does not
   establish argument types no command declares.

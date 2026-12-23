@@ -1,24 +1,24 @@
 active: false
 derived: false
 header: |
-  Pending: Each command answered in its frame
+  Pending: Each command answered by the next frame's end
 level: 1.9
 links:
-- SRS012: o2WakST1E346Un5zger-ekaJhcQezv7GHQGta3KW2m0=
+- SRS012: e4S2u3Z7_IwG6GfpVjsgNXF-oIusNy7fx8YuDdddxtU=
 normative: true
 rationale: ''
 ref: ''
-reviewed: 4vEy01TgB5IjEygLo1hWSa-fqvo514N7j9Iz1QKmv84=
+reviewed: AKyALgBmh77LYht9zh3dD6APErMkdaGVHpJUS91aCH4=
 status: proposed
 text: |
-  - **Given:** the flight software, booted, with room for the commands it is sent.
-  - **When:** commands arrive from the ground uncorrupted.
-  - **Then:** by the end of the frame each command arrives in, the ground has received the flight software's response
-    to it.
-  - **Input classes:** a command its handler completes; one its handler refuses; a command the flight software does
-    not define; a command whose arguments do not fit their types; several in one frame, two of them the same command;
-    commands in successive frames.
-  - **Boundaries:** the first frame after boot; the run's last frame; as many commands in one frame as it has room for.
+  - **Given:** the flight software, booted, with none of the requirement's exclusions in force.
+  - **When:** commands are sent from the ground over successive frames.
+  - **Then:** the ground holds each command's response within the requirement's frame bound.
+  - **Input classes:** a command its handler completes; one its handler refuses; a command the flight software does not
+    define; a command whose arguments do not fit their types; a command packet the flight software cannot decode;
+    several in one frame, two of them the same command; commands in successive frames.
+  - **Boundaries:** a command sent at a frame's start, and one sent just after it; the first frame after boot; the run's
+    last frame; as many commands in one frame as it has room for.
 verification-justification: |
   Settles each class from what the ground receives. It leaves unproven a corrupted command or a full queue or buffer,
   where no response is owed, and frames carrying more commands than any tested.

@@ -4,22 +4,22 @@ header: |
   Pending: Each command's end
 level: '1.10'
 links:
-- SRS013: CPDcI39oN8MCojFmS4_VImD33_Zjcoqd7tdsfHcPcpQ=
+- SRS013: OGsXdYdRL6fnKKExkogQLem7VzywazBs27I55nVIRG0=
 normative: true
 rationale: ''
 ref: ''
-reviewed: 6RQlnak2PbzCsZkSuYlyo220H3fKIz_O6tuji2BV0qM=
+reviewed: OlOcWyH4MXQVylPRdbOkvf_njmJ59j_N2EDw_Xi3mig=
 status: proposed
 text: |
-  - **Given:** an operator who waits at least until the end of the first frame after sending each command.
+  - **Given:** an operator whose wait is no shorter than the requirement assumes.
   - **When:** they send commands, each with a wait, and responses arrive or do not.
-  - **Then:** the ground reports each command as ending in the response downlinked to it if one arrives by the end of
-    the wait, and otherwise in no answer when the wait ends, not before.
+  - **Then:** each command ends in its own response if one arrives within the wait, and otherwise in no answer when the
+    wait ends, not before.
   - **Input classes:** a completion; a response other than completion; a response in the first frame after sending; a
-    later response within the wait; no response; the same command sent in succession, each with its own response; a
-    wait other than the ground's default.
-  - **Boundaries:** a wait ending exactly at the end of the first frame after sending; a response arriving in the frame
-    the wait ends; a wait ending on a frame's end, and between two frames' ends.
+    later response within the wait; no response; a response to another command arriving during the wait; the same
+    command sent in succession, each with its own response; a wait other than the ground's default.
+  - **Boundaries:** a wait equal to the least the requirement assumes; a response arriving in the frame the wait ends; a
+    wait ending on a frame's end, and between two frames' ends.
 verification-justification: |
   Settles each class from what the ground reports, taking the downlinked responses as given. It leaves unproven an
   operator who stops waiting sooner, which no item covers.

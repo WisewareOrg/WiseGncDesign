@@ -4,17 +4,17 @@ header: |
   Pending: Commands reach the flight software as sent
 level: 1.8
 links:
-- SRS011: JBe2G9RItNZWnmIsRc8I6_6Kh3UXRW-bzkR5quIrYv4=
+- SRS011: e8ZGtLQZrz6G4fA3uHXJJ_N1D1I18uuzYi32j2CQmH4=
 normative: true
 rationale: ''
 ref: ''
-reviewed: bFq_sfw1TppWZUVJVoRmwsQz0EuP2Ug2Sm4lN2wkzM8=
+reviewed: BbuYxVo7Tn1RP962tlkMH4euNlRS7dvYyI6SME3phEA=
 status: proposed
 text: |
   - **Given:** the flight software, booted.
-  - **When:** an operator sends commands it defines, with arguments that fit their types, over successive frames.
-  - **Then:** each reaches the flight software in the first frame after it is sent, as that command, carrying the
-    operator's argument values in their declared types.
+  - **When:** an operator sends commands it defines, with arguments that fit their types.
+  - **Then:** the command the flight software runs is the one sent, and each argument it reads equals the operator's
+    value in that argument's type.
   - **Input classes:** no arguments; integer, floating-point and enumerated arguments; arrays; text; several arguments
     of different types; the same command again with other values.
   - **Boundaries:** each type's least and greatest value; empty text and the longest its type holds; the first frame

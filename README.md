@@ -75,8 +75,11 @@ case, generated into a temp dir as ADR 0004 rev 3 records.
 under them: a performance rung carries `x`, `p` and `c` as attributes and is judged over flights in
 the scenarios, the TST items, linked to it; a binary rung carries none, is met or not, and its TST
 item is a test case referencing the automated tests that verify it. Its items and values, apart from
-those of the telemetry and event downlinks and of event recording, are placeholders for exercising the
-tooling. `just reqs` checks that every item and link is reviewed and that no file a TST references has changed since.
+those of the telemetry and event downlinks, of event recording and of commanding, are placeholders for exercising
+the tooling. `just reqs` checks that every item and link is reviewed and that no file a TST references has changed
+since. A TST item whose tests are not yet written is pending: `active: false`, its header prefixed `Pending: `, and its
+text the accepted test case; the change that adds its tests activates it, drops the prefix and gives it its
+`references`.
 
 A mission is a value in a notebook: `Mission(vehicle=…, gnc=…, build=…, scenarios=…)`, with
 optional `rungs=…` and `check=…`. `gnc` names a configuration, a GNC sub-topology in
