@@ -9,7 +9,7 @@ rationale: |
   The ground knows what the flight software did only from the telemetry the flight software downlinks.
 ref: ''
 reviewed: VdvYG-B_FsK4y05uU6VPmLxr3_YajZk7IyJ5Nz8TmE8=
-status: proposed
+status: accepted
 text: |
   The flight software shall downlink its telemetry to the ground.
 verification-justification: |

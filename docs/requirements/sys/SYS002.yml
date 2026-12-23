@@ -10,7 +10,7 @@ rationale: |
   code, with `provides`; the tree does not know which FSWs exist.
 ref: ''
 reviewed: piYtZDQX4EzXOwr6zG2B3F3GITeUzHstIvbMpMGTnmo=
-status: proposed
+status: accepted
 text: |
   The flight software shall command a reaction wheel's motor torque.
 verification-justification: |

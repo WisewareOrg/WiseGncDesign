@@ -12,7 +12,7 @@ rationale: |
   wrote it is not obliged, since no frame ends holding it.
 ref: ''
 reviewed: flAsvShmik8uTRNlJaMk79en6iYYHZOzQ-N-JDBcQ80=
-status: proposed
+status: accepted
 text: |
   By the end of every frame, the flight software shall have downlinked to the ground the latest value, and the time
   it was written, of each telemetry channel it has written.

@@ -17,7 +17,7 @@ references:
   path: analysis/test_velocity_knowledge.py
   type: file
 reviewed: b6dp63PApjLG8PPnz2G5xiCrWBqtkQ1yy6SDYQsvNpY=
-status: proposed
+status: accepted
 text: |
   Over the whole of every dispersed run, the velocity knowledge error shall stay within x m/s in at
   least a share p of runs, demonstrated at confidence c.

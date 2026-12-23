@@ -12,7 +12,7 @@ rationale: |
   arguments, so F´'s rendered text of an event carries every argument's value.
 ref: ''
 reviewed: XL9sXweO7rLSTHJw8KtxwzkaTjfseL4W0A0uM49Bmcc=
-status: proposed
+status: accepted
 text: |
   The ground shall record, in the run file, each event the flight software downlinks that the ground
   decodes whole, with the values it reports and its time tag.
