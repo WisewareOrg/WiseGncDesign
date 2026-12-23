@@ -18,7 +18,7 @@ references:
   sha: ebdc916cf1a08940fb8f58db93e4ccfa5a39d31d6eb8929ba9def950c05d0dd7
   type: file
 reviewed: dvO6lASCqCPNHweknGp_ruBhWzZtKD9BciUiTK-Jc2Y=
-status: proposed
+status: accepted
 text: |
   A mission's FSW boots in the leo400 scenario on the mission's vehicle and runs for 5700 s, once
   per dispersed case.

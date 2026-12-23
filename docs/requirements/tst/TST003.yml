@@ -16,7 +16,7 @@ references:
   sha: a0c01b1a11627107dbcb24bd719f6aa2dacd43e1af3efa0c579b479ec03fc6cf
   type: file
 reviewed: 3ZgFCGg8PJavGrVyU3CgaU8pko-tG_11XE-8KmgsP40=
-status: proposed
+status: accepted
 text: |
   A mission's FSW boots in the leo500 scenario on the mission's vehicle and runs for 5700 s with no
   ground procedure, once per dispersed case.

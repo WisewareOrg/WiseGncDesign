@@ -11,7 +11,7 @@ rationale: |
   the run lacks it. Naming the refused event tells the analyst which one is missing.
 ref: ''
 reviewed: kUaAthM6YPw7ZD-p7Nzzx6aqlGxSwwjZx2wzs5AkohM=
-status: proposed
+status: accepted
 text: |
   The ground shall refuse a downlinked event it cannot decode whole, naming it, rather than record it.
 verification-justification: |

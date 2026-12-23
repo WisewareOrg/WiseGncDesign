@@ -10,7 +10,7 @@ rationale: |
   in code, with `provides`; the tree does not know which FSWs exist.
 ref: ''
 reviewed: E2wQd5ksdhNrNwx6nhC0kjMLFrJ2BjBi8W05B0X8kJY=
-status: proposed
+status: accepted
 text: |
   The flight software shall estimate attitude, velocity and position by dead reckoning from gyro
   and accelerometer measurements alone.

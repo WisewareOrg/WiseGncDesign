@@ -13,7 +13,7 @@ rationale: |
   sizes was never obliged.
 ref: ''
 reviewed: Ss-9YeErpRPN7NjN4zFwoyIGtuCOUObsymKsBQWRx4g=
-status: proposed
+status: accepted
 text: |
   By the end of every frame, the flight software shall have downlinked to the ground each event it emitted in that
   frame, other than those it withholds under its standing event limits.

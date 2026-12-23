@@ -18,7 +18,7 @@ references:
   path: analysis/test_wheel_momentum.py
   type: file
 reviewed: Nw4I0rLRwRSvGI6N-0fhfzDONtSmddNPh5TdUihuRrE=
-status: proposed
+status: accepted
 text: |
   Over the whole of every dispersed run, the wheel's spin-axis momentum shall stay within x N*m*s
   of its initial momentum plus the integral of the motor torque the flight software commanded, in
