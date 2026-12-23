@@ -11,15 +11,15 @@ ref: ''
 references:
 - keyword: def test_a_response_arriving_in_the_tick_the_wait_ends_ends_the_command_in_that_response
   path: ground/procedures_test.py
-  sha: aecc11b4a1ad372493175914c821d53905fbd04c83e878de7830e594f341608f
+  sha: e9e5473ee2200f48f3f69e5fc6a2e3639382bf70b2354f0186c6a8682a737604
   type: file
 - keyword: def test_a_command_never_answered_times_out_when_its_wait_ends_and_not_before
   path: ground/procedures_test.py
-  sha: aecc11b4a1ad372493175914c821d53905fbd04c83e878de7830e594f341608f
+  sha: e9e5473ee2200f48f3f69e5fc6a2e3639382bf70b2354f0186c6a8682a737604
   type: file
 - keyword: def test_the_station_answers_each_command_from_the_dispatcher_s_end_events
   path: ground/fprime_station_test.py
-  sha: 92f5054c34370f728720f1e2fe88af34bf426c09ca7671278bd33af5ca6c7bc4
+  sha: 549ec8879fc96c668e304b11f9c2bb3b4526fb658fae34be46fd8e6e0206f16a
   type: file
 - keyword: def test_a_command_the_ground_sends_is_logged_alike_on_both_builds
   path: ground/radio_edge_test.py
@@ -27,21 +27,21 @@ references:
   type: file
 - keyword: def test_send_uplinks_the_command_by_name_and_returns_on_its_ok
   path: ground/procedures_test.py
-  sha: aecc11b4a1ad372493175914c821d53905fbd04c83e878de7830e594f341608f
+  sha: e9e5473ee2200f48f3f69e5fc6a2e3639382bf70b2354f0186c6a8682a737604
   type: file
 - keyword: def test_a_command_answered_other_than_ok_fails_the_procedure_naming_it
   path: ground/procedures_test.py
-  sha: aecc11b4a1ad372493175914c821d53905fbd04c83e878de7830e594f341608f
+  sha: e9e5473ee2200f48f3f69e5fc6a2e3639382bf70b2354f0186c6a8682a737604
   type: file
 - keyword: def test_consecutive_commands_take_fresh_contexts_and_each_resumes_on_its_own_answer
   path: ground/procedures_test.py
-  sha: aecc11b4a1ad372493175914c821d53905fbd04c83e878de7830e594f341608f
+  sha: e9e5473ee2200f48f3f69e5fc6a2e3639382bf70b2354f0186c6a8682a737604
   type: file
 - keyword: v4.4.2
   path: fsw/fprime/fprime-tag
   sha: 58e17e7e5017be0a801c555cd55fac1f94fb00df6f845799c3cdb68323cad265
   type: file
-reviewed: AubUOdS8mJaLQpny8r2nSrS7IMyXEQdCNJLkUBcnJL8=
+reviewed: 2v329n_PsjPfHmJQDVRARn8LGXrNKsxDK7sqijQX22A=
 status: proposed
 text: |
   - **Given:** an operator commanding within the requirement's operating limits, whose wait is no shorter than the

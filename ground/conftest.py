@@ -1,7 +1,7 @@
-"""What the ground's tests share: a packer of F´ downlinks, `sends` and `GroundRun`, a ground running a procedure."""
+"""What the ground's tests share: a packer of F´ downlinks, the `sends` procedures, and `GroundRun`."""
 
 import json
-from collections.abc import Callable, Coroutine, Sequence
+from collections.abc import Callable, Coroutine, Mapping, Sequence
 from typing import Any
 
 import numpy as np
@@ -35,6 +35,33 @@ def sends(name: str, **args: Any) -> Callable[[Ground], Coroutine[Any, Any, None
             ground: the ground running it.
         """
         await ground.send(name, **args)
+
+    return procedure
+
+
+def sends_noting_time(
+    seen: list[float], *commands: tuple[str, Mapping[str, Any]]
+) -> Callable[[Ground], Coroutine[Any, Any, None]]:
+    """A procedure that sends each command in turn and notes the time after each is answered.
+
+    Args:
+        seen: where the procedure appends `ground.now_s` after each command.
+        *commands: each command's `<instance>.<command>` and its arguments by parameter name; `timeout_s` is
+            how long `send` waits.
+
+    Returns:
+        The procedure.
+    """
+
+    async def procedure(ground: Ground) -> None:
+        """Sends the commands, noting the time after each.
+
+        Args:
+            ground: the ground running it.
+        """
+        for name, args in commands:
+            await ground.send(name, **args)
+            seen.append(ground.now_s)
 
     return procedure
 

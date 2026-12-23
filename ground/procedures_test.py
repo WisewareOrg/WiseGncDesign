@@ -15,7 +15,7 @@ from wise_dynamics.basilisk import FswHost, ImuSpacecraft
 from wise_dynamics.basilisk.scenarios.leo500 import Leo500
 
 from fsw.codegen.dictionary import ChannelWrites, Dictionary, EventRecord
-from ground.conftest import GroundRun, sends
+from ground.conftest import GroundRun, sends, sends_noting_time
 from ground.procedures import CommandFailed, Ground
 from harness.runs import read_run
 
@@ -202,16 +202,7 @@ def test_send_uplinks_the_command_by_name_and_returns_on_its_ok(edge: StubEdge):
     """
     seen = []
 
-    async def procedure(ground: Ground) -> None:
-        """Sends `setMode`, then records the time.
-
-        Args:
-            ground: the ground running it.
-        """
-        await ground.send("mock.setMode", mode="fast")
-        seen.append(ground.now_s)
-
-    run = GroundRun(edge, procedure)
+    run = GroundRun(edge, sends_noting_time(seen, ("mock.setMode", {"mode": "fast"})))
     assert edge.uplinked == [("mock.setMode", {"mode": "fast"}, 1)]
     run.tick(1)
     assert seen == []
@@ -292,18 +283,9 @@ def test_consecutive_commands_take_fresh_contexts_and_each_resumes_on_its_own_an
     """
     seen = []
 
-    async def procedure(ground: Ground) -> None:
-        """Sends `setMode` twice, recording the time after each.
-
-        Args:
-            ground: the ground running it.
-        """
-        await ground.send("mock.setMode", mode="fast")
-        seen.append(ground.now_s)
-        await ground.send("mock.setMode", mode="slow")
-        seen.append(ground.now_s)
-
-    run = GroundRun(edge, procedure)
+    run = GroundRun(
+        edge, sends_noting_time(seen, ("mock.setMode", {"mode": "fast"}), ("mock.setMode", {"mode": "slow"}))
+    )
     edge.answers.append((1, "OK", None))
     run.tick(1)
     edge.answers.append((7, "OK", None))
@@ -371,16 +353,7 @@ def test_a_response_arriving_in_the_tick_the_wait_ends_ends_the_command_in_that_
     """
     seen = []
 
-    async def procedure(ground: Ground) -> None:
-        """Sends `setMode` waiting 1 s, then records the time.
-
-        Args:
-            ground: the ground running it.
-        """
-        await ground.send("mock.setMode", timeout_s=1.0, mode="fast")
-        seen.append(ground.now_s)
-
-    run = GroundRun(edge, procedure)
+    run = GroundRun(edge, sends_noting_time(seen, ("mock.setMode", {"timeout_s": 1.0, "mode": "fast"})))
     edge.answers.append((1, "OK", None))
 
     run.tick(1)

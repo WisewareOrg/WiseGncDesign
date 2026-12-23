@@ -121,16 +121,6 @@ def render_mock_dictionary(
 
 
 @pytest.fixture
-def render_mock() -> Callable[..., Dictionary]:
-    """Renders an edited mock and gives its dictionary.
-
-    Returns:
-        `render_mock_dictionary`.
-    """
-    return render_mock_dictionary
-
-
-@pytest.fixture
 def fsw(fprime_configuration: str) -> FswExtension:
     """A fresh copy of the configuration's deployment, not yet booted; skips without its build.
 

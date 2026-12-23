@@ -131,7 +131,7 @@ class End(NamedTuple):
 
     name: str
     command: str | None
-    extra: tuple[str, ...] = ()
+    extra: tuple[str | int, ...] = ()
 
 
 class Answer(NamedTuple):
@@ -150,6 +150,12 @@ class Answer(NamedTuple):
     answers: list[tuple[int, str, None]]
 
 
+DISPATCHED = "cmdDisp.OpCodeDispatched"
+"""The dispatcher's event, with the opcode and the port, that F´ raises before each command's end."""
+
+PORT = 0
+"""The dispatcher's port a command is dispatched to."""
+
 COMPLETED = "cmdDisp.OpCodeCompleted"
 """The dispatcher's event for a command that completed."""
 
@@ -163,13 +169,20 @@ ANSWERS = [
     Answer(
         "oldest-first",
         ((NO_OP, {}, 1), (TEST_COMMAND, TEST_ARGS, 2), (NO_OP, {}, 3)),
-        (End(COMPLETED, NO_OP), End(COMPLETED, TEST_COMMAND), End(COMPLETED, NO_OP)),
+        (
+            End(DISPATCHED, NO_OP, (PORT,)),
+            End(COMPLETED, NO_OP),
+            End(DISPATCHED, TEST_COMMAND, (PORT,)),
+            End(COMPLETED, TEST_COMMAND),
+            End(DISPATCHED, NO_OP, (PORT,)),
+            End(COMPLETED, NO_OP),
+        ),
         [(1, "OK", None), (2, "OK", None), (3, "OK", None)],
     ),
     Answer(
         "error-named",
         ((NO_OP, {}, 1),),
-        (End(ERROR, NO_OP, ("EXECUTION_ERROR",)),),
+        (End(DISPATCHED, NO_OP, (PORT,)), End(ERROR, NO_OP, ("EXECUTION_ERROR",))),
         [(1, "EXECUTION_ERROR", None)],
     ),
     Answer("invalid-opcode", ((NO_OP, {}, 1),), (End(INVALID, NO_OP),), [(1, "INVALID_OPCODE", None)]),
