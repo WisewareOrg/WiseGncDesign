@@ -4,7 +4,7 @@ header: |
   Command response: by the next frame's end
 level: 5.2
 links:
-- SYS005: DBkzhCiK9LsNPL9SE1ww3iv11JAl6XPufYZZi1JMrPQ=
+- SYS005: dTWyYI8WXIffQ5NBf2fwe2FZvClCKuMl4Qjg8Z4omXE=
 normative: true
 rationale: |
   The ground learns how a command ended only from what the flight software downlinks, and this is the one-frame answer

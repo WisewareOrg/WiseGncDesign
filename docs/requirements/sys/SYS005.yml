@@ -6,13 +6,13 @@ level: 5
 links: []
 normative: true
 rationale: |
-  Commanding is how an operator changes what the flight software does, and what they do next depends on how each
-  command ended.
+  Commanding is how an operator changes what the flight software does. It includes learning how each command ended,
+  since what the operator does next depends on it.
 ref: ''
-reviewed: DBkzhCiK9LsNPL9SE1ww3iv11JAl6XPufYZZi1JMrPQ=
+reviewed: dTWyYI8WXIffQ5NBf2fwe2FZvClCKuMl4Qjg8Z4omXE=
 status: proposed
 text: |
-  An operator shall be able to command the flight software from the ground and learn how each command ended.
+  An operator shall be able to command the flight software from the ground.
 verification-justification: |
   Settled by its children. It does not settle that the commands the flight software defines are the ones an operator
   needs.

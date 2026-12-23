@@ -4,7 +4,7 @@ header: |
   Command uplink: as sent
 level: 5.1
 links:
-- SYS005: DBkzhCiK9LsNPL9SE1ww3iv11JAl6XPufYZZi1JMrPQ=
+- SYS005: dTWyYI8WXIffQ5NBf2fwe2FZvClCKuMl4Qjg8Z4omXE=
 normative: true
 rationale: |
   A command that arrives with other values runs as another command, and its response would tell the operator theirs

@@ -4,7 +4,7 @@ header: |
   Command end: its response or no answer
 level: 5.3
 links:
-- SYS005: DBkzhCiK9LsNPL9SE1ww3iv11JAl6XPufYZZi1JMrPQ=
+- SYS005: dTWyYI8WXIffQ5NBf2fwe2FZvClCKuMl4Qjg8Z4omXE=
 normative: true
 rationale: |
   A response told against the wrong command, or a wait that never ends, misleads the operator. An operator never stops
