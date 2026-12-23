@@ -251,7 +251,7 @@ def test_send_types_the_arguments_into_the_command_s_fpp_types_and_logs_them_as_
     ("name", "args", "error", "match"),
     [
         ("mock.setMod", {"mode": "fast"}, KeyError, "'mock.setMod'"),
-        ("mock.setMode", {"mood": "fast"}, ValueError, r"mock\.setMode takes \['mode'\]"),
+        ("mock.setMode", {"mood": "fast"}, ValueError, r"mock\.setMode takes \[[^\]]*\].*\bmood\b"),
     ],
     ids=["unknown-command", "misnamed-argument"],
 )

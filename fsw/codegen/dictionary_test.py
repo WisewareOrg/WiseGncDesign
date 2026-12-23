@@ -178,8 +178,8 @@ PAST = [
 """Each value just past a type's least or greatest, in the arguments that hold it."""
 
 REFUSED = [
-    Refused("missing", "mock.setMock", {k: v for k, v in ARGS.items() if k != "mode"}, r"takes \['gain'"),
-    Refused("extra", "mock.setMock", ARGS | {"extra": 1}, r"takes \['gain'"),
+    Refused("missing", "mock.setMock", {k: v for k, v in ARGS.items() if k != "mode"}, r"takes \[[^\]]*\].*\bmode\b"),
+    Refused("extra", "mock.setMock", ARGS | {"extra": 1}, r"takes \[[^\]]*\].*\bextra\b"),
     Refused("short-array", "mock.setMock", ARGS | {"offset": [1.0, 2.0]}, "parameter offset"),
     Refused("wrong-kind", "mock.setMock", ARGS | {"gain": "fast"}, r"mock\.setMock parameter gain"),
     Refused("enum-lacking", "mock.setMock", ARGS | {"mode": "medium"}, r"mock\.setMock parameter mode"),
