@@ -52,7 +52,8 @@ and
 
 - Eigen in flight code uses fixed-size types only; its run-time-sized types allocate (CPP-1).
 - A fixed capacity's comment states the worst case it is sized against and the margin above it, and
-  one more than it holds asserts.
+  one more than it holds asserts; a framework capacity the deployment overrides keeps the framework's own
+  defined rejection, and its comment names that rejection.
 
 ## How each rule is held
 
