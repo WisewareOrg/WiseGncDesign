@@ -11,7 +11,7 @@ rationale: |
   event.
 ref: ''
 reviewed: uZ0JC9DyhzW6NxsscrdS2WCksO0smNDw2dTKVKqf5tk=
-status: proposed
+status: accepted
 text: |
   The ground shall record, in the run file, each event the flight software emits, other than those it withholds under
   its standing event limits, with the values it reports and its time tag, refusing, naming it, any it cannot decode

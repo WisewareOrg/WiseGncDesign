@@ -9,7 +9,7 @@ normative: true
 rationale: ''
 ref: ''
 reviewed: 5PnN7fHaMzu00xfUE7TQ0FNJD8v_vUQawRqAv5jZEqA=
-status: proposed
+status: accepted
 text: |
   - **Given:** the ground, holding the flight software's command definitions, and the flight software, booted.
   - **When:** an operator gives the ground commands it cannot send.

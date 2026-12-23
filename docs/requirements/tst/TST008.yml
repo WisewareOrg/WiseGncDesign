@@ -9,7 +9,7 @@ normative: true
 rationale: ''
 ref: ''
 reviewed: luzBk3VJka9fyeuyL8ORASeZKVRt7WL3SDlz6fNxyyU=
-status: proposed
+status: accepted
 text: |
   - **Given:** the flight software, booted.
   - **When:** the ground sends commands for an operator.

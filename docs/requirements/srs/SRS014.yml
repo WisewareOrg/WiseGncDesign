@@ -11,7 +11,7 @@ rationale: |
   ground tells the operator at once what they got wrong, as F´'s own ground software does.
 ref: ''
 reviewed: T3R3Kid7ObQ7ElVZBE_yuPtf1y_Aol_ERBN_f77chKw=
-status: proposed
+status: accepted
 text: |
   The ground shall refuse at once, without sending it, any command an operator gives it that the flight software does
   not define or whose arguments do not fit their types.

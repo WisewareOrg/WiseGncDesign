@@ -9,7 +9,7 @@ normative: true
 rationale: ''
 ref: ''
 reviewed: OlOcWyH4MXQVylPRdbOkvf_njmJ59j_N2EDw_Xi3mig=
-status: proposed
+status: accepted
 text: |
   - **Given:** an operator whose wait is no shorter than the requirement assumes.
   - **When:** they send commands, each with a wait, and responses arrive or do not.

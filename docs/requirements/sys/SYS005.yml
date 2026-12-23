@@ -10,7 +10,7 @@ rationale: |
   since what the operator does next depends on it.
 ref: ''
 reviewed: dTWyYI8WXIffQ5NBf2fwe2FZvClCKuMl4Qjg8Z4omXE=
-status: proposed
+status: accepted
 text: |
   An operator shall be able to command the flight software from the ground.
 verification-justification: |

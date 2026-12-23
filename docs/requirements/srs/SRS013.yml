@@ -11,7 +11,7 @@ rationale: |
   waiting before the answer is due, so no answer arrives after its command has ended.
 ref: ''
 reviewed: ZU2U9khr4aUub5xqPXVQ4QAAfhHquuQMmOh_YCtiv7E=
-status: proposed
+status: accepted
 text: |
   The ground shall report how each command it sends for an operator ended: the flight software's response to it, or
   no answer once the wait ends without one, for a wait no shorter than the flight software's deadline to answer.

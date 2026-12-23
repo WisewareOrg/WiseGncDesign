@@ -11,7 +11,7 @@ rationale: |
   had run. When it arrives is bounded by the answer deadline, since a command answered in time has run in time.
 ref: ''
 reviewed: YJ1cISwiLOvV-JAVdT3UzgZp9mw12wN43Tb4pUrg5jU=
-status: proposed
+status: accepted
 text: |
   The flight software shall receive each command the ground sends for an operator, with the operator's argument values
   in their declared types.
