@@ -16,9 +16,12 @@ Sim::Cooperative g_cooperative;
 bool g_booted = false;
 bool g_stepped = false;
 
-//! The rounds a pump runs before it gives up on a queue. Each round takes at least one message off a queue, and a
-//! pump within the operating limits takes off at most 306 (fsw/README.md), so the margin is 694; one more round
-//! raises, naming the queue.
+//! The rounds a pump runs before it gives up on a queue. Each round takes at least one message off a queue. Within
+//! the operating limits (fsw/README.md: fewer than 10 commands between steps, at most one ID filter) a pump takes
+//! off at most 315: the dispatcher's 27 (9 commands, each with its seqCmdBuff, handler message and compCmdStat),
+//! 9 handler messages on other components' queues, 99 on the events queue (9 commands of 10 each, with
+//! DUMP_FILTER_STATE and one ID filter the most, and 9 of boot's), and at ComQueue 90 event packets and 90
+//! statuses. The margin is 685; one more round raises, naming the queue.
 constexpr FwSignedSizeType MAX_ROUNDS = 1000;
 
 //! What the flight downlinked since Python last took it, copied from GroundLink as it fills.
