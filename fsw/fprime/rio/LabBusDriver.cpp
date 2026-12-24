@@ -61,7 +61,8 @@ void LabBusDriver::push() {
         Fw::SerializeStatus status = wrapper.setBuffLen(receive.size);
         FW_ASSERT(status == Fw::FW_SERIALIZE_OK, static_cast<FwAssertArgType>(status));
         status = this->busOut_out(port, wrapper);
-        FW_ASSERT(status == Fw::FW_SERIALIZE_OK, static_cast<FwAssertArgType>(port), static_cast<FwAssertArgType>(status));
+        FW_ASSERT(status == Fw::FW_SERIALIZE_OK, static_cast<FwAssertArgType>(port),
+                  static_cast<FwAssertArgType>(status));
         FW_ASSERT(wrapper.getDeserializeSizeLeft() == 0, static_cast<FwAssertArgType>(port),
                   static_cast<FwAssertArgType>(wrapper.getDeserializeSizeLeft()));
     }

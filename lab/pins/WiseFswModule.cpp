@@ -18,7 +18,9 @@ PYBIND11_MODULE(WISE_FSW_MODULE, m) {
 
     m.def(
         "boot",
-        [](const std::string& prm_path, const std::vector<FwPrmIdType>& parameter_ids) { Pins::boot(prm_path, parameter_ids); },
+        [](const std::string& prm_path, const std::vector<FwPrmIdType>& parameter_ids) {
+            Pins::boot(prm_path, parameter_ids);
+        },
         py::arg("prm_path"), py::arg("parameter_ids"),
         "Sets the topology up and boots it at t = 0 s, every component idle: PrmDb loads prm_path, an absolute "
         "path whose directory is its sandbox. Raises ValueError for a relative path, one in the root directory or "
@@ -56,9 +58,7 @@ PYBIND11_MODULE(WISE_FSW_MODULE, m) {
         "receive_buffer does.");
 
     m.def(
-        "step",
-        [](U64 t_ns) { return Pins::step(t_ns); },
-        py::arg("t_ns"),
+        "step", [](U64 t_ns) { return Pins::step(t_ns); }, py::arg("t_ns"),
         "Sets the clock to t_ns (ns), runs the queued commands, pushes each receive buffer out on its "
         "LabBusDriver.busOut port in port order, ticks the rate groups once, then runs the active components "
         "until the frame's telemetry and events are downlinked. A buffer the connected port does "

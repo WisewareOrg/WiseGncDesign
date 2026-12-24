@@ -1,10 +1,10 @@
 // `_rk4`, Rk4.hpp's step on a Python right-hand side, for rk4_test.py.
 #include <functional>
 
-#include <Eigen/Dense>
 #include <pybind11/eigen.h>
 #include <pybind11/functional.h>
 #include <pybind11/pybind11.h>
+#include <Eigen/Dense>
 
 #include "algorithms/utils/rk4/Rk4.hpp"
 

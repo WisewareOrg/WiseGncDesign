@@ -15,8 +15,12 @@ class ImuDeadReckoner final : public ImuDeadReckonerComponentBase {
   private:
     void schedIn_handler(FwIndexType portNum, U32 context) override;
     void imuIn_handler(FwIndexType portNum, const Gnc::ImuReading& reading) override;
-    void initNavState_cmdHandler(FwOpcodeType opCode, U32 cmdSeq, F64 epoch, const Gnc::Quaternion& attitude,
-                                 const Gnc::Vector3& position, const Gnc::Vector3& velocity) override;
+    void initNavState_cmdHandler(FwOpcodeType opCode,
+                                 U32 cmdSeq,
+                                 F64 epoch,
+                                 const Gnc::Quaternion& attitude,
+                                 const Gnc::Vector3& position,
+                                 const Gnc::Vector3& velocity) override;
 
     //! The clock's time, in s.
     F64 now();

@@ -57,8 +57,11 @@ F64 ImuDeadReckoner::now() {
     return static_cast<F64>(time.getSeconds()) + static_cast<F64>(time.getUSeconds()) * MICROSECONDS_TO_SECONDS;
 }
 
-void ImuDeadReckoner::initNavState_cmdHandler(FwOpcodeType opCode, U32 cmdSeq, F64 epoch,
-                                              const Gnc::Quaternion& attitude, const Gnc::Vector3& position,
+void ImuDeadReckoner::initNavState_cmdHandler(FwOpcodeType opCode,
+                                              U32 cmdSeq,
+                                              F64 epoch,
+                                              const Gnc::Quaternion& attitude,
+                                              const Gnc::Vector3& position,
                                               const Gnc::Vector3& velocity) {
     this->m_t = epoch;
     const F64 sign = attitude[0] < 0.0 ? -1.0 : 1.0;

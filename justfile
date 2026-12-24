@@ -67,6 +67,12 @@ check:
     uv run --locked wise-ci
 
 # The tests wise-ci's C and C++ check builds and measures under the sanitizers and coverage: the F´ build and the unit, integration and contract tests, never the notebooks' Monte Carlo and parity runs.
-cpp-test: _sync
-    uv run --no-sync pytest -k "not runs_end_to_end"
-
+cpp-test:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # The sanitizer runtimes are preloaded for the tests, where the instrumented extension loads into an uninstrumented
+    # interpreter; the sync and the build run without them.
+    preload="${LD_PRELOAD-}"
+    unset LD_PRELOAD
+    just _sync
+    LD_PRELOAD="$preload" uv run --no-sync pytest -k "not runs_end_to_end"

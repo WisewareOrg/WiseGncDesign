@@ -62,8 +62,7 @@ void pumpOrRaise() {
     const Os::Queue* full = g_cooperative.full();
     if (full != nullptr) {
         throw std::runtime_error("queue " + std::string(full->getName().toChar()) + " reached its depth " +
-                                 std::to_string(full->getDepth()) +
-                                 ": a message past it is dropped or asserts");
+                                 std::to_string(full->getDepth()) + ": a message past it is dropped or asserts");
     }
     if (stuck != nullptr) {
         throw std::runtime_error("queue " + std::string(stuck->getName().toChar()) + " did not drain: messages left " +
