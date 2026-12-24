@@ -8,7 +8,7 @@ from collections import namedtuple
 from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Protocol
 
 import numba
 import numpy as np
@@ -89,6 +89,18 @@ module Mock {
 """
 
 
+class _Reading(Protocol):
+    """The mock's `Reading` tuple, as the compiled function reads it.
+
+    Attributes:
+        rate: its rate.
+        count: its count.
+    """
+
+    rate: np.ndarray
+    count: int
+
+
 def _mock(directory: Path, mock: str = MOCK) -> dict[str, SimpleNamespace]:
     """The mock's types, its component an algorithm's.
 
@@ -162,7 +174,7 @@ def test_a_tuple_and_its_arrays_pass_into_numba(mock: SimpleNamespace) -> None:
     reading = mock.Reading(rate=np.full(3, 2.0), count=4, mode="running")
 
     @numba.njit
-    def total(r: Any) -> float:
+    def total(r: _Reading) -> float:
         """The sum of a reading's rate and its count.
 
         Args:
@@ -203,8 +215,8 @@ def test_parameters_from_plain_values_makes_each_array_of_its_fpp_shape_and_type
     built = parameters_from(mock.SpinnerParameters, {"mounting": [[1, 2, 3], [4, 5, 6]], "count": 4})
 
     assert type(built) is mock.SpinnerParameters
-    assert built.mounting.shape == (2, 3)
-    assert built.mounting.dtype == np.float64
+    assert np.asarray(built.mounting).shape == (2, 3)
+    assert np.asarray(built.mounting).dtype == np.float64
     np.testing.assert_array_equal(built.mounting, [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]])
     assert built.count == 4
     assert built.gain == 2.0

@@ -6,7 +6,7 @@ The parameters are every algorithm component's, generated from the contract.
 import json
 import re
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 import numpy as np
 import pytest
@@ -41,7 +41,7 @@ def _record(directory: Path, entries: dict) -> Path:
     return path
 
 
-def _values(tuple_: Any) -> dict[str, Any]:
+def _values(tuple_: NamedTuple) -> dict[str, Any]:
     """A parameters tuple's fields as plain values, an array as nested lists.
 
     Args:

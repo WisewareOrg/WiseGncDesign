@@ -10,7 +10,7 @@ import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 import numpy as np
 import pytest
@@ -22,7 +22,7 @@ from ground import parameters
 from lab import dictionary_path
 
 
-def _entry(tuple_: Any) -> dict[str, Any]:
+def _entry(tuple_: NamedTuple) -> dict[str, Any]:
     """A parameters tuple as the record holds it: each field by name, an array as nested lists.
 
     Args:
@@ -128,7 +128,7 @@ def test_dats_made_against_one_dictionary_parse_it_once_and_each_decodes_to_its_
     parses = []
     construct_dicts = PrmJsonLoader.construct_dicts
 
-    def counting(self: PrmJsonLoader, *args: Any) -> Any:
+    def counting(self: PrmJsonLoader, *args: object) -> object:
         """F´'s parse of a dictionary, recorded and passed through.
 
         Args:

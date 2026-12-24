@@ -241,7 +241,7 @@ class GncPartition:
             tuple(self._outputs[member]),
         )
 
-    def write(self, port: str, value: Any) -> None:
+    def write(self, port: str, value: object) -> None:
         """Writes a sub-topology input, which its instance holds until the next write.
 
         Args:

@@ -7,7 +7,7 @@ as commands. Skipped without every deployment `just fsw` builds.
 import re
 from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
 from Basilisk.architecture.messaging.SCStatesMsgPayload import SCStatesMsgPayload
@@ -19,10 +19,13 @@ from fsw.codegen.deployment import (
     tick_period,
 )
 from fsw.codegen.roles import taken
-from fsw.payloads import payload_type
+from fsw.payloads import Payload, payload_type
 from ground.fprime_station import FprimeStation
 from lab import Adapter, built
 from lab.bus_emulator import serialize
+
+if TYPE_CHECKING:
+    from lab.fsw_extension import FswExtension
 
 NS = 1_000_000_000
 """ns per s."""
@@ -46,7 +49,7 @@ def adapter(fprime_configuration: str, prm_record: Path) -> Adapter:
     return adapter
 
 
-def _clone(payload: Any) -> Any:
+def _clone(payload: Payload) -> Payload:
     """A fresh payload of the same class holding the same values.
 
     Args:
@@ -119,7 +122,7 @@ def test_each_tick_writes_each_role_s_message_as_it_stands_into_its_receive_buff
     stepped: list[dict[int, bytes]] = []
     cycle = adapter_module.power_cycle
 
-    def recorded(configuration: str) -> Any:
+    def recorded(configuration: str) -> FswExtension:
         """A fresh copy whose receive buffers are recorded by port, and read at each step.
 
         Args:

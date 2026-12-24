@@ -15,8 +15,8 @@ from harness.requirements_tree import limit, rungs
 from harness.runs import read_run
 
 
-def wheel_momentum_error_N_m_s(
-    t_s: np.ndarray, H: np.ndarray, t_written_s: np.ndarray, torque_N_m: np.ndarray
+def wheel_momentum_error(
+    t_s: np.ndarray, momentum: np.ndarray, t_written_s: np.ndarray, torque: np.ndarray
 ) -> np.ndarray:
     """|H - (H0 + integral of the commanded torque)| at each sample.
 
@@ -27,18 +27,18 @@ def wheel_momentum_error_N_m_s(
 
     Args:
         t_s: (N,) s, the sample times, the first of which is H0's.
-        H: (N,) N*m*s, the wheel's spin-axis momentum at each sample.
+        momentum: (N,) N*m*s, the wheel's spin-axis momentum at each sample.
         t_written_s: (M,) s, each torque write's time, increasing.
-        torque_N_m: (M,) N*m, the torque each write commanded.
+        torque: (M,) N*m, the torque each write commanded.
 
     Returns:
         (N,) N*m*s.
     """
     t_w = np.concatenate(([t_s[0]], t_written_s))
-    u = np.concatenate(([0.0], torque_N_m))
+    u = np.concatenate(([0.0], torque))
     impulse_at_write = np.concatenate(([0.0], np.cumsum(u[:-1] * np.diff(t_w))))
     k = np.searchsorted(t_w, t_s, side="right") - 1
-    return np.abs(H - (H[0] + impulse_at_write[k] + u[k] * (t_s - t_w[k])))
+    return np.abs(momentum - (momentum[0] + impulse_at_write[k] + u[k] * (t_s - t_w[k])))
 
 
 @pytest.mark.parametrize("requirement_id", rungs(__file__))
@@ -62,7 +62,7 @@ def test_wheel_momentum(
         worst[nodeid] = {}
         for case, path in results.runs.items():
             run = read_run(path)
-            error = wheel_momentum_error_N_m_s(
+            error = wheel_momentum_error(
                 run["t_s"],
                 run["truth/wheel_momentum"],
                 run["tlm_t/spinner.wheelTorque"],

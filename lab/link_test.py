@@ -158,7 +158,9 @@ class TestOneStepOnMockActuation:
         wide = self.station.decode([downlink], ["actuator.wide"])["actuator.wide"]
 
         assert _telemetry_packets(self.station, downlink) >= 2, "the frame fills several telemetry packets"
-        assert wide.values.tolist() == [Actuator(None).mark().wide.tolist()], "the mark's wide value comes down once"
+        assert wide.values.tolist() == [np.asarray(Actuator(None).mark().wide).tolist()], (
+            "the mark's wide value comes down once"
+        )
         assert wide.times.tolist() == [NS], "it carries the step's time"
 
     @pytest.mark.parametrize("value", [-(2**15), 2**15 - 1], ids=["least", "greatest"])

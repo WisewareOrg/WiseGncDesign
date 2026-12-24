@@ -15,7 +15,10 @@ from harness.requirements_tree import limit, rungs
 from harness.runs import at, read_run
 
 
-def position_error_m(r_truth_N: np.ndarray, r_est_N: np.ndarray) -> np.ndarray:
+def position_error_m(
+    r_truth_N: np.ndarray,  # noqa: N803 -- frame suffix, Basilisk's notation
+    r_est_N: np.ndarray,  # noqa: N803 -- frame suffix, Basilisk's notation
+) -> np.ndarray:
     """|r_truth - r_est| at each sample.
 
     Args:

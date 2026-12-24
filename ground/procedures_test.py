@@ -16,7 +16,7 @@ from wise_dynamics.basilisk.scenarios.leo500 import Leo500
 
 from fsw.codegen.dictionary import ChannelWrites, Dictionary, EventRecord
 from ground.conftest import GroundRun, sends, sends_noting_time
-from ground.procedures import CommandFailed, Ground
+from ground.procedures import CommandFailedError, Ground
 from harness.runs import read_run
 
 NS = 1_000_000_000
@@ -303,7 +303,7 @@ def test_consecutive_commands_take_fresh_contexts_and_each_resumes_on_its_own_an
 
 
 def test_a_command_answered_other_than_ok_fails_the_procedure_naming_it(edge: StubEdge) -> None:
-    """A `VALIDATION_ERROR` raises `CommandFailed` naming the command and the response.
+    """A `VALIDATION_ERROR` raises `CommandFailedError` naming the command and the response.
 
     Args:
         edge: the stub edge.
@@ -311,7 +311,9 @@ def test_a_command_answered_other_than_ok_fails_the_procedure_naming_it(edge: St
     run = GroundRun(edge, sends("mock.setMode", mode="slow"))
     edge.answers.append((1, "VALIDATION_ERROR", "not in this mode"))
 
-    with pytest.raises(CommandFailed, match="mock.setMode was answered VALIDATION_ERROR: not in this mode") as raised:
+    with pytest.raises(
+        CommandFailedError, match="mock.setMode was answered VALIDATION_ERROR: not in this mode"
+    ) as raised:
         run.tick(1)
 
     assert raised.value.reason == "not in this mode"

@@ -85,7 +85,7 @@ def fly_oscillator(y: np.ndarray, h: float, n: int) -> np.ndarray:
     return y
 
 
-def cpp_step(fun: Callable[..., np.ndarray], t: float, y: np.ndarray, h: float, *args: object):
+def cpp_step(fun: Callable[..., np.ndarray], t: float, y: np.ndarray, h: float, *args: object) -> np.ndarray:
     """`Rk4.hpp`'s step through its extension, called as the Python step is.
 
     Args:
@@ -130,7 +130,7 @@ def rk4(request: pytest.FixtureRequest) -> Callable[..., np.ndarray]:
     return step if request.param == "python" else request.getfixturevalue("cpp")
 
 
-def fly(rk4: Callable[..., np.ndarray], fun: Callable, y: np.ndarray, h: float, n: int, *args):
+def fly(rk4: Callable[..., np.ndarray], fun: Callable, y: np.ndarray, h: float, n: int, *args: object) -> np.ndarray:
     """N steps from t = 0.
 
     Args:

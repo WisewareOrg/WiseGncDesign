@@ -56,7 +56,7 @@ def test_each_command_answers_with_its_f_prime_response(dictionary: Dictionary) 
 
 
 def test_a_handler_s_other_exception_is_a_bug_and_propagates(dictionary: Dictionary) -> None:
-    """Anything but `Refused` from a handler is raised whole.
+    """Anything but `RefusedError` from a handler is raised whole.
 
     Args:
         dictionary: the mock's dictionary.

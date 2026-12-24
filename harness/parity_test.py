@@ -343,7 +343,7 @@ def _extras(folder: Path) -> None:
         _dataset(folder, f"tlm_t/{name}", lambda _: np.arange(WRITES, dtype=float))
 
 
-def _response(field: str, value: Any) -> Callable[[list[dict[str, Any]]], None]:
+def _response(field: str, value: str | float) -> Callable[[list[dict[str, Any]]], None]:
     """A change of one field of the float-argument command's entry.
 
     Args:

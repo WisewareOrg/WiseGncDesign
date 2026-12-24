@@ -46,7 +46,7 @@ NAV_INSTANCE = f"{CONFIGURATION}.nav"
 
 
 @pytest.fixture(scope="module")
-def imu_bus() -> Callable[[Any, Any], list[tuple[int, bytes]]]:
+def imu_bus() -> Callable[[np.ndarray, np.ndarray], list[tuple[int, bytes]]]:
     """One IMU reading's bus for a step: the IMU role's message bytes on its LabBusDriver port.
 
     The port is the one the configuration's deployment wires to the IMU role's CDH input, `imuIn`.
@@ -57,19 +57,19 @@ def imu_bus() -> Callable[[Any, Any], list[tuple[int, bytes]]]:
     """
     port = bus_port(CONFIGURATION, "imuIn")
 
-    def bus(angVelPlatform: Any, accelPlatform: Any) -> list[tuple[int, bytes]]:
+    def bus(ang_vel_platform: np.ndarray, accel_platform: np.ndarray) -> list[tuple[int, bytes]]:
         """The bus for one reading.
 
         Args:
-            angVelPlatform: rad/s, the angular velocity in the platform frame.
-            accelPlatform: m/s2, the acceleration in the platform frame.
+            ang_vel_platform: rad/s, the angular velocity in the platform frame.
+            accel_platform: m/s2, the acceleration in the platform frame.
 
         Returns:
             `[(port, bytes)]`.
         """
         message = messaging.IMUSensorMsgPayload()
-        message.AngVelPlatform = list(angVelPlatform)
-        message.AccelPlatform = list(accelPlatform)
+        message.AngVelPlatform = list(ang_vel_platform)
+        message.AccelPlatform = list(accel_platform)
         return [(port, serialize(message))]
 
     return bus
@@ -117,7 +117,7 @@ def _state(epoch: float, attitude: np.ndarray = Q0) -> dict[str, Any]:
 def test_a_booted_reckoner_reports_idle_and_no_state(
     boot: Callable[..., tuple[ModuleType, FprimeStation]],
     decoded: Callable[[Any], list[tuple[str, int, Any]]],
-    imu_bus: Callable[[Any, Any], list[tuple[int, bytes]]],
+    imu_bus: Callable[[np.ndarray, np.ndarray], list[tuple[int, bytes]]],
     wire: Callable[..., Callable[..., int]],
 ) -> None:
     """Booted and ticked for one run of nav, nav writes `navState` idle, once, and nothing else.
@@ -143,7 +143,7 @@ def test_a_booted_reckoner_reports_idle_and_no_state(
 def test_initialization_writes_the_initial_quaternion_with_w_nonnegative(
     boot: Callable[..., tuple[ModuleType, FprimeStation]],
     decoded: Callable[[Any], list[tuple[str, int, Any]]],
-    imu_bus: Callable[[Any, Any], list[tuple[int, bytes]]],
+    imu_bus: Callable[[np.ndarray, np.ndarray], list[tuple[int, bytes]]],
     wire: Callable[..., Callable[..., int]],
 ) -> None:
     """Commanded -q as of t = 0 and stepped 1 s at zero rate, the deployment writes q.
@@ -165,7 +165,7 @@ def test_initialization_writes_the_initial_quaternion_with_w_nonnegative(
 def test_a_navigating_step_allocates_nothing(
     boot: Callable[..., tuple[ModuleType, FprimeStation]],
     decoded: Callable[[Any], list[tuple[str, int, Any]]],
-    imu_bus: Callable[[Any, Any], list[tuple[int, bytes]]],
+    imu_bus: Callable[[np.ndarray, np.ndarray], list[tuple[int, bytes]]],
     wire: Callable[..., Callable[..., int]],
     flight_allocations: Callable[[Callable[[], object]], list[str]],
 ) -> None:
@@ -217,7 +217,7 @@ def test_the_fprime_build_matches_the_notebook_reading_for_reading(
     count: int,
     seed: int,
     nav_parameters: Gnc.ImuDeadReckonerParameters,
-    imu_bus: Callable[[Any, Any], list[tuple[int, bytes]]],
+    imu_bus: Callable[[np.ndarray, np.ndarray], list[tuple[int, bytes]]],
     wire: Callable[..., Callable[..., int]],
 ) -> None:
     """Commanded a state as of its epoch and fed the same readings, the builds agree to rounding.

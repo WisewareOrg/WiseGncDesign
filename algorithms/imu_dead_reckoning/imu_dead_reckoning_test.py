@@ -34,8 +34,8 @@ _Q_IDENTITY = np.array([1.0, 0.0, 0.0, 0.0])
 
 
 def _propagate(
-    AngVelPlatform: np.ndarray,
-    AccelPlatform: np.ndarray,
+    ang_vel_platform: np.ndarray,
+    accel_platform: np.ndarray,
     total_t: float,
     n_steps: int,
     q0: np.ndarray = _Q_IDENTITY,
@@ -46,9 +46,9 @@ def _propagate(
     """A dead reckoner, mounted at identity, stepped `n_steps` equal steps to `total_t`.
 
     Args:
-        AngVelPlatform: (3,) rad/s, the gyro reading held across every step, in the IMU
+        ang_vel_platform: (3,) rad/s, the gyro reading held across every step, in the IMU
             platform frame.
-        AccelPlatform: (3,) m/s^2, the accelerometer reading held across every step, in that
+        accel_platform: (3,) m/s^2, the accelerometer reading held across every step, in that
             frame.
         total_t: s, the time it is stepped to from t = 0.
         n_steps: the number of equal steps.
@@ -64,7 +64,7 @@ def _propagate(
     reckoner.initNavState(epoch=0.0, attitude=q0, position=r0, velocity=v0)
     dt = total_t / n_steps
     for i in range(1, n_steps + 1):
-        reckoner.step(t=i * dt, imu=Gnc.ImuReading(AngVelPlatform, AccelPlatform))
+        reckoner.step(t=i * dt, imu=Gnc.ImuReading(ang_vel_platform, accel_platform))
     return reckoner
 
 
@@ -233,7 +233,7 @@ def test_a_nan_error_is_a_violation() -> None:
     t_s = np.array([1.0, 2.0, 3.0])
     n = len(t_s)
     identity = np.tile([1.0, 0.0, 0.0, 0.0], (n, 1))
-    r_N = np.tile([7.0e6, 0.0, 0.0], (n, 1))
+    r_n = np.tile([7.0e6, 0.0, 0.0], (n, 1))
     commands = [{"name": "nav.initNavState", "args": {"epoch": 0.0}, "response": "OK", "context": 1}]
     run = {
         "t_s": t_s,
@@ -241,10 +241,10 @@ def test_a_nan_error_is_a_violation() -> None:
         "truth/q_BN": identity,
         "truth/omega_BN_B": np.zeros((n, 3)),
         "truth/v_N": np.zeros((n, 3)),
-        "truth/r_N": r_N,
+        "truth/r_N": r_n,
         "tlm/nav.bodyEciAttitude": identity.copy(),
         "tlm/nav.bodyEciVel": np.zeros((n, 3)),
-        "tlm/nav.bodyEciPos": r_N.copy(),
+        "tlm/nav.bodyEciPos": r_n.copy(),
         **{f"tlm_t/nav.bodyEci{name}": t_s for name in ("Attitude", "Vel", "Pos")},
         "draw_gyro_bias_P_rad_s": np.zeros(3),
         "draw_accel_bias_P_m_s2": np.zeros(3),

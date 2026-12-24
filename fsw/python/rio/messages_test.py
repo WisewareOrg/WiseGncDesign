@@ -18,11 +18,12 @@ import pytest
 from Basilisk.architecture import messaging
 from Basilisk.architecture.messaging.STSensorMsgPayload import STSensorMsgPayload
 
+from conftest import BusMessage
 from fsw.codegen import fpp_types
 from fsw.codegen.deployment import Contract, contract_model
 from fsw.codegen.fields import DTYPES
 from fsw.codegen.roles import roles
-from fsw.payloads import payload_type
+from fsw.payloads import Payload, payload_type
 from fsw.python.cdh import inputs, outputs
 from fsw.python.rio.messages import check, reader, writer
 
@@ -77,7 +78,7 @@ def mock(tmp_path_factory: pytest.TempPathFactory) -> SimpleNamespace:
     return SimpleNamespace(**{name: fpp_types.named(f"Bus.{name}") for name in ("STSensorMsg", "NavAttMsg")})
 
 
-def _written(payload: Any) -> tuple[Any, Any]:
+def _written(payload: Payload) -> tuple[Any, Any]:
     """A message of a payload's type, written with it, and a reader subscribed to it.
 
     Args:
@@ -94,7 +95,7 @@ def _written(payload: Any) -> tuple[Any, Any]:
     return message, reader
 
 
-def _assert_holds(holds: Callable[[Any, Mapping[str, Any]], None], bus: Any, message: Any, role: str) -> None:
+def _assert_holds(holds: Callable[[Any, Mapping[str, Any]], None], bus: object, message: BusMessage, role: str) -> None:
     """A bus struct holds a bus message's values, each member an array of its FPP type.
 
     Args:
@@ -286,7 +287,7 @@ def test_a_bus_struct_whose_field_differs_from_the_payload_s_is_refused_when_pla
     ids=["scalar", "short-array", "two-dimensional-array"],
 )
 def test_a_value_of_another_shape_than_its_field_is_refused_when_written(
-    mock: SimpleNamespace, value: Any, shape: str
+    mock: SimpleNamespace, value: float | np.ndarray, shape: str
 ) -> None:
     """A value of another shape than its array field is refused, naming the field, not broadcast.
 

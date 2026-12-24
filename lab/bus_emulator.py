@@ -12,9 +12,9 @@ bytes itself, and the Python build reads and writes messages without them.
 """
 
 import functools
-from collections.abc import Callable
+from collections.abc import Buffer, Callable
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import NamedTuple
 
 import numpy as np
 from Basilisk.architecture import messaging
@@ -102,7 +102,7 @@ def _plan(payload: type[Payload]) -> _Plan:
     return _Plan(offset, tuple(runs))
 
 
-def _payload_class(payload: Any) -> type[Payload]:
+def _payload_class(payload: object) -> type[Payload]:
     """A payload's class in `messaging`, since SWIG can return another module's class of its name.
 
     Args:
@@ -114,7 +114,7 @@ def _payload_class(payload: Any) -> type[Payload]:
     return getattr(messaging, type(payload).__name__)
 
 
-def _pairs(payload: Any, buffer: Any) -> list[tuple[np.ndarray, np.ndarray]]:
+def _pairs(payload: object, buffer: Buffer) -> list[tuple[np.ndarray, np.ndarray]]:
     """Each run's view of a payload's C struct and of a buffer, in native and bus byte order.
 
     Args:
@@ -155,7 +155,7 @@ def size(bus: str) -> int:
     return _plan(payload_type(bus)).size
 
 
-def to_bus(payload: Any, buffer: Any) -> Callable[[], None]:
+def to_bus(payload: object, buffer: Buffer) -> Callable[[], None]:
     """Binds a payload to the buffer its bus bytes go to.
 
     Args:
@@ -175,7 +175,7 @@ def to_bus(payload: Any, buffer: Any) -> Callable[[], None]:
     return copy
 
 
-def from_bus(buffer: Any, payload: Any) -> Callable[[], None]:
+def from_bus(buffer: Buffer, payload: object) -> Callable[[], None]:
     """Binds a buffer of bus bytes to the payload they are read into.
 
     Args:
@@ -195,7 +195,7 @@ def from_bus(buffer: Any, payload: Any) -> Callable[[], None]:
     return copy
 
 
-def serialize(message: Any) -> bytes:
+def serialize(message: object) -> bytes:
     """A Basilisk message's bytes, as F´ serializes the bus struct that mirrors it.
 
     A message no bus struct mirrors, or whose bus struct has a member outside
@@ -212,7 +212,7 @@ def serialize(message: Any) -> bytes:
     return bytes(buffer)
 
 
-def deserialize(bus: str, data: bytes) -> Any:
+def deserialize(bus: str, data: bytes) -> Payload:
     """A bus struct's bytes, as F´ serializes it, as a fresh payload of the message it mirrors.
 
     Bytes of another length than the struct's raise `ValueError`; a struct with a member outside

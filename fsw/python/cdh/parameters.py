@@ -6,14 +6,13 @@ name; the F´ build's PrmDb loads the `.dat` F´'s tool makes from the same reco
 
 import json
 from pathlib import Path
-from typing import Any
 
-from fsw.codegen.fpp_types import parameters_from
+from fsw.codegen.fpp_types import FppTuple, parameters_from
 
 __all__ = ["read"]
 
 
-def read(path: Path, tuple_type: type, instance: str) -> Any:
+def read(path: Path, tuple_type: type, instance: str) -> FppTuple:
     """An instance's parameters from the case's record.
 
     The entry is the one under the instance's qualified name, as the ground writes it. A parameter

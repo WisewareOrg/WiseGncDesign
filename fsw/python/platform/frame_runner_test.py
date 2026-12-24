@@ -201,7 +201,7 @@ class MockDevice:
 
     commands: dict[str, Any] = {}
 
-    def __init__(self, parameters: Any) -> None:
+    def __init__(self, parameters: object) -> None:
         """Logs its parameters, which are none, and starts counting its steps.
 
         Args:
@@ -210,7 +210,7 @@ class MockDevice:
         LOG.append(("device", "boot", parameters))
         self._steps = 0
 
-    def step(self, t: float, **inputs: Any) -> tuple[Any, Any]:
+    def step(self, t: float, **inputs: object) -> tuple[Any, Any]:
         """Logs the step and its inputs, and writes the commands on an odd-numbered step.
 
         Args:

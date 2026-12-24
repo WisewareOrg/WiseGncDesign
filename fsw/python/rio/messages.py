@@ -17,8 +17,8 @@ from typing import Any
 
 import numpy as np
 
-from fsw.codegen.fpp_types import fields
-from fsw.payloads import memory, payload_type
+from fsw.codegen.fpp_types import FppTuple, fields
+from fsw.payloads import Payload, memory, payload_type
 from fsw.python.cdh.inputs import Pair
 
 __all__ = ["check", "reader", "writer"]
@@ -70,7 +70,7 @@ def reader(bus: type[Any]) -> Callable[[Any], Callable[[], Any]]:
     layout = source.__dtype__
     taken = [(name, bool(shape)) for _, name, (shape, _) in fields(source, bus)]
 
-    def bind(value: Any) -> Callable[[], Any]:
+    def bind(value: object) -> Callable[[], FppTuple]:
         """Binds a payload to a buffer of its own.
 
         Args:
@@ -92,7 +92,7 @@ def reader(bus: type[Any]) -> Callable[[Any], Callable[[], Any]]:
         if all(array for _, array in taken):
             struct = bus._make([views[name] for name, _ in taken])
 
-            def read() -> Any:
+            def read() -> FppTuple:
                 """Copies the payload into the buffer.
 
                 Returns:
@@ -103,7 +103,7 @@ def reader(bus: type[Any]) -> Callable[[Any], Callable[[], Any]]:
 
             return read
 
-        def read_with_scalars() -> Any:
+        def read_with_scalars() -> FppTuple:
             """Copies the payload into the buffer.
 
             Returns:
@@ -139,7 +139,7 @@ def writer(bus: type[Any]) -> Callable[[Any], Any]:
         for index, (member, name, (shape, _)) in enumerate(fields(target, bus))
     )
 
-    def write(value: Any) -> Any:
+    def write(value: FppTuple) -> Payload:
         """The payload, holding a bus struct.
 
         Args:

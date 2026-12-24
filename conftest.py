@@ -13,7 +13,7 @@ import itertools
 import subprocess
 from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple, cast
 
 import numpy as np
 import pytest
@@ -27,9 +27,12 @@ if TYPE_CHECKING:
     from lab.fsw_extension import FswExtension
 
     from fsw.codegen.dictionary import Dictionary, EventRecord
-    from fsw.codegen.fpp_model import Model
+    from fsw.codegen.fpp_model import Model, Struct
+    from fsw.codegen.fpp_types import FppTuple
     from fsw.codegen.roles import Role
+    from fsw.payloads import Payload
     from ground.fprime_station import FprimeStation
+    from ground.radio_edge import RadioEdge
     from lab import Adapter
 
 
@@ -359,7 +362,7 @@ def pinned_tag() -> str:
 
 
 @pytest.fixture
-def decoded() -> Callable[[Any], list[tuple[str, int, Any]]]:
+def decoded() -> Callable[[RadioEdge], list[tuple[str, int, Any]]]:
     """A drain of an edge's telemetry, each downlinked value as the edge decodes it.
 
     Returns:
@@ -368,7 +371,7 @@ def decoded() -> Callable[[Any], list[tuple[str, int, Any]]]:
         ns, value)`, oldest first by time tag.
     """
 
-    def drain(edge: Any) -> list[tuple[str, int, Any]]:
+    def drain(edge: RadioEdge) -> list[tuple[str, int, Any]]:
         """Drains the edge's telemetry, each value decoded.
 
         Args:
@@ -457,7 +460,7 @@ def holds() -> Callable[[Any, Mapping[str, Any]], None]:
         shape is the expected values', and its elements equal them.
     """
 
-    def check(value: Any, values: Mapping[str, Any]) -> None:
+    def check(value: FppTuple | Payload, values: Mapping[str, Any]) -> None:
         """Checks each field of the value against the expected values of its name.
 
         Args:
@@ -465,7 +468,8 @@ def holds() -> Callable[[Any, Mapping[str, Any]], None]:
             values: the expected values, by field name, ignoring case; names the value lacks are
                 not read.
         """
-        names = value._fields if hasattr(value, "_fields") else type(value).__dtype__.names
+        fields = getattr(value, "_fields", None)
+        names = fields if fields is not None else cast("type[Payload]", type(value)).__dtype__.names
         expected = {name.lower(): v for name, v in values.items()}
         for name in names:
             got, want = getattr(value, name), expected[name.lower()]
@@ -476,7 +480,7 @@ def holds() -> Callable[[Any, Mapping[str, Any]], None]:
 
 
 @pytest.fixture
-def python_command() -> Callable[[Role, Any], Any]:
+def python_command() -> Callable[[Role, object], Payload]:
     """The Python build's command for an actuator role.
 
     Returns:
@@ -486,7 +490,7 @@ def python_command() -> Callable[[Role, Any], Any]:
     from fsw.python.cdh import outputs
     from fsw.python.rio.messages import writer
 
-    def command(role: Role, icd_value: Any) -> Any:
+    def command(role: Role, icd_value: object) -> Payload:
         """The role's command, as the Python build makes it.
 
         Args:
@@ -519,7 +523,7 @@ class MockActuationCase(NamedTuple):
 
 
 @pytest.fixture
-def mock_actuation(tmp_path: Path, python_command: Callable[[Role, Any], Any]) -> MockActuationCase:
+def mock_actuation(tmp_path: Path, python_command: Callable[[Role, object], Payload]) -> MockActuationCase:
     """`MockActuation`, whose one test mock sends a fixed command each step; skips unbuilt.
 
     Args:
@@ -586,12 +590,12 @@ class BusMessage(NamedTuple):
         values: each member's values by its FPP name, in the struct's order.
     """
 
-    struct: Any
-    payload: Any
+    struct: Struct
+    payload: Payload
     values: dict[str, list[Any]]
 
 
-def _bus_message(name: str, struct: Any, counter: Iterator[int]) -> BusMessage:
+def _bus_message(name: str, struct: Struct, counter: Iterator[int]) -> BusMessage:
     """A message of a bus struct, each element of each member the next of 0.5, 1.5, 2.5, ...
 
     Args:
@@ -609,6 +613,7 @@ def _bus_message(name: str, struct: Any, counter: Iterator[int]) -> BusMessage:
     fields = {field.lower(): field for field in type(payload).__dtype__.names}
     values = {}
     for member in struct.members:
+        assert member.size is not None, f"{name}.{member.name} is not an array"
         elements = [next(counter) + 0.5 for _ in range(member.size)]
         values[member.name] = np.array(elements, DTYPES[member.type]).tolist()
         setattr(payload, fields[member.name.lower()], values[member.name])
@@ -628,12 +633,13 @@ def _role_messages(configuration: str) -> dict[str, BusMessage]:
         Each role's message, by the role's name.
     """
     from fsw.codegen.deployment import configuration_model, contract_model
+    from fsw.codegen.fpp_model import struct_named
     from fsw.codegen.roles import taken
 
     types = contract_model().types
     counter = itertools.count()
     return {
-        role.role: _bus_message(role.bus, types[role.bus], counter)
+        role.role: _bus_message(role.bus, struct_named(types, role.bus), counter)
         for role in taken(configuration_model(configuration), configuration)
         if role.sensor
     }
@@ -849,7 +855,7 @@ def case_parameters(fprime_configuration: str) -> dict[str, Any]:
     return _zero_parameters(fprime_configuration)
 
 
-def _parameters(model: Model, component: str, elements: Callable[[int], list[float]]) -> Any:
+def _parameters(model: Model, component: str, elements: Callable[[int], list[float]]) -> FppTuple:
     """A component's parameters tuple, each parameter of its FPP shape and type.
 
     Args:
