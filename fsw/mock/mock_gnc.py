@@ -6,7 +6,8 @@ tuples they build resolve once `fsw.codegen.fpp_types.load(MOCK)` has run.
 
 from typing import Any, Protocol
 
-from fsw.codegen.fpp_types import FppTuple, named
+from fsw.codegen.fpp_tuple import FppTuple
+from fsw.codegen.fpp_types import named
 from fsw.python.cdh.commands import RefusedError
 
 __all__ = ["LOG", "Sink", "Source"]

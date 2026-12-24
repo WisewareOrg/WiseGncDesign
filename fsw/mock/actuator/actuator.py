@@ -4,7 +4,8 @@ from typing import Any
 
 import numpy as np
 
-from fsw.codegen.fpp_types import FppTuple, named
+from fsw.codegen.fpp_tuple import FppTuple
+from fsw.codegen.fpp_types import named
 
 
 class Actuator:

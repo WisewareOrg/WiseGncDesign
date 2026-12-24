@@ -17,7 +17,8 @@ from typing import Any
 
 import numpy as np
 
-from fsw.codegen.fpp_types import FppTuple, fields
+from fsw.codegen.fpp_tuple import FppTuple
+from fsw.codegen.fpp_types import fields
 from fsw.payloads import Payload, memory, payload_type
 from fsw.python.cdh.inputs import Pair
 

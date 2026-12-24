@@ -4,6 +4,8 @@ Each configuration's sensor bytes go in; the test mock `MockActuation`'s actuato
 as commands. Skipped without every deployment `just fsw` builds.
 """
 
+from __future__ import annotations
+
 import re
 from collections.abc import Callable, Mapping
 from pathlib import Path

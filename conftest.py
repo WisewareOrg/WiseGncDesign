@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 
     from fsw.codegen.dictionary import Dictionary, EventRecord
     from fsw.codegen.fpp_model import Model, Struct
-    from fsw.codegen.fpp_types import FppTuple
+    from fsw.codegen.fpp_tuple import FppTuple
     from fsw.codegen.roles import Role
     from fsw.payloads import Payload
     from ground.fprime_station import FprimeStation

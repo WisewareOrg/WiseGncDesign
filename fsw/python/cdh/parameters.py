@@ -7,7 +7,8 @@ name; the F´ build's PrmDb loads the `.dat` F´'s tool makes from the same reco
 import json
 from pathlib import Path
 
-from fsw.codegen.fpp_types import FppTuple, parameters_from
+from fsw.codegen.fpp_tuple import FppTuple
+from fsw.codegen.fpp_types import parameters_from
 
 __all__ = ["read"]
 

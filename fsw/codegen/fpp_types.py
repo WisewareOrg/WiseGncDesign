@@ -26,47 +26,16 @@ from collections import namedtuple
 from collections.abc import Callable, Collection, Mapping
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any, Protocol
+from typing import Any, cast
 
 import numpy as np
 
 from fsw.codegen.deployment import CONTRACT, Contract, contract_files
 from fsw.codegen.fields import Form, form, plan
 from fsw.codegen.fpp_model import Component, Member, Model, Struct, Types, read
+from fsw.codegen.fpp_tuple import FppTuple, FppValue
 
-__all__ = ["FppTuple", "FppValue", "converter", "fields", "load", "named", "parameters_from"]
-
-
-FppValue = float | int | str | np.ndarray
-"""A generated tuple's field: a scalar, an enum constant's name or an array."""
-
-
-class FppTuple(Protocol):
-    """A generated tuple, whose fields are known only once the contract is read."""
-
-    _fields: tuple[str, ...]
-
-    def __getitem__(self, index: int, /) -> FppValue:
-        """A field by position.
-
-        Args:
-            index: the field's position.
-
-        Returns:
-            The field's value.
-        """
-        ...
-
-    def __getattr__(self, name: str, /) -> FppValue:
-        """A field by name.
-
-        Args:
-            name: the field's name.
-
-        Returns:
-            The field's value.
-        """
-        ...
+__all__ = ["converter", "fields", "load", "named", "parameters_from"]
 
 
 _STRUCTS: dict[type, tuple[Struct, Types]] = {}
@@ -162,9 +131,10 @@ def _struct_converter(source: type[Any], target: type[Any], *, copy: bool) -> Ca
         """
         if type(value) is not source:
             raise TypeError(f"the value is a {type(value).__name__}, not the struct's tuple {_STRUCTS[source][0].name}")
+        fields = cast("tuple[FppValue, ...]", value)
         if not copy:
-            return target._make(pick(value))
-        return target._make([to(field) for to, field in zip(steps, pick(value), strict=True)])
+            return target._make(pick(fields))
+        return target._make([to(field) for to, field in zip(steps, pick(fields), strict=True)])
 
     return convert
 

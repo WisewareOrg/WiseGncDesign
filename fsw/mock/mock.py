@@ -6,7 +6,8 @@ import numpy as np
 from wise_dynamics.basilisk import Vehicle
 from wise_dynamics.basilisk.scenarios.leo500 import Leo500
 
-from fsw.codegen.fpp_types import FppTuple, named
+from fsw.codegen.fpp_tuple import FppTuple
+from fsw.codegen.fpp_types import named
 
 
 class Mock:
