@@ -1,0 +1,10 @@
+[cpp]
+test = ["just", "cpp-test"]
+compile-commands = ["fsw/fprime/build-fprime-automatic-native/compile_commands.json"]
+flight = [
+  "algorithms/imu_dead_reckoning",
+  "algorithms/wheel_spinner",
+  "fsw/fprime/cdh",
+  "fsw/fprime/platform",
+  "fsw/fprime/rio",
+]

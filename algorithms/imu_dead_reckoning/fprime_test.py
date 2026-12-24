@@ -119,7 +119,7 @@ def test_a_booted_reckoner_reports_idle_and_no_state(
     decoded: Callable[[Any], list[tuple[str, int, Any]]],
     imu_bus: Callable[[Any, Any], list[tuple[int, bytes]]],
     wire: Callable[..., Callable[..., int]],
-):
+) -> None:
     """Booted and ticked for one run of nav, nav writes `navState` idle, once, and nothing else.
 
     That a rate group runs its members once every divider ticks is `lab/link_test.py`'s
@@ -145,7 +145,7 @@ def test_initialization_writes_the_initial_quaternion_with_w_nonnegative(
     decoded: Callable[[Any], list[tuple[str, int, Any]]],
     imu_bus: Callable[[Any, Any], list[tuple[int, bytes]]],
     wire: Callable[..., Callable[..., int]],
-):
+) -> None:
     """Commanded -q as of t = 0 and stepped 1 s at zero rate, the deployment writes q.
 
     Args:
@@ -168,7 +168,7 @@ def test_a_navigating_step_allocates_nothing(
     imu_bus: Callable[[Any, Any], list[tuple[int, bytes]]],
     wire: Callable[..., Callable[..., int]],
     flight_allocations: Callable[[Callable[[], object]], list[str]],
-):
+) -> None:
     """Commanded a state, nav propagates each step on its reading without allocating (docs/development-plan.md).
 
     Args:
@@ -219,7 +219,7 @@ def test_the_fprime_build_matches_the_notebook_reading_for_reading(
     nav_parameters: Gnc.ImuDeadReckonerParameters,
     imu_bus: Callable[[Any, Any], list[tuple[int, bytes]]],
     wire: Callable[..., Callable[..., int]],
-):
+) -> None:
     """Commanded a state as of its epoch and fed the same readings, the builds agree to rounding.
 
     Before the epoch the deployment steps on zero readings; the command runs at the first step

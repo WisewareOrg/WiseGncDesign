@@ -369,7 +369,7 @@ def mission_tests(*missions: Mission) -> dict[str, type]:
 
 
 @pytest.fixture(autouse=True)
-def _write_flight_json(self: object, request: pytest.FixtureRequest, sim_test_directory: Path):
+def _write_flight_json(self: object, request: pytest.FixtureRequest, sim_test_directory: Path) -> None:
     """Record the facts of the flight this test flies, where the judge reads them.
 
     Autouse, so it runs before `sim_scenario` and a case that crashes in setup still leaves it.

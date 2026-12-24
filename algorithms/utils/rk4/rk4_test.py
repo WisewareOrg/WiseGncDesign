@@ -149,7 +149,7 @@ def fly(rk4: Callable[..., np.ndarray], fun: Callable, y: np.ndarray, h: float, 
     return y
 
 
-def test_the_global_error_shrinks_as_h_to_the_fourth(rk4: Callable[..., np.ndarray]):
+def test_the_global_error_shrinks_as_h_to_the_fourth(rk4: Callable[..., np.ndarray]) -> None:
     """Halving h divides the oscillator's error at t = 10 by 2^4.
 
     Args:
@@ -162,7 +162,7 @@ def test_the_global_error_shrinks_as_h_to_the_fourth(rk4: Callable[..., np.ndarr
     np.testing.assert_allclose(orders, 4.0, atol=0.05)
 
 
-def test_each_stage_is_taken_at_its_own_time(rk4: Callable[..., np.ndarray]):
+def test_each_stage_is_taken_at_its_own_time(rk4: Callable[..., np.ndarray]) -> None:
     """One step of y' = t^3 from t = 1 is exact, as RK4 is Simpson's rule for a cubic in t alone.
 
     Args:
@@ -172,7 +172,7 @@ def test_each_stage_is_taken_at_its_own_time(rk4: Callable[..., np.ndarray]):
     np.testing.assert_allclose(rk4(cubic, t0, np.array([0.0]), h), [((t0 + h) ** 4 - t0**4) / 4], rtol=1e-15)
 
 
-def test_an_orbit_matches_solve_ivp(rk4: Callable[..., np.ndarray]):
+def test_an_orbit_matches_solve_ivp(rk4: Callable[..., np.ndarray]) -> None:
     """One period of an e = 0.5 orbit, mu passed through, ends at DOP853's state and at Y0.
 
     Args:
@@ -184,7 +184,7 @@ def test_an_orbit_matches_solve_ivp(rk4: Callable[..., np.ndarray]):
     np.testing.assert_allclose(y, Y0, rtol=0, atol=1e-8)
 
 
-def test_the_builds_fly_an_orbit_alike(cpp: Callable[..., np.ndarray]):
+def test_the_builds_fly_an_orbit_alike(cpp: Callable[..., np.ndarray]) -> None:
     """The C++ step flies one period of the orbit to the Python step's state.
 
     Args:
@@ -199,7 +199,7 @@ def test_the_builds_fly_an_orbit_alike(cpp: Callable[..., np.ndarray]):
     )
 
 
-def test_the_python_step_runs_from_compiled_code():
+def test_the_python_step_runs_from_compiled_code() -> None:
     """Compiled code calling the step flies the oscillator to the state Python calling it does."""
     y0, h, n = np.array([1.0, 0.0]), 0.05, 200
     np.testing.assert_array_equal(fly_oscillator(y0, h, n), fly(step, oscillator, y0, h, n))

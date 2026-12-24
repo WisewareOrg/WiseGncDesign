@@ -54,7 +54,7 @@ def runner(tmp_path: Path) -> FrameRunner:
     return runner
 
 
-def test_the_frame_runner_is_the_mock_configuration_s_build(runner: FrameRunner):
+def test_the_frame_runner_is_the_mock_configuration_s_build(runner: FrameRunner) -> None:
     """Its period is the mock's base tick, and its dictionary the mock sub-topology's.
 
     Args:
@@ -75,7 +75,7 @@ def test_the_frame_runner_is_the_mock_configuration_s_build(runner: FrameRunner)
     }
 
 
-def test_boot_builds_each_algorithm_on_its_record_parameters(runner: FrameRunner):
+def test_boot_builds_each_algorithm_on_its_record_parameters(runner: FrameRunner) -> None:
     """Each boot is a power cycle: a new algorithm on the parameters the case's record holds.
 
     Args:
@@ -90,7 +90,7 @@ def test_boot_builds_each_algorithm_on_its_record_parameters(runner: FrameRunner
     }
 
 
-def test_the_data_connection_delivers_within_the_frame_in_rate_group_order(runner: FrameRunner):
+def test_the_data_connection_delivers_within_the_frame_in_rate_group_order(runner: FrameRunner) -> None:
     """The sink, run after the source on its divider's ticks, holds that frame's sample.
 
     The source runs every tick, the sink every second from the first, as F´'s rate-group driver
@@ -117,7 +117,7 @@ def test_the_data_connection_delivers_within_the_frame_in_rate_group_order(runne
 
 def test_commands_run_by_name_before_the_step_and_answer_with_f_prime_s_responses(
     runner: FrameRunner,
-):
+) -> None:
     """Each command uplinked runs at the next tick, before the step, its telemetry tagged then.
 
     Taken and refused with its reason, each is answered as F´ answers it.
@@ -145,7 +145,7 @@ def test_commands_run_by_name_before_the_step_and_answer_with_f_prime_s_response
     assert levels.tolist() == [1.5]
 
 
-def test_the_telemetry_decodes_to_each_channel_s_time_tags_and_values(runner: FrameRunner):
+def test_the_telemetry_decodes_to_each_channel_s_time_tags_and_values(runner: FrameRunner) -> None:
     """Each tick's writes decode to int64 time tags in ns and values, per channel, in order.
 
     Args:
@@ -168,7 +168,7 @@ def test_the_telemetry_decodes_to_each_channel_s_time_tags_and_values(runner: Fr
     assert runner.decode([runner.telemetry()]) == {}
 
 
-def test_boot_drops_every_command_response_and_write_not_yet_drained(runner: FrameRunner):
+def test_boot_drops_every_command_response_and_write_not_yet_drained(runner: FrameRunner) -> None:
     """A power cycle keeps nothing of the last flight: no queued command, response or write.
 
     Args:
@@ -294,7 +294,7 @@ def test_each_role_s_message_reaches_the_step_as_its_icd_struct(
     roles_contract: tuple[Contract, list[Role]],
     bus_messages: dict[str, Any],
     holds: Callable[[Any, Mapping[str, Any]], None],
-):
+) -> None:
     """A tick reads each sensor role's message and converts it, so the step gets its ICD struct.
 
     Each ICD field is its bus namesake's, ignoring case, by `fsw.codegen.fields`' rule.
@@ -324,7 +324,7 @@ def test_each_tick_hands_the_step_the_same_inputs_refreshed_in_place(
     roles_contract: tuple[Contract, list[Role]],
     bus_messages: dict[str, Any],
     holds: Callable[[Any, Mapping[str, Any]], None],
-):
+) -> None:
     """A sensor input is valid for its tick: the next tick refreshes the same ICD struct in place.
 
     The messages change between the ticks, as the vehicle's do; the second step gets the very
@@ -357,7 +357,7 @@ def test_a_tick_given_another_mapping_reads_that_one(
     roles_contract: tuple[Contract, list[Role]],
     bus_messages: dict[str, Any],
     holds: Callable[[Any, Mapping[str, Any]], None],
-):
+) -> None:
     """A tick handed other payloads than the last reads them, not the payloads bound before.
 
     Args:
@@ -390,7 +390,7 @@ def test_each_actuator_role_s_command_returns_as_its_message_in_the_ticks_gnc_wr
     bus_messages: dict[str, Any],
     icd_messages: dict[str, Any],
     holds: Callable[[Any, Mapping[str, Any]], None],
-):
+) -> None:
     """A tick returns each actuator command GNC wrote as its Basilisk payload, and none it did not.
 
     The device writes on its first and third steps: those ticks return a fresh
@@ -424,7 +424,7 @@ def test_each_actuator_role_s_command_returns_as_its_message_in_the_ticks_gnc_wr
 
 def test_a_sensor_role_the_vehicle_does_not_have_fails_the_tick_naming_it(
     roles_runner: FrameRunner, roles_contract: tuple[Contract, list[Role]], bus_messages: dict[str, Any]
-):
+) -> None:
     """A vehicle without a sensor role's message fails the first tick, naming the role.
 
     Args:
@@ -442,7 +442,7 @@ def test_a_sensor_role_the_vehicle_does_not_have_fails_the_tick_naming_it(
 
 def test_a_sensor_role_s_message_of_another_payload_fails_the_tick_naming_both(
     roles_runner: FrameRunner, roles_contract: tuple[Contract, list[Role]], bus_messages: dict[str, Any]
-):
+) -> None:
     """A role's payload not of the class its bus struct mirrors fails the first tick, naming both.
 
     Args:
@@ -462,7 +462,7 @@ def test_a_sensor_role_s_message_of_another_payload_fails_the_tick_naming_both(
 
 def test_each_boot_checks_the_messages_again_at_its_first_tick(
     roles_runner: FrameRunner, roles_contract: tuple[Contract, list[Role]], bus_messages: dict[str, Any]
-):
+) -> None:
     """A boot after ticks that passed the check checks the next tick's messages again.
 
     Args:

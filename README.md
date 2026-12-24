@@ -76,7 +76,7 @@ under them: a performance rung carries `x`, `p` and `c` as attributes and is jud
 the scenarios, the TST items, linked to it; a binary rung carries none, is met or not, and its TST
 item is a test case referencing the automated tests that verify it. Its items and values, apart from
 those of the telemetry and event downlinks, of event recording and of commanding, are placeholders for exercising
-the tooling. `just reqs` checks that every item and link is reviewed and that no file a TST references has changed
+the tooling. wise-ci's `reqs` check holds that every item and link is reviewed and that no file a TST references has changed
 since. A TST item whose tests are not yet written is pending: `active: false`, its header prefixed `Pending: `, and its
 text the accepted test case; the change that adds its tests activates it, drops the prefix and gives it its
 `references`.
@@ -141,9 +141,12 @@ at `report/matrix.md`. How a verdict is reached is in
 
 How to take part is the [organization contributing guide](https://github.com/WisewareOrg/.github/blob/main/CONTRIBUTING.md).
 
-`just --list` shows every recipe with its description. `.github/workflows/checks.yml` is the
-authority on what CI runs: `just reqs`, the suite, wise-ci's `check-python` (ruff, docstring
-coverage and ty; `just python` runs it locally, building the F´ stubs ty reads first), `check-adrs`
-over `docs/decisions/`, and `code-standard` (CodeQL over the flight C++, judged against
-[`docs/development-plan.md`](docs/development-plan.md)). `process-gates.yml` also runs
-`check-python-floor` on pull requests.
+`just --list` shows every recipe with its description. `.github/workflows/wise-ci.yml` runs every
+shared check through the one entry, `uv run --locked wise-ci` (`just check` runs it locally), pinned by
+commit in `pyproject.toml`; each check's behaviour, and the keys of `wise-ci.toml`, are in
+[wise-ci's README](https://github.com/WisewareOrg/wise-ci/blob/ab42f9f924600d1276bfc0e34687ab5b0318a3f7/README.md).
+Its C and C++ check runs `just cpp-test` under the sanitizers and coverage: the F´ build and the unit, integration and
+contract tests, which writes the type stubs its Python check reads; the notebooks' Monte Carlo and parity runs are
+not part of it. `.github/workflows/checks.yml` holds what the entry does not run: the suite, the Python path with no
+F´ build, and `code-standard` (CodeQL over the flight C++, judged against
+[`docs/development-plan.md`](docs/development-plan.md)).

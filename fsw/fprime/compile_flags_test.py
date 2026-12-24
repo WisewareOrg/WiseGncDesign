@@ -94,7 +94,7 @@ GOOD = (*sorted(STRICT), "-fno-exceptions", "-fno-rtti")
         ),
     ],
 )
-def test_violations_names_each_way_a_source_is_compiled_wrongly(entry: dict[str, str], expected: list[str]):
+def test_violations_names_each_way_a_source_is_compiled_wrongly(entry: dict[str, str], expected: list[str]) -> None:
     """The checker flags each wrong compile command, and passes each right one.
 
     Args:
@@ -108,7 +108,7 @@ def test_violations_names_each_way_a_source_is_compiled_wrongly(entry: dict[str,
     assert bool(found) == bool(expected), f"{entry}: {found}"
 
 
-def test_every_source_of_the_build_is_compiled_with_the_flags_of_its_kind():
+def test_every_source_of_the_build_is_compiled_with_the_flags_of_its_kind() -> None:
     """No source of the F´ build is compiled with another kind's flags."""
     if not (BUILD / "build.ninja").exists() or not NINJA.exists():
         pytest.skip("the F´ build is absent; run `just fsw`")

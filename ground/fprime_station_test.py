@@ -231,7 +231,7 @@ class TestStationCodec:
         self.station = FprimeStation(self.pins, mock_dictionary)
         self.packer = TlmPacker(mock_dictionary)
 
-    def test_a_command_packet_is_f_prime_s(self):
+    def test_a_command_packet_is_f_prime_s(self) -> None:
         """Descriptor, opcode, then big-endian arguments; an F32 is truncated and a bool is 0xFF."""
         packet = self.station.encode_command("mock.setMock", self.dictionary.arguments("mock.setMock", ARGS))
 
@@ -252,7 +252,7 @@ class TestStationCodec:
     )
     def test_a_command_the_station_cannot_encode_is_refused_naming_what(
         self, name: str, args: dict, error: type[BaseException], match: str
-    ):
+    ) -> None:
         """A missing argument raises naming it.
 
         Args:
@@ -264,7 +264,7 @@ class TestStationCodec:
         with pytest.raises(error, match=match):
             self.station.encode_command(name, args)
 
-    def test_telemetry_packets_become_each_channel_s_tags_and_values_in_one_batch(self):
+    def test_telemetry_packets_become_each_channel_s_tags_and_values_in_one_batch(self) -> None:
         """Arrays come back (N, *shape), an enum as its name, an F32 as F32 holds it.
 
         The channels' sizes differ, so each entry's length is the channel's, and a channel's entries
@@ -295,7 +295,7 @@ class TestStationCodec:
             decoded["mock.mounting"].values, [np.arange(9.0).reshape(3, 3)], err_msg="a matrix keeps its shape"
         )
 
-    def test_a_string_channel_comes_back_as_its_text(self):
+    def test_a_string_channel_comes_back_as_its_text(self) -> None:
         """A string is its text, the empty one included, and the entry after it is read where it ends."""
         first = self.packer.packet([("mock.note", NS, "v4.4.2"), (GAIN, NS, 0.5)])
         second = self.packer.packet([("mock.note", 2 * NS, ""), (GAIN, 2 * NS, 0.25)])
@@ -307,7 +307,7 @@ class TestStationCodec:
         assert decoded[GAIN].values.tolist() == [0.5, 0.25], "the entry after a string is read where the string ends"
 
     @pytest.mark.parametrize("several", [False, True], ids=["no-frame", "several-frames"])
-    def test_a_drain_comes_back_as_the_packets_its_frames_carry(self, several: bool):
+    def test_a_drain_comes_back_as_the_packets_its_frames_carry(self, several: bool) -> None:
         """The pins' framed bytes come back deframed, as the packets and their sizes.
 
         Args:
@@ -339,7 +339,7 @@ class TestStationCodec:
         self.pins.telemetry = lambda: damaged(frames)
         return len(self.packer.frames(packets[-1:]))
 
-    def test_a_drain_cut_inside_its_last_frame_is_refused_keeping_the_cut_bytes(self):
+    def test_a_drain_cut_inside_its_last_frame_is_refused_keeping_the_cut_bytes(self) -> None:
         """A drain whose last frame is cut raises, naming the frame's remaining bytes left over and none discarded."""
         last = self._drain_of_two_frames(lambda frames: frames[:-5])
 
@@ -348,7 +348,7 @@ class TestStationCodec:
         ):
             self.station.telemetry()
 
-    def test_a_drain_whose_last_frame_fails_its_crc_is_refused_discarding_it(self):
+    def test_a_drain_whose_last_frame_fails_its_crc_is_refused_discarding_it(self) -> None:
         """A drain whose last frame has a corrupted CRC byte raises, naming bytes discarded."""
         self._drain_of_two_frames(lambda frames: frames[:-3] + bytes([frames[-3] ^ 0xFF]) + frames[-2:])
 
@@ -358,7 +358,7 @@ class TestStationCodec:
             self.station.telemetry()
 
     @pytest.mark.parametrize("descriptor", ["FW_PACKET_COMMAND", "FW_PACKET_FILE"])
-    def test_a_downlinked_packet_that_is_neither_telemetry_nor_an_event_is_refused(self, descriptor: str):
+    def test_a_downlinked_packet_that_is_neither_telemetry_nor_an_event_is_refused(self, descriptor: str) -> None:
         """A packet whose descriptor is neither `FW_PACKET_TELEM` nor `FW_PACKET_LOG` raises `ValueError` naming both.
 
         The packet is the second of two, so the message names index 1.
@@ -374,7 +374,7 @@ class TestStationCodec:
         ):
             self.station.decode([self.packer.downlink([good, bad])])
 
-    def test_decode_skips_event_packets_and_decodes_the_telemetry_around_them(self):
+    def test_decode_skips_event_packets_and_decodes_the_telemetry_around_them(self) -> None:
         """An event packet between two telemetry packets changes neither telemetry value nor its tag."""
         before = self.packer.packet([(GAIN, NS, 0.5)])
         event = self.packer.packet([], "FW_PACKET_LOG")
@@ -386,7 +386,7 @@ class TestStationCodec:
         assert decoded[GAIN].times.tolist() == [NS, 2 * NS], "each value keeps its tag, none shifted by the event"
         assert decoded[GAIN].values.tolist() == [0.5, 0.25], "both values are decoded whole"
 
-    def test_a_packet_whose_descriptor_is_no_apid_constant_is_refused_naming_its_number(self):
+    def test_a_packet_whose_descriptor_is_no_apid_constant_is_refused_naming_its_number(self) -> None:
         """A descriptor that no `ComCfg.Apid` constant has raises `ValueError` naming the number."""
         constants = self.dictionary.type("ComCfg.Apid").constants
         assert constants is not None, "`ComCfg.Apid` is an enum"
@@ -397,7 +397,7 @@ class TestStationCodec:
         with pytest.raises(ValueError, match=rf"downlinked packet 1 is {number}, not FW_PACKET_TELEM"):
             self.station.decode([self.packer.downlink([good, bad])])
 
-    def test_a_telemetry_packet_holding_no_entry_decodes_to_nothing_alone_and_among_good_packets(self):
+    def test_a_telemetry_packet_holding_no_entry_decodes_to_nothing_alone_and_among_good_packets(self) -> None:
         """A descriptor with no entry after it adds no value, and leaves the packets around it intact."""
         empty = self.packer.packet([])
         first = self.packer.packet([(GAIN, NS, 0.5)])
@@ -412,7 +412,7 @@ class TestStationCodec:
         assert among[GAIN].values.tolist() == [0.5, 0.25], "both neighbours' values are kept"
 
     @pytest.mark.parametrize("above", [True, False], ids=["above-every-id", "below-every-id"])
-    def test_an_entry_of_a_channel_the_dictionary_lacks_is_refused_naming_its_id(self, above: bool):
+    def test_an_entry_of_a_channel_the_dictionary_lacks_is_refused_naming_its_id(self, above: bool) -> None:
         """A channel ID not in the dictionary raises `ValueError` rather than misreading later entries.
 
         The ID lies beyond the largest ID or short of the smallest, which the search for it finds by
@@ -449,7 +449,7 @@ class TestStationCodec:
             "inside-the-second-channel-id",
         ],
     )
-    def test_a_packet_cut_short_is_refused_naming_its_index(self, length: Callable[[int, int, int], int]):
+    def test_a_packet_cut_short_is_refused_naming_its_index(self, length: Callable[[int, int, int], int]) -> None:
         """A packet cut inside its descriptor, a channel ID, or an entry's value raises `ValueError`.
 
         The packet holds two entries and is the second of two, so the message names index 1.
@@ -468,7 +468,7 @@ class TestStationCodec:
     @pytest.mark.parametrize(
         "text", ["", "ab"], ids=["inside-a-string-s-length-prefix", "a-string-s-text-overruns-by-a-byte"]
     )
-    def test_a_string_entry_cut_short_is_refused_naming_its_index(self, text: str):
+    def test_a_string_entry_cut_short_is_refused_naming_its_index(self, text: str) -> None:
         """A packet cut inside a string's length prefix, or short of its text, raises `ValueError`.
 
         The cut is one byte short of an entry for `text`: of an empty one, the end of the length prefix;
@@ -490,7 +490,7 @@ class TestStationCodec:
     )
     def test_events_decodes_each_kind_of_argument_as_fprime_gds_does(
         self, name: str, args: list, t_ns: int, severity: str, text: str
-    ):
+    ) -> None:
         """An event comes back with its module-less name, its tag to the ns, its severity and its text.
 
         Args:
@@ -506,7 +506,7 @@ class TestStationCodec:
 
         assert found == [EventRecord(t_ns, name, severity, text)], "the event is read whole"
 
-    def test_events_come_in_downlink_order_across_drains_among_telemetry_packets(self):
+    def test_events_come_in_downlink_order_across_drains_among_telemetry_packets(self) -> None:
         """Telemetry packets are skipped, events keep their order across drains, and equal tags merge none."""
         first = self.packer.event_packet("mock.Numbers", NS, [1, 2])
         telemetry = self.packer.packet([(GAIN, NS, 0.5)])
@@ -521,7 +521,7 @@ class TestStationCodec:
             EventRecord(2 * NS, "mock.Said", "ACTIVITY_LO", "said b"),
         ], "every event is kept, in the order downlinked"
 
-    def test_events_of_a_downlink_holding_none_is_empty(self):
+    def test_events_of_a_downlink_holding_none_is_empty(self) -> None:
         """A drain of telemetry only gives no event."""
         telemetry = self.packer.packet([(GAIN, NS, 0.5)])
 
@@ -530,7 +530,7 @@ class TestStationCodec:
     @pytest.mark.parametrize(("bad", "match"), [pytest.param(row.bad, row.message, id=row.label) for row in MALFORMED])
     def test_a_packet_that_is_not_exactly_one_whole_event_is_refused_naming_it(
         self, bad: Callable[[TlmPacker], bytes], match: str
-    ):
+    ) -> None:
         """A packet that is not one whole event raises `ValueError` naming it, after a good packet.
 
         The packet is the second of two, so the message names index 1.
@@ -545,7 +545,7 @@ class TestStationCodec:
             self.station.events([self.packer.downlink([good, bad(self.packer)])])
 
 
-def test_an_entry_of_an_uncoded_channel_is_refused_naming_it(dictionary: Dictionary):
+def test_an_entry_of_an_uncoded_channel_is_refused_naming_it(dictionary: Dictionary) -> None:
     """A packet whose one entry holds the ID of an F´ subtopology's struct channel raises, naming the channel.
 
     Args:
@@ -577,7 +577,7 @@ class TestStationAnswers:
         self.station = FprimeStation(self.pins, dictionary)
 
     @pytest.mark.parametrize("row", ANSWERS, ids=[row.label for row in ANSWERS])
-    def test_the_station_answers_each_command_from_the_dispatcher_s_end_events(self, row: Answer):
+    def test_the_station_answers_each_command_from_the_dispatcher_s_end_events(self, row: Answer) -> None:
         """Each end event answers the oldest command of its opcode, and an event that ends none answers none.
 
         Args:
@@ -631,7 +631,7 @@ class TestStationOnADeployment:
         path.write_text(json.dumps(document))
         return FprimeStation(self.copy.fsw, Dictionary(path))
 
-    def test_commands_in_successive_frames_arrive_as_sent_and_are_answered_by_the_end_of_their_frame(self):
+    def test_commands_in_successive_frames_arrive_as_sent_and_are_answered_by_the_end_of_their_frame(self) -> None:
         """Three frames from the first after boot, each with its own command, are each answered in their frame."""
         answers, texts = [], []
         for frame, t_ns in enumerate([FIRST, 2 * NS, 3 * NS], start=1):
@@ -646,7 +646,7 @@ class TestStationOnADeployment:
         )
 
     @pytest.mark.parametrize("row", RESPONSES, ids=[row.label for row in RESPONSES])
-    def test_each_response_f_prime_gives_is_held_by_the_end_of_its_frame(self, row: Response):
+    def test_each_response_f_prime_gives_is_held_by_the_end_of_its_frame(self, row: Response) -> None:
         """A command sent before a step is answered after it, with the response F´ gave it.
 
         Args:
@@ -659,7 +659,9 @@ class TestStationOnADeployment:
 
         assert station.responses() == [(7, row.response, None)], "the response comes with the frame that ran it"
 
-    def test_a_packet_f_prime_cannot_decode_is_answered_by_its_event_and_the_stations_command_keeps_its_answer(self):
+    def test_a_packet_f_prime_cannot_decode_is_answered_by_its_event_and_the_stations_command_keeps_its_answer(
+        self,
+    ) -> None:
         """A command packet cut inside its opcode comes down as `MalformedCommand`, beside the station's own answer."""
         packer = TlmPacker(self.station.dictionary)
         cut = self.station.encode_command(NO_OP, {})[:-1]
@@ -671,7 +673,7 @@ class TestStationOnADeployment:
         assert self.station.responses() == [(1, "OK", None)], "the station's own command is answered"
         assert "cmdDisp.MalformedCommand" in [event.name for event in self.copy.events()], "F´ reports the packet"
 
-    def test_the_only_command_of_the_busiest_frame_is_answered_by_its_end(self):
+    def test_the_only_command_of_the_busiest_frame_is_answered_by_its_end(self) -> None:
         """`DUMP_FILTER_STATE` after one ID filter downlinks its 7 events and is answered `OK` in its frame."""
         self.step(FIRST)
         self.copy.events()
@@ -688,7 +690,7 @@ class TestStationOnADeployment:
         assert names.count("events.ID_FILTER_ENABLED") == 1, "the frame downlinks the one filter set"
         assert self.station.responses() == [(2, "OK", None)], "the command is answered by the end of its frame"
 
-    def test_several_commands_in_one_frame_two_of_them_the_same_are_each_answered_by_its_end_in_order(self):
+    def test_several_commands_in_one_frame_two_of_them_the_same_are_each_answered_by_its_end_in_order(self) -> None:
         """No-op, test command and no-op again are answered in order, each to its own context."""
         self.station.uplink(NO_OP, {}, 1)
         self.station.uplink(TEST_COMMAND, TEST_ARGS, 2)

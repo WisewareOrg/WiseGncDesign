@@ -64,7 +64,7 @@ def test_each_frame_s_rate_group_writes_are_downlinked_within_its_step(
     configuration: str,
     bus: list[tuple[int, bytes]],
     wire: Callable[..., Callable[..., int]],
-):
+) -> None:
     """After each step, its frame's rate group writes are down, each tagged with that frame's time.
 
     The first frame is at 1.500007 s, so its writes are tagged with that time in ns, microseconds
@@ -100,7 +100,7 @@ def test_each_rate_group_runs_once_every_divider_ticks(
     tmp_path: Path,
     bus: list[tuple[int, bytes]],
     wire: Callable[..., Callable[..., int]],
-):
+) -> None:
     """Each rate group's `CycleCount` advances by one once every divider ticks, its own divider.
 
     A rate group `<stem>RateGroup` runs at the constant `<stem>Divider` of the configuration's
@@ -149,7 +149,7 @@ class TestOneStepOnMockActuation:
         """
         self.adapter, self.station = mock_actuation_adapter
 
-    def test_a_frame_of_several_packets_comes_down_whole(self):
+    def test_a_frame_of_several_packets_comes_down_whole(self) -> None:
         """One mark's frame spans several packets, and its write comes down once, at the step's time."""
         self.station.uplink("actuator.mark", {}, 1)
 
@@ -162,7 +162,7 @@ class TestOneStepOnMockActuation:
         assert wide.times.tolist() == [NS], "it carries the step's time"
 
     @pytest.mark.parametrize("value", [-(2**15), 2**15 - 1], ids=["least", "greatest"])
-    def test_the_f_prime_build_reads_an_i16_argument_at_its_least_and_greatest_as_sent(self, value: int):
+    def test_the_f_prime_build_reads_an_i16_argument_at_its_least_and_greatest_as_sent(self, value: int) -> None:
         """The mock actuator's echo writes the I16 it was sent, unchanged, in the frame that ran it.
 
         Args:

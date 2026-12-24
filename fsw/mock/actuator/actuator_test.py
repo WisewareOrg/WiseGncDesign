@@ -7,7 +7,7 @@ from fsw.mock import MOCK
 from fsw.mock.actuator.actuator import Actuator
 
 
-def test_the_wide_value_is_the_size_the_fpp_model_declares():
+def test_the_wide_value_is_the_size_the_fpp_model_declares() -> None:
     """`mark`'s wide value has as many elements as the array type of `Actuator.fpp`'s `wide` channel."""
     fpp_types.load(MOCK)
     model = read(contract_files(contract=MOCK))

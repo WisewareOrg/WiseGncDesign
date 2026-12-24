@@ -128,7 +128,7 @@ def _hits(directories: tuple[str, ...], predicate: Callable[[str], object]) -> l
     ]
 
 
-def test_no_generic_partition_or_lab_file_names_an_algorithm():
+def test_no_generic_partition_or_lab_file_names_an_algorithm() -> None:
     """No tracked file under a generic partition or `lab/` holds an algorithm's name."""
     if not CLONE.is_dir():
         pytest.skip("the F´ framework clone is absent; run `just pinned`")
@@ -138,14 +138,14 @@ def test_no_generic_partition_or_lab_file_names_an_algorithm():
     assert not found, "an algorithm is named in a generic partition:\n" + "\n".join(found)
 
 
-def test_the_deployment_reaches_no_algorithm_by_its_path():
+def test_the_deployment_reaches_no_algorithm_by_its_path() -> None:
     """No tracked file rendering a deployment names a path under `algorithms/`."""
     found = _hits((DEPLOYMENT,), lambda line: "algorithms/" in line)
 
     assert not found, "a deployment template names an algorithm's path:\n" + "\n".join(found)
 
 
-def test_the_detector_finds_each_name_in_any_case_and_an_instance_name_only_as_a_word():
+def test_the_detector_finds_each_name_in_any_case_and_an_instance_name_only_as_a_word() -> None:
     """A name is found upper-cased and inside other text; an instance name is not found in a word.
 
     The names are the ones the generic partitions are held to, so no algorithm is named here.

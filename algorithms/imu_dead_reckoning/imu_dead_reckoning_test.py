@@ -68,7 +68,7 @@ def _propagate(
     return reckoner
 
 
-def test_it_boots_idle_and_writes_only_navstate_until_commanded():
+def test_it_boots_idle_and_writes_only_navstate_until_commanded() -> None:
     """Booted, each step writes `navState` idle and nothing else, holding no state."""
     reckoner = ImuDeadReckoner(Gnc.ImuDeadReckonerParameters(mu=0.0, dcm_PB=_IDENTITY))
 
@@ -79,7 +79,7 @@ def test_it_boots_idle_and_writes_only_navstate_until_commanded():
     assert not hasattr(reckoner, "q_BN")
 
 
-def test_the_command_writes_navstate_alone_and_the_next_step_propagates_from_its_epoch():
+def test_the_command_writes_navstate_alone_and_the_next_step_propagates_from_its_epoch() -> None:
     """`initNavState` writes only `navState`; the step after it propagates from the epoch.
 
     At rest with mu = 0, a state at epoch 60 s with velocity v is at r0 + v (61 - 60) at t = 61 s.
@@ -101,7 +101,7 @@ def test_the_command_writes_navstate_alone_and_the_next_step_propagates_from_its
 # Past a rotation of $\pi$ the quaternion's $q_w$ would turn negative; the step keeps $q_w \ge 0$,
 # and the attitude still matches the axis-angle rotation $R(\omega t\,\hat e)$ of a constant rate
 # $\omega$ about $\hat e$, as SciPy computes it.
-def test_a_rotation_past_180_degrees_keeps_w_nonnegative_on_the_axis_angle_attitude():
+def test_a_rotation_past_180_degrees_keeps_w_nonnegative_on_the_axis_angle_attitude() -> None:
     """A rotation past 180 degrees ends with W >= 0, within 1e-5 rad of SciPy's rotation.
 
     A 1 rad/s rate about body x for 1.2 pi s, in 4000 steps.
@@ -119,14 +119,14 @@ def test_a_rotation_past_180_degrees_keeps_w_nonnegative_on_the_axis_angle_attit
 
 # RK4 on $\dot q = \tfrac12 q \otimes (0, \omega)$ drifts $|q|$ off 1 at sixth order in the step's
 # angle, so a coarse step shows whether the step normalizes; a fine one would hide it.
-def test_a_coarse_step_keeps_q_unit():
+def test_a_coarse_step_keeps_q_unit() -> None:
     """Twenty 0.5 s steps at 1 rad/s leave |q| = 1 to 1e-15."""
     state = _propagate(np.array([0.0, 0.6, 0.8]), _ZERO3, total_t=10.0, n_steps=20)
 
     assert abs(np.linalg.norm(state.q_BN) - 1.0) <= 1e-15
 
 
-def test_a_commanded_quaternion_with_w_negative_is_held_with_w_nonnegative():
+def test_a_commanded_quaternion_with_w_negative_is_held_with_w_nonnegative() -> None:
     """Commanded with -q, W < 0, the reckoner holds q."""
     q = Rotation.from_rotvec([0.3, -0.2, 0.1]).as_quat(scalar_first=True)
 
@@ -140,7 +140,7 @@ def test_a_commanded_quaternion_with_w_negative_is_held_with_w_nonnegative():
 # $n = \sqrt{\mu / r_0^3}$ and the position
 #
 # $$r(t) = r_0\,(\cos nt,\ \sin nt,\ 0)$$
-def test_gravity_alone_keeps_a_quarter_circular_orbit_on_the_analytic_position():
+def test_gravity_alone_keeps_a_quarter_circular_orbit_on_the_analytic_position() -> None:
     """Gravity alone keeps a quarter circular orbit on its analytic position.
 
     At 1 s steps over a quarter of a 500 km circular orbit, the position lands within 1 m of the
@@ -169,7 +169,7 @@ def test_gravity_alone_keeps_a_quarter_circular_orbit_on_the_analytic_position()
 # The quaternion kinematics agree with the direction cosine matrix derivative identity
 #
 # $$\dot C_{BN} = -[\omega\times]\,C_{BN}$$
-def test_the_kinematics_match_the_dcm_derivative_for_a_nonaligned_rate():
+def test_the_kinematics_match_the_dcm_derivative_for_a_nonaligned_rate() -> None:
     """The quaternion kinematics match the DCM derivative for a non-aligned rate.
 
     One 1e-5 s step at a 0.3 rad/s rate about z from a rotation of 0.4 rad about x matches
@@ -193,7 +193,7 @@ def test_the_kinematics_match_the_dcm_derivative_for_a_nonaligned_rate():
     )
 
 
-def test_a_platform_rate_turns_the_body_by_the_mounting_s_transpose():
+def test_a_platform_rate_turns_the_body_by_the_mounting_s_transpose() -> None:
     """With the IMU mounted 90 degrees about z, a platform rate about x turns the body about -y.
 
     One 1e-3 s step at 0.3 rad/s matches scipy's rotation by the body rate `dcm_PB.T @ omega_P`,
@@ -214,7 +214,7 @@ def test_a_platform_rate_turns_the_body_by_the_mounting_s_transpose():
 
 
 @pytest.mark.parametrize("dt", [1e-3, 1e-4])
-def test_q_dot_steps_the_attitude_as_scipy_rotates_it(dt: float):
+def test_q_dot_steps_the_attitude_as_scipy_rotates_it(dt: float) -> None:
     """A step q + dq/dt dt agrees with q rotated by omega dt in B, to first order in dt.
 
     Args:
@@ -228,7 +228,7 @@ def test_q_dot_steps_the_attitude_as_scipy_rotates_it(dt: float):
         np.testing.assert_allclose(q + _q_dot(q, omega) * dt, expected, rtol=0, atol=dt**2)
 
 
-def test_a_nan_error_is_a_violation():
+def test_a_nan_error_is_a_violation() -> None:
     """A diverged estimate, whose error is NaN, fails the gross check instead of passing it."""
     t_s = np.array([1.0, 2.0, 3.0])
     n = len(t_s)

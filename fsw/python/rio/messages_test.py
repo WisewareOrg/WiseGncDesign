@@ -112,7 +112,7 @@ def _assert_holds(holds: Callable[[Any, Mapping[str, Any]], None], bus: Any, mes
 
 def test_each_paired_role_s_message_is_read_as_its_bus_struct(
     bus_messages: dict[str, Any], holds: Callable[[Any, Mapping[str, Any]], None]
-):
+) -> None:
     """Each role's payload, as its reader gives it, is read as its bus struct.
 
     Args:
@@ -131,7 +131,7 @@ def test_each_paired_role_s_message_is_read_as_its_bus_struct(
 
 def test_a_payload_of_another_class_of_the_payload_s_name_reads_alike(
     bus_messages: dict[str, Any], holds: Callable[[Any, Mapping[str, Any]], None]
-):
+) -> None:
     """A payload whose class is not messaging's, and declares no fields, is read through its name.
 
     The Basilisk fact it rests on: once a simulation module that declares a message's payload is
@@ -156,7 +156,7 @@ def test_a_payload_of_another_class_of_the_payload_s_name_reads_alike(
 
 def test_each_read_copies_the_message_as_it_stands_into_the_same_arrays(
     bus_messages: dict[str, Any], holds: Callable[[Any, Mapping[str, Any]], None]
-):
+) -> None:
     """A read is valid for its tick: the next read refreshes the same arrays in place.
 
     Each role's message is read, then written again with other values, as the next tick's sensor
@@ -183,7 +183,7 @@ def test_each_read_copies_the_message_as_it_stands_into_the_same_arrays(
         holds(first, {field: getattr(later, field) for field in type(later).__dtype__.names})
 
 
-def test_a_read_message_s_arrays_are_read_only(bus_messages: dict[str, Any]):
+def test_a_read_message_s_arrays_are_read_only(bus_messages: dict[str, Any]) -> None:
     """Each array RIO-in reads cannot be changed in place, so CDH-in can pass it on uncopied.
 
     Args:
@@ -202,7 +202,7 @@ def test_a_read_message_s_arrays_are_read_only(bus_messages: dict[str, Any]):
 
 def test_each_basilisk_message_reads_as_its_bus_struct_member_for_member(
     bus_messages: dict[str, Any], holds: Callable[[Any, Mapping[str, Any]], None]
-):
+) -> None:
     """Each bus struct's payload reads as it, each member its values in its FPP type.
 
     Args:
@@ -221,7 +221,7 @@ def test_each_basilisk_message_reads_as_its_bus_struct_member_for_member(
             assert value.dtype == DTYPES[member.type], f"{name}.{member.name}"
 
 
-def test_a_payload_reads_as_read_only_arrays_and_plain_scalars(mock: SimpleNamespace):
+def test_a_payload_reads_as_read_only_arrays_and_plain_scalars(mock: SimpleNamespace) -> None:
     """A payload is read from one copy of its memory: arrays read-only, a scalar a plain number.
 
     A read holds its tick's values; the next read gives the payload's new scalar.
@@ -246,7 +246,7 @@ def test_a_payload_reads_as_read_only_arrays_and_plain_scalars(mock: SimpleNames
     assert read().timeTag == 9
 
 
-def test_a_bus_struct_is_written_into_its_writer_s_payload_field_by_field(mock: SimpleNamespace):
+def test_a_bus_struct_is_written_into_its_writer_s_payload_field_by_field(mock: SimpleNamespace) -> None:
     """A bus struct is written into the payload its writer made, each field at its offset.
 
     The struct changed afterwards leaves the payload as it was, and a second write writes the same
@@ -268,7 +268,7 @@ def test_a_bus_struct_is_written_into_its_writer_s_payload_field_by_field(mock: 
     assert list(payload.qInrtl2Case) == [0.0, 0.0, 0.0, 0.0]
 
 
-def test_a_bus_struct_whose_field_differs_from_the_payload_s_is_refused_when_planned(mock: SimpleNamespace):
+def test_a_bus_struct_whose_field_differs_from_the_payload_s_is_refused_when_planned(mock: SimpleNamespace) -> None:
     """Neither a reader nor a writer is planned when a field's shape differs, naming the field.
 
     Args:
@@ -285,7 +285,9 @@ def test_a_bus_struct_whose_field_differs_from_the_payload_s_is_refused_when_pla
     [(0.5, "()"), (np.zeros(3), "(3,)"), (np.zeros((1, 4)), "(1, 4)")],
     ids=["scalar", "short-array", "two-dimensional-array"],
 )
-def test_a_value_of_another_shape_than_its_field_is_refused_when_written(mock: SimpleNamespace, value: Any, shape: str):
+def test_a_value_of_another_shape_than_its_field_is_refused_when_written(
+    mock: SimpleNamespace, value: Any, shape: str
+) -> None:
     """A value of another shape than its array field is refused, naming the field, not broadcast.
 
     Args:
@@ -299,7 +301,7 @@ def test_a_value_of_another_shape_than_its_field_is_refused_when_written(mock: S
         write(mock.STSensorMsg(timeTag=1, qInrtl2Case=value))
 
 
-def test_a_value_not_of_the_bus_struct_is_refused_when_written(mock: SimpleNamespace):
+def test_a_value_not_of_the_bus_struct_is_refused_when_written(mock: SimpleNamespace) -> None:
     """A bus struct is read by position, so a lookalike tuple, its fields reordered, raises.
 
     Args:
@@ -312,7 +314,7 @@ def test_a_value_not_of_the_bus_struct_is_refused_when_written(mock: SimpleNames
         write(STSensorMsg(np.zeros(4), 1))
 
 
-def test_a_paired_role_without_its_message_is_refused_naming_it_and_another_role_is_not_read():
+def test_a_paired_role_without_its_message_is_refused_naming_it_and_another_role_is_not_read() -> None:
     """`check` refuses a vehicle lacking a paired role's message, and passes one with an extra role."""
     messages = {pair.role: payload_type(pair.bus.__qualname__)() for pair in PAIRS}
 
@@ -321,7 +323,7 @@ def test_a_paired_role_without_its_message_is_refused_naming_it_and_another_role
         check(PAIRS, {"other": object()})
 
 
-def test_a_paired_role_s_message_of_another_payload_class_is_refused_naming_both():
+def test_a_paired_role_s_message_of_another_payload_class_is_refused_naming_both() -> None:
     """`check` refuses a payload whose class is not the one its role's bus struct mirrors."""
     pair = PAIRS[0]
     wanted = payload_type(pair.bus.__qualname__).__name__
@@ -333,7 +335,7 @@ def test_a_paired_role_s_message_of_another_payload_class_is_refused_naming_both
 
 def test_each_actuator_role_s_bus_struct_is_written_as_a_payload_of_its_message(
     bus_messages: dict[str, Any], holds: Callable[[Any, Mapping[str, Any]], None]
-):
+) -> None:
     """Each commanded role's bus struct is written into its `messaging.<Name>Payload`, field by field.
 
     Each payload field is the bus member of its name, ignoring case; the bus struct changed
@@ -361,7 +363,7 @@ def test_each_actuator_role_s_bus_struct_is_written_as_a_payload_of_its_message(
         holds(payload, bus_messages[role.bus].values)
 
 
-def test_a_bound_read_keeps_its_payload_alive(bus_messages: dict[str, Any]):
+def test_a_bound_read_keeps_its_payload_alive(bus_messages: dict[str, Any]) -> None:
     """A payload the caller drops stays alive while a read bound to it does.
 
     Args:

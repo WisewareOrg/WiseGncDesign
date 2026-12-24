@@ -24,12 +24,13 @@ from fsw.codegen.fpp_model import Instance
 from fsw.mock import edited
 
 if TYPE_CHECKING:
+    from lab.fsw_extension import FswExtension
+
     from fsw.codegen.dictionary import Dictionary, EventRecord
     from fsw.codegen.fpp_model import Model
     from fsw.codegen.roles import Role
     from ground.fprime_station import FprimeStation
     from lab import Adapter
-    from lab.fsw_extension import FswExtension
 
 
 _MOCK = Path(fsw.mock.__file__).with_name("Mock.fpp")

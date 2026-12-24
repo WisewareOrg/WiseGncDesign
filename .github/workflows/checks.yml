@@ -14,36 +14,6 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  requirements:
-    name: requirements
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      # mise.toml's pins. Tools resolve through the PATH the action exports, so no shims; its `env` input exports [env].
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
-        with:
-          version: 2026.12.14
-          add_shims_to_path: false
-      # wise-ci check-reqs: every item and link reviewed, and no file a TST references changed since.
-      - run: just reqs
-
-  check-python:
-    name: check-python
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
-        with:
-          version: 2026.12.14
-          add_shims_to_path: false
-      # ty reads the F´ build's generated stubs and extensions, so the build comes first.
-      - run: just _sync
-      - uses: WisewareOrg/wise-ci/check-python@524cece5f888d7b894442cf5ccbdf59f921db4d5
-
   pytest:
     name: pytest
     runs-on: ubuntu-latest
@@ -106,16 +76,6 @@ jobs:
           out="$(git status --porcelain)"
           echo "$out"
           test -z "$out"
-
-  check-adrs:
-    name: check-adrs
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      # docs/decisions/ agrees with its index, and every ADR citation pins the ADR's current rev.
-      - uses: WisewareOrg/wise-ci/check-adrs@524cece5f888d7b894442cf5ccbdf59f921db4d5
 
   code-standard:
     name: code-standard

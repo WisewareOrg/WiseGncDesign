@@ -11,7 +11,7 @@ from lab import built
 
 
 @pytest.mark.parametrize("t", [0.0, 1.0, 5700.0])
-def test_each_step_commands_the_parameter_s_torque_on_the_first_wheel_alone_and_writes_it(t: float):
+def test_each_step_commands_the_parameter_s_torque_on_the_first_wheel_alone_and_writes_it(t: float) -> None:
     """Element 0 of `wheelOut` is `motorTorque`, every other element zero, at any time.
 
     Args:

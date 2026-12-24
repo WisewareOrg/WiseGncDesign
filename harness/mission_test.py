@@ -568,7 +568,7 @@ def _contents(path: Path) -> dict[str, Any]:
 
 def test_a_case_flown_after_another_writes_the_run_file_it_writes_alone(
     fprime_configuration: str, rate_groups: list[str], pytester: pytest.Pytester
-):
+) -> None:
     """Case 1 flown alone and after case 0 in one process gives the same run file, every row.
 
     Each configuration's F´ build flies the first scenario that judges a rung under its claims.

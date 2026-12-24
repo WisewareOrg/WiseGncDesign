@@ -58,15 +58,15 @@ session name="":
 judge *args:
     uv run --no-sync pytest analysis {{args}}
 
-# Check the Doorstop requirements tree with wise-ci's check-reqs.
-reqs:
-    uv run --locked --project docs/requirements check-reqs --root docs/requirements
-
 # Fly a notebook's Monte Carlo tests headless at full count into the active session; extra arguments go to pytest.
 fly notebook *args: fsw
     uv run --no-sync pytest {{notebook}} --full-monte-carlo {{args}}
 
-# Run wise-ci's check-python, as CI does, on a fresh F´ build, whose stubs ty reads.
-python: fsw
-    uv run --locked check-python
+# Run every wise-ci check, as CI does; its C and C++ check builds F´ first, which writes the stubs its Python check reads.
+check:
+    uv run --locked wise-ci
+
+# The tests wise-ci's C and C++ check builds and measures under the sanitizers and coverage: the F´ build and the unit, integration and contract tests, never the notebooks' Monte Carlo and parity runs.
+cpp-test: _sync
+    uv run --no-sync pytest -k "not runs_end_to_end"
 

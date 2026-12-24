@@ -61,7 +61,7 @@ def test_a_case_s_file_boots_every_parameter_valid(
     booted: ModuleType,
     dictionary: Dictionary,
     prm_record: Path,
-):
+) -> None:
     """The case's record holds every parameter of the deployment, and the copy boots on it.
 
     Args:
@@ -77,7 +77,7 @@ def test_a_case_s_file_boots_every_parameter_valid(
     assert recorded == {p.name for p in dictionary.parameters_by_id.values()}
 
 
-def test_a_missing_file_fails_the_boot(fsw: ModuleType, tmp_path: Path, parameter_ids: list[int]):
+def test_a_missing_file_fails_the_boot(fsw: ModuleType, tmp_path: Path, parameter_ids: list[int]) -> None:
     """No file at the path leaves every parameter invalid, each named.
 
     Args:
@@ -98,7 +98,7 @@ def test_a_parameter_missing_from_the_record_fails_the_boot(
     dictionary: Dictionary,
     prm_record: Path,
     parameter_ids: list[int],
-):
+) -> None:
     """A record without one parameter makes a `.dat` without it; boot names that parameter alone.
 
     Args:
@@ -144,7 +144,7 @@ def test_prm_db_s_saved_image_decodes_to_the_edited_record(
     parameter_ids: list[int],
     bus: list[tuple[int, bytes]],
     wire: Callable[..., Callable[..., int]],
-):
+) -> None:
     """Every value edited in the record is the one PrmDb holds, read back from its own image.
 
     The `.dat` is removed once booted, so the file decoded is the one `PRM_SAVE_FILE` writes.
@@ -230,7 +230,7 @@ def _settable(dictionary: Dictionary, array: bool) -> tuple[str, str, str, tuple
 
 
 @pytest.mark.parametrize("path", ["run_0000.prm.dat", "/run_0000.prm.dat"])
-def test_a_relative_path_or_one_in_the_root_is_refused(fsw: ModuleType, path: str, parameter_ids: list[int]):
+def test_a_relative_path_or_one_in_the_root_is_refused(fsw: ModuleType, path: str, parameter_ids: list[int]) -> None:
     """The sandbox is the file's directory, which is never the root, so neither path boots.
 
     Args:
@@ -267,7 +267,7 @@ def test_a_file_s_path_longer_than_f_prime_s_file_names_is_refused_before_loadin
     configuration: str,
     past: int,
     boots: bool,
-):
+) -> None:
     """F´'s `FileNameStringSize` less its terminator is the longest path; a longer one is refused.
 
     Args:
@@ -332,7 +332,7 @@ class TestPrmDbOnABootedCopy:
         return record
 
     @pytest.mark.parametrize("row", PARAMETER_SETS, ids=[row.label for row in PARAMETER_SETS])
-    def test_f_prime_stores_each_f64_value_scalar_or_array_as_set(self, row: ParameterSet):
+    def test_f_prime_stores_each_f64_value_scalar_or_array_as_set(self, row: ParameterSet) -> None:
         """A parameter set to a value, then saved, is PrmDb's holding that value, each element of an array as sent.
 
         The `.dat` is removed once booted, so the file decoded is the one `PRM_SAVE_FILE` writes. A
@@ -369,7 +369,9 @@ class TestPrmDbOnABootedCopy:
         [(239, "OK", "prmDb.PrmFileLoadComplete"), (240, "EXECUTION_ERROR", "prmDb.PrmFileReadError")],
         ids=["longest-opened", "type-longest"],
     )
-    def test_f_prime_reads_a_command_s_text_whole_at_239_and_240_bytes(self, length: int, response: str, event: str):
+    def test_f_prime_reads_a_command_s_text_whole_at_239_and_240_bytes(
+        self, length: int, response: str, event: str
+    ) -> None:
         """A file name of 239 bytes arrives equal and is opened; one of 240 arrives whole and is not.
 
         F´ opens no name of 240 bytes (`FileNameStringSize`, its terminator included), so that PrmDb answers
@@ -401,7 +403,7 @@ def test_the_sandbox_is_the_case_s_directory(
     configuration: str,
     bus: list[tuple[int, bytes]],
     wire: Callable[..., Callable[..., int]],
-):
+) -> None:
     """PrmDb saves to the case's file and loads one beside it, but none from another directory.
 
     Each command is uplinked and stepped alone, so no step holds more than one command's events.
