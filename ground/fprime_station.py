@@ -47,7 +47,6 @@ class Pins(Protocol):
         Args:
             frames: the frames.
         """
-        ...
 
     def telemetry(self) -> bytes:
         """The deployment's downlink since the last call, raw.
@@ -55,7 +54,6 @@ class Pins(Protocol):
         Returns:
             The bytes.
         """
-        ...
 
 
 @runtime_checkable

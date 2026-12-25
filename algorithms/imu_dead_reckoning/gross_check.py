@@ -188,31 +188,6 @@ def error_growth(
     return growths
 
 
-def bound_ratios(
-    run: Mapping[str, np.ndarray],
-    gyro_noise_std_rad_s: float,
-    accel_noise_std_m_s2: float,
-    step_s: float,
-    mu: float,
-) -> dict[str, np.ndarray]:
-    """Each of a run's errors divided by its growth bound, at every estimate nav wrote.
-
-    The run passes where every ratio is at most `BOUND_FACTOR`.
-
-    Args:
-        run: one run, as `read_run` returns it.
-        gyro_noise_std_rad_s: rad/s, the gyro's per-sample 1-sigma noise.
-        accel_noise_std_m_s2: m/s^2, the accelerometer's per-sample 1-sigma noise.
-        step_s: s, the flight software's step.
-        mu: m^3/s^2, the central body's gravitational parameter.
-
-    Returns:
-        `{metric: (M,) array}`, dimensionless, keyed as `error_growth` keys them.
-    """
-    growths = error_growth(run, gyro_noise_std_rad_s, accel_noise_std_m_s2, step_s, mu)
-    return {name: error / bound for name, (_, error, bound) in growths.items()}
-
-
 def violations(
     run: Mapping[str, np.ndarray],
     gyro_noise_std_rad_s: float,
