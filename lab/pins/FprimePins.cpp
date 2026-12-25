@@ -59,7 +59,7 @@ void checkBufferPort(FwIndexType port, bool (Bus::LabBusDriver::*has)(FwIndexTyp
 void pumpOrRaise() {
     const Os::Queue* stuck = g_cooperative.pumpRound();
     drain();
-    for (FwSignedSizeType round = 1; stuck != nullptr && round < MAX_ROUNDS - 1; round++) {
+    for (FwSignedSizeType round = 1; stuck != nullptr && round < MAX_ROUNDS; round++) {
         stuck = g_cooperative.pumpRound();
         drain();
     }
