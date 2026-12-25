@@ -327,10 +327,12 @@ def load(contract: Contract) -> None:
 
 
 def _merged(held: SimpleNamespace, space: SimpleNamespace) -> SimpleNamespace:
-    """A copy of a namespace with another's names it lacks, nested namespaces merged alike.
+    """A copy of a namespace with another's names, nested namespaces merged alike.
+
+    A name both have is merged when it is a namespace in each, else takes `space`'s value.
 
     Args:
-        held: the namespace copied; a name it has keeps its value, and it is left as it is.
+        held: the namespace copied, left as it is.
         space: the namespace whose names are added.
 
     Returns:
@@ -341,7 +343,7 @@ def _merged(held: SimpleNamespace, space: SimpleNamespace) -> SimpleNamespace:
         kept = getattr(held, name, None)
         if isinstance(value, SimpleNamespace) and isinstance(kept, SimpleNamespace):
             setattr(merged, name, _merged(kept, value))
-        elif kept is None:
+        else:
             setattr(merged, name, value)
     return merged
 

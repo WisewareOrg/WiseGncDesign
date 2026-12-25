@@ -75,18 +75,12 @@ def _annotation(member: Member, types: Types) -> str:
     Returns:
         `np.ndarray` for an array, `float`, `int` or `bool` for a number, a struct's qualified
         name, else `str`.
-
-    Raises:
-        ValueError: the field is a number of a kind the stub does not map, naming it.
     """
     shape, element = form(member, types)
     if shape:
         return "np.ndarray"
     if isinstance(element, np.dtype):
-        names = {"f": "float", "i": "int", "u": "int", "b": "bool"}
-        if element.kind not in names:
-            raise ValueError(f"{member.name} is {element}, which the stub does not map")
-        return names[element.kind]
+        return {"f": "float", "i": "int", "u": "int", "b": "bool"}[element.kind]
     if isinstance(types.get(element), Struct):
         return element
     return "str"
@@ -101,18 +95,16 @@ def _fields(cls: type[Any]) -> list[tuple[Member, Types, str]]:
     Returns:
         `(member, types, kind)` per field in order, `kind` being `struct`, `Outputs`, `Telemetry`
         or `Parameters`.
-
-    Raises:
-        ValueError: the tuple is of neither a generated struct nor a generated component.
     """
     if cls in fpp_types._STRUCTS:
         struct, types = fpp_types._STRUCTS[cls]
         return [(member, types, "struct") for member in struct.members]
-    for name, (component, types) in fpp_types._COMPONENTS.items():
-        for suffix in ("Outputs", "Telemetry", "Parameters"):
-            if fpp_types.named(name + suffix) is cls:
-                return [(member, types, suffix) for member in _members(component, suffix)]
-    raise ValueError(f"{cls.__qualname__} is not a generated tuple")
+    component, types, suffix = {
+        fpp_types.named(name + suffix): (component, types, suffix)
+        for name, (component, types) in fpp_types._COMPONENTS.items()
+        for suffix in ("Outputs", "Telemetry", "Parameters")
+    }[cls]
+    return [(member, types, suffix) for member in _members(component, suffix)]
 
 
 def _members(component: Component, kind: str) -> list[Member]:
@@ -179,8 +171,6 @@ def _namespace(name: str, space: SimpleNamespace, depth: int) -> list[str]:
             lines += _namespace(member, value, depth + 1)
         else:
             lines += _tuple(member, value, depth + 1)
-    if len(lines) == 1:
-        lines.append(f"{pad}    ...")
     return lines
 
 
