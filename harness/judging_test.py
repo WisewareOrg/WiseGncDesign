@@ -626,6 +626,30 @@ def test_the_notebook_judge_returns_the_matrix_lists_skipped_folders_and_plots_t
     assert "nb/Test_vehicle/test_fsw_alpha" in capsys.readouterr().out
 
 
+def test_the_notebook_judge_shows_a_rung_too_few_cases_show_as_not_judged_and_lists_no_skipped_folder(
+    project: pytest.Pytester,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Three cases found cannot show p = 0.8 at c = 0.5: the cell reads `not judged`, with no count.
+
+    Every recorded folder has its test file and its `flight.json`, so no skipped folder is listed.
+
+    Args:
+        project: the project.
+        monkeypatch: the monkeypatch fixture.
+        capsys: the capture fixture.
+    """
+    write_cases(session(project), missing=(3, 4), planned=5, flight=only("SRS901"))
+    monkeypatch.chdir(project.path)
+    monkeypatch.setattr(requirements_tree, "ROOT", project.path)
+
+    matrix = notebook.judge()
+
+    assert matrix.to_dict() == {"nb: vehicle / fsw_alpha": {"SRS901 SRS901": "not judged"}}
+    assert "Skipped folders" not in capsys.readouterr().out
+
+
 def test_a_flown_mission_is_judged_end_to_end(
     project: pytest.Pytester, fly_in_a_subprocess: Callable[..., pytest.RunResult]
 ) -> None:

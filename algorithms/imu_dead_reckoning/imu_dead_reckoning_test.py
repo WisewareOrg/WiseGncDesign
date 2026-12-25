@@ -4,8 +4,10 @@ Flight conditions with closed forms check the algorithm alone, with no simulator
 """
 
 import json
+from pathlib import Path
 from types import SimpleNamespace
 
+import h5py
 import numpy as np
 import pytest
 from scipy.spatial.transform import Rotation
@@ -225,14 +227,18 @@ def test_q_dot_steps_the_attitude_as_scipy_rotates_it(dt: float) -> None:
         np.testing.assert_allclose(q + _q_dot(q, omega) * dt, expected, rtol=0, atol=dt**2)
 
 
-def test_a_nan_error_is_a_violation() -> None:
-    """A diverged estimate, whose error is NaN, fails the gross check instead of passing it."""
+def _still_run() -> dict[str, np.ndarray]:
+    """A run whose estimate matches truth at every write, from a state commanded at t = 0.
+
+    Returns:
+        The run, as `read_run` returns it.
+    """
     t_s = np.array([1.0, 2.0, 3.0])
     n = len(t_s)
     identity = np.tile([1.0, 0.0, 0.0, 0.0], (n, 1))
     r_n = np.tile([7.0e6, 0.0, 0.0], (n, 1))
     commands = [{"name": "nav.initNavState", "args": {"epoch": 0.0}, "response": "OK", "context": 1}]
-    run = {
+    return {
         "t_s": t_s,
         "commands": np.asarray(json.dumps(commands)),
         "truth/q_BN": identity,
@@ -246,11 +252,59 @@ def test_a_nan_error_is_a_violation() -> None:
         "draw_gyro_bias_P_rad_s": np.zeros(3),
         "draw_accel_bias_P_m_s2": np.zeros(3),
     }
+
+
+def _write_run_file(path: Path, run: dict[str, np.ndarray]) -> None:
+    """Write a run as the simulator lays a run file out: draws and command log as root attributes.
+
+    Args:
+        path: the run file to create.
+        run: the run, as `read_run` returns it.
+    """
+    with h5py.File(path, "w") as f:
+        for name, value in run.items():
+            if name.startswith("draw_") or name == "commands":
+                f.attrs[name] = str(value) if name == "commands" else value
+            else:
+                f[name] = value
+
+
+def test_a_nan_error_is_a_violation() -> None:
+    """A diverged estimate, whose error is NaN, fails the gross check instead of passing it."""
+    run = _still_run()
     run["tlm/nav.bodyEciVel"][2, 0] = np.nan
 
     found = violations(run, **bound_inputs())
 
     assert [message.split()[0] for message in found] == ["velocity"]
+
+
+def test_a_case_s_run_file_that_diverged_fails_the_gross_check_naming_the_metric(tmp_path: Path) -> None:
+    """A case's run file that diverged in velocity fails the gross check on velocity alone.
+
+    Args:
+        tmp_path: where the run file is written.
+    """
+    run = _still_run()
+    run["tlm/nav.bodyEciVel"][2, 0] = np.nan
+    path = tmp_path / "run_0000.h5"
+    _write_run_file(path, run)
+
+    found = gross_check.gross_check(path)
+
+    assert [message.split()[0] for message in found] == ["velocity"]
+
+
+def test_a_case_s_run_file_matching_truth_passes_the_gross_check(tmp_path: Path) -> None:
+    """A case whose estimate matches truth at every write passes: no message.
+
+    Args:
+        tmp_path: where the run file is written.
+    """
+    path = tmp_path / "run_0000.h5"
+    _write_run_file(path, _still_run())
+
+    assert gross_check.gross_check(path) == []
 
 
 def test_the_bound_takes_each_sample_s_noise_from_the_density_and_the_tick() -> None:
