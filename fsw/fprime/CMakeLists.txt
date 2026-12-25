@@ -118,6 +118,11 @@ add_fprime_subdirectory("${CMAKE_CURRENT_LIST_DIR}/deployment")
 
 # Every C++ source but F´'s own, its autocoder's `*Ac.cpp` and the F´ sources the build fetches is held to more than
 # F´'s set, a new generator's output included, and takes back the -Wvla F´ turns off for everyone.
+# wise-ci's measured run hands every unit the warning set and -Werror through the environment. The sources that are not
+# written here, F´'s and its autocoder's, still warn and are not errors; the written ones fail on any warning.
+if ("$ENV{CXXFLAGS}" MATCHES "-Werror")
+    set(WISE_ENV_WERROR TRUE)
+endif ()
 set(WISE_WRITTEN_OPTIONS -Wfloat-equal -Wduplicated-cond -Wduplicated-branches -Wlogical-op -Wvla)
 function(wise_written_options DIRECTORY)
     get_property(TARGETS DIRECTORY "${DIRECTORY}" PROPERTY BUILDSYSTEM_TARGETS)
@@ -135,6 +140,10 @@ function(wise_written_options DIRECTORY)
             if (SOURCE MATCHES "\\.cpp$" AND NOT SOURCE MATCHES "Ac\\.cpp$" AND NOT FRAMEWORK)
                 set_source_files_properties("${SOURCE}" TARGET_DIRECTORY "${TARGET}"
                     PROPERTIES COMPILE_OPTIONS "${WISE_WRITTEN_OPTIONS}")
+            endif ()
+            if (WISE_ENV_WERROR AND SOURCE MATCHES "\\.cpp$" AND (SOURCE MATCHES "Ac\\.cpp$" OR FRAMEWORK))
+                set_source_files_properties("${SOURCE}" TARGET_DIRECTORY "${TARGET}"
+                    PROPERTIES COMPILE_OPTIONS "-Wno-error")
             endif ()
         endforeach ()
     endforeach ()
