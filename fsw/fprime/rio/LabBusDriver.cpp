@@ -29,11 +29,11 @@ const LabBusDriver::Buffer& LabBusDriver::transmit(FwIndexType port) const {
 }
 
 U8* LabBusDriver::makeReceiveBuffer(FwIndexType port, FwSizeType size) {
-    return this->make(this->receive(port), size);
+    return LabBusDriver::make(this->receive(port), size);
 }
 
 const U8* LabBusDriver::makeTransmitBuffer(FwIndexType port, FwSizeType size) {
-    return this->make(this->transmit(port), size);
+    return LabBusDriver::make(this->transmit(port), size);
 }
 
 bool LabBusDriver::hasReceiveBuffer(FwIndexType port) const {
