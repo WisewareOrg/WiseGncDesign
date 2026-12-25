@@ -14,6 +14,7 @@ void SimTask::suspend(SuspensionType) {}
 
 void SimTask::resume() {}
 
+// NOLINTNEXTLINE(readability-identifier-naming) -- overrides F´'s Os::TaskInterface, which names it so
 Os::TaskInterface::Status SimTask::_delay(const Fw::TimeInterval&) {
     return Status::OP_OK;
 }

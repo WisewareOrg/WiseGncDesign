@@ -74,5 +74,7 @@ cpp-test:
     # interpreter; the sync and the build run without them.
     preload="${LD_PRELOAD-}"
     unset LD_PRELOAD
+    # The build's stub steps import the extension they stub, so they take the preload from here.
+    export WISE_PRELOAD="$preload"
     just _sync
     LD_PRELOAD="$preload" uv run --no-sync pytest -k "not runs_end_to_end"

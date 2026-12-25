@@ -96,7 +96,7 @@ if (NOT DEFINED FPRIME_SUB_BUILD_TARGETS)
         # Its type stub, written beside it; stubgen's exit code fails the build, which it does not by default.
         add_custom_command(
             OUTPUT "${WISE_UTILITY_DIR}/_${WISE_UTILITY_NAME}.pyi"
-            COMMAND "${CMAKE_COMMAND}" -E env "PYTHONPATH=${WISE_UTILITY_DIR}"
+            COMMAND "${CMAKE_COMMAND}" -E env "PYTHONPATH=${WISE_UTILITY_DIR}" "LD_PRELOAD=$ENV{WISE_PRELOAD}"
                 "${Python_EXECUTABLE}" -m pybind11_stubgen "_${WISE_UTILITY_NAME}"
                 --exit-code -o "${WISE_UTILITY_DIR}"
             DEPENDS "$<TARGET_FILE:_${WISE_UTILITY_NAME}>"
