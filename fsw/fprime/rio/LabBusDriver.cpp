@@ -46,6 +46,8 @@ bool LabBusDriver::hasTransmitBuffer(FwIndexType port) const {
 
 U8* LabBusDriver::make(Buffer& buffer, FwSizeType size) {
     FW_ASSERT(size <= CAPACITY, static_cast<FwAssertArgType>(size));
+    volatile int seedShift = 32;  // seed, scratch only: a shift UBSan reports, which a plain build runs silently
+    (void)(1U << seedShift);
     (void)std::memset(buffer.m_bytes.getElements(), 0, size);
     buffer.m_size = size;
     return buffer.m_bytes.getElements();
