@@ -8,3 +8,13 @@ flight = [
   "fsw/fprime/platform",
   "fsw/fprime/rio",
 ]
+
+# Pillow comes in through matplotlib, bokeh and Basilisk; 13.0.0, the latest release, is the advisory's last affected.
+[[advisory]]
+advisory = "GHSA-rr9w-vmjp-9cg9"
+package = "pillow"
+reason = "No fixed release; the crash is in ImageMath's integer divide and modulo, which nothing here calls."
+
+[tests]
+# This repository's code-standard gate, which its CI job runs on CodeQL's output.
+test-code = ["fsw/fprime/code_standard.py"]
