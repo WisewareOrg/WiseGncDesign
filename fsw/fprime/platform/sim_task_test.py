@@ -1,8 +1,8 @@
-"""SimTask, the deployment's Os::Task with no thread, through F´'s `Os::Task`, as every F´ caller reaches it.
+"""SimTask, the deployment's Os::Task with no thread, through F´'s task interface, `Os::TaskInterface`.
 
 `SimTask.hpp`: it has no thread, so a suspend or a resume has nothing to act on, it has no handle, and a delay
-returns at once. Reached through `_sim_task`, built from `fsw/fprime/testing/SimTaskModule.cpp`; skipped without the
-extension `just fsw` builds.
+returns at once. Reached through `_sim_task`, built from `fsw/fprime/testing/SimTaskModule.cpp`, in which an F´ assert
+ends the process as the deployment's fatal route does; skipped without the extension `just fsw` builds.
 """
 
 import time
@@ -14,7 +14,7 @@ import pytest
 
 @pytest.fixture(scope="module")
 def sim_task() -> ModuleType:
-    """The extension holding an `Os::Task` on SimTask; skips without its build.
+    """The extension holding SimTask; skips without its build.
 
     Returns:
         `_sim_task`.
@@ -27,7 +27,7 @@ def sim_task() -> ModuleType:
 
 
 class TestATaskWithNoThread:
-    """An `Os::Task` whose delegate is SimTask, never started."""
+    """A SimTask, never started."""
 
     @pytest.fixture(autouse=True)
     def _task(self, sim_task: ModuleType) -> None:
@@ -67,7 +67,7 @@ class TestATaskWithNoThread:
 
 
 def test_a_delay_returns_ok_before_its_interval_has_elapsed(sim_task: ModuleType) -> None:
-    """`Os::Task::delay` of 10 s returns `OP_OK` before 10 s have passed: simulated time moves only on the tick.
+    """A delay of 10 s returns `OP_OK` before 10 s have passed: simulated time moves only on the tick.
 
     Args:
         sim_task: the extension.

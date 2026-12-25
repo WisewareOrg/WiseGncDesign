@@ -1,44 +1,53 @@
-// `_sim_task`, an Os::Task on SimTask, its delegate chosen at link time as the deployment's is, for sim_task_test.py.
+// `_sim_task`, the deployment's SimTask through F´'s Os::TaskInterface, for sim_task_test.py; an F´ assert ends the
+// process, as the deployment's fatal route does.
 #include <pybind11/pybind11.h>
 
 #include "Fw/Time/TimeInterval.hpp"
 #include "Os/Task.hpp"
+#include "fsw/fprime/platform/SimTask.hpp"
+
+void abortOnAssert();
 
 namespace py = pybind11;
 
 namespace {
 
-//! Holds an Os::Task: pybind11 binds a class by its type_info, which F´'s -fno-rtti build of Os::Task does not emit.
+//! Holds a SimTask, reached through the interface: pybind11 binds a class by its type_info, which F´'s -fno-rtti build
+//! of Os::TaskInterface does not emit.
 struct Task {
-    Os::Task task;
+    Sim::SimTask sim;
+    Os::TaskInterface& task() { return this->sim; }
 };
 
 }  // namespace
 
 PYBIND11_MODULE(_sim_task, m) {
-    m.doc() = "An Os::Task whose delegate is the deployment's SimTask, and F´'s static delay on it.";
+    m.doc() = "The deployment's SimTask through F´'s Os::TaskInterface; an F´ assert ends the process.";
+    abortOnAssert();
 
-    py::enum_<Os::Task::SuspensionType>(m, "SuspensionType", "F´'s two kinds of suspension.")
-        .value("INTENTIONAL", Os::Task::SuspensionType::INTENTIONAL)
-        .value("UNINTENTIONAL", Os::Task::SuspensionType::UNINTENTIONAL);
+    py::enum_<Os::TaskInterface::SuspensionType>(m, "SuspensionType", "F´'s two kinds of suspension.")
+        .value("INTENTIONAL", Os::TaskInterface::SuspensionType::INTENTIONAL)
+        .value("UNINTENTIONAL", Os::TaskInterface::SuspensionType::UNINTENTIONAL);
 
-    py::class_<Task>(m, "Task", "An Os::Task, never started.")
+    py::class_<Task>(m, "Task", "A SimTask, never started.")
         .def(py::init<>())
         .def(
-            "suspend", [](Task& held, Os::Task::SuspensionType type) { held.task.suspend(type); }, py::arg("type"),
-            "Os::Task::suspend of the type.")
+            "suspend", [](Task& held, Os::TaskInterface::SuspensionType type) { held.task().suspend(type); },
+            py::arg("type"), "TaskInterface::suspend of the type.")
         .def(
-            "resume", [](Task& held) { held.task.resume(); }, "Os::Task::resume.")
+            "resume", [](Task& held) { held.task().resume(); }, "TaskInterface::resume.")
         .def(
-            "has_handle", [](Task& held) { return held.task.getHandle() != nullptr; },
-            "Whether Os::Task::getHandle gives a handle.");
+            "has_handle", [](Task& held) { return held.task().getHandle() != nullptr; },
+            "Whether TaskInterface::getHandle gives a handle.");
 
     m.def(
         "delay",
         [](U32 seconds, U32 microseconds) {
-            return static_cast<int>(Os::Task::delay(Fw::TimeInterval(seconds, microseconds)));
+            Task held;
+            return static_cast<int>(held.task()._delay(Fw::TimeInterval(seconds, microseconds)));
         },
-        py::arg("seconds"), py::arg("microseconds"), "Os::Task::delay of the interval; returns its status.");
+        py::arg("seconds"), py::arg("microseconds"),
+        "TaskInterface::_delay of the interval on a SimTask; returns its status.");
 
-    m.attr("OP_OK") = static_cast<int>(Os::Task::OP_OK);
+    m.attr("OP_OK") = static_cast<int>(Os::TaskInterface::OP_OK);
 }
