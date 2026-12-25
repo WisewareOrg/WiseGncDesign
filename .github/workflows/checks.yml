@@ -49,6 +49,28 @@ jobs:
               importlib.import_module(f"algorithms.utils.{name}._{name}")
           PY
       - run: uv run --no-sync pytest
+      # TEMPORARY diagnostic: is each numba function a compiled dispatcher, unmeasured and under coverage?
+      - run: |
+          mkdir -p "$RUNNER_TEMP/diag"
+          cat > "$RUNNER_TEMP/diag/numba_diag.py" <<'PY'
+          import os
+          import sys
+
+          def pytest_sessionfinish(session):
+              print(f"\nCOVERAGE_RUN={os.environ.get('COVERAGE_RUN')} NUMBA_DISABLE_JIT={os.environ.get('NUMBA_DISABLE_JIT')}")
+              for name in ("algorithms.utils.rk4.rk4", "algorithms.utils.quaternion.quaternion",
+                           "algorithms.imu_dead_reckoning.imu_dead_reckoning"):
+                  module = sys.modules.get(name)
+                  for attr, value in sorted(vars(module).items()) if module else ():
+                      if getattr(value, "__module__", None) == name and callable(value):
+                          print(name, attr, type(value).__name__, len(getattr(value, "signatures", ()) or ()))
+          PY
+          tests=(algorithms/utils/rk4/rk4_test.py algorithms/utils/quaternion algorithms/imu_dead_reckoning)
+          export PYTHONPATH="$RUNNER_TEMP/diag"
+          uv run --no-sync python -m pytest -q -n0 -p numba_diag -k "not runs_end_to_end" "${tests[@]}" 2>&1 | tail -25
+          uv run --no-sync coverage run --source=. -m pytest -q -n0 -p numba_diag -k "not runs_end_to_end" "${tests[@]}" \
+            2>&1 | tail -25
+          rm -f .coverage
       # Everything the build and the suite write must be ignored; the log names what is not.
       - run: |
           out="$(git status --porcelain)"
