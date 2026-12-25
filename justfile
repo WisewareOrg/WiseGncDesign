@@ -88,6 +88,17 @@ cpp-test:
     # source alike; it runs against the plain build in wise-ci's Python check and in the pytest job.
     LD_PRELOAD="$preload" uv run --no-sync pytest -k "not runs_end_to_end" \
         --deselect fsw/fprime/compile_flags_test.py::test_every_source_of_the_build_is_compiled_with_the_flags_of_its_kind
+    echo "DIAG: branches"
+    cfg=$(uv run --no-sync python -c "import wise_ci,pathlib;print(pathlib.Path(wise_ci.__file__).parent/'cpp'/'gcovr.cfg')")
+    gcov="$(dirname "$(g++ -print-prog-name=cc1plus)")/../../../../bin/gcov"
+    mapfile -t filters < <(git ls-files '*.cpp' '*.hpp' | grep -v -i -E 'test|mock' | sed 's/^/--filter=^/')
+    gcovr --config "$cfg" --gcov-executable "$gcov" "${filters[@]}" --txt-metric branch --fail-under-line 0 \
+        --fail-under-branch 0 || true
+    gcovr --config "$cfg" --gcov-executable "$gcov" "${filters[@]}" --fail-under-line 0 --fail-under-branch 0 \
+        --txt-metric branch --txt - --filter '^fsw/fprime/platform/SimTask' 2>/dev/null | head -5 || true
+    gcovr --config "$cfg" --gcov-executable "$gcov" --filter '^fsw/fprime/rio/LabBusDriver.cpp$' --fail-under-line 0 \
+        --fail-under-branch 0 --json-pretty --json - 2>/dev/null | grep -E '"line_number"|"count"|"blockno"|"fallthrough"|"throw"' \
+        | head -80 || true
     # The later checks import the extensions in an uninstrumented interpreter, which an instrumented build aborts, so the
     # build is redone plain; the instrumented objects' coverage notes stay beside them for gcovr.
     build=fsw/fprime/build-fprime-automatic-native
