@@ -16,6 +16,10 @@ PYBIND11_MODULE(WISE_FSW_MODULE, m) {
 
     busConverterPins(m);
 
+    // Python's exit functions run before any C++ global is destroyed. Without the teardown, BufferManager's destructor
+    // frees its memory through ComFprime's allocator, a global of another unit whose life may already have ended.
+    py::module_::import("atexit").attr("register")(py::cpp_function(&Pins::powerOff));
+
     m.def(
         "boot",
         [](const std::string& prm_path, const std::vector<FwPrmIdType>& parameter_ids) {

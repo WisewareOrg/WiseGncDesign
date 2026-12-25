@@ -20,6 +20,9 @@ U32 step(U64 t_ns);
 //! The bytes downlinked since the last take, oldest first, as the radio carries them.
 std::vector<U8> takeTelemetry();
 
+//! Tears the topology down when boot set it up, as F´ tears a topology down before its objects are destroyed.
+void powerOff();
+
 }  // namespace Pins
 
 #endif
