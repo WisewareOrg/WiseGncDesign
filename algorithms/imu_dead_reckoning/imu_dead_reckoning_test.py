@@ -4,7 +4,6 @@ Flight conditions with closed forms check the algorithm alone, with no simulator
 """
 
 import json
-from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -21,8 +20,6 @@ from algorithms.imu_dead_reckoning.imu_dead_reckoning import (
     parameters,
 )
 from fsw.codegen.fpp_types import Gnc
-from harness.notebook import run_notebook
-from lab import built
 
 _IDENTITY = np.eye(3)
 # The tests' IMU mounting [PB]: the platform frame is the body frame.
@@ -310,15 +307,3 @@ def test_a_case_s_parameters_are_the_scenario_s_mu_and_its_vehicle_s_mounting() 
     assert type(nav) is Gnc.ImuDeadReckonerParameters
     assert nav.mu == scenario.mu_m3_s2["earth"]
     np.testing.assert_array_equal(nav.dcm_PB, vehicle.imu.dcm_PB)
-
-
-def test_the_notebook_runs_end_to_end() -> None:
-    """Every cell of the algorithm notebook runs, the notebook-only cells included."""
-    run_notebook(Path(__file__).with_name("imu_dead_reckoning.py"))
-
-
-def test_the_parity_notebook_runs_end_to_end() -> None:
-    """Every cell of the parity notebook runs, so the two builds agree on a twin per scenario."""
-    if not built("ImuDeadReckoning"):
-        pytest.skip("the F´ build is absent; run `just fsw`")
-    run_notebook(Path(__file__).with_name("parity.py"))

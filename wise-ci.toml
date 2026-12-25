@@ -16,5 +16,11 @@ package = "pillow"
 reason = "No fixed release; the crash is in ImageMath's integer divide and modulo, which nothing here calls."
 
 [tests]
+# The system tier: the notebooks run end to end, their Monte Carlo and parity runs; run apart and not measured.
+system = [
+  "algorithms/imu_dead_reckoning/notebooks_test.py",
+  "algorithms/wheel_spinner/notebooks_test.py",
+  "missions/missions_test.py",
+]
 # This repository's code-standard gate, which its CI job runs on CodeQL's output.
 test-code = ["fsw/fprime/code_standard.py"]
