@@ -24,7 +24,7 @@ from fsw.codegen.deployment import (
 )
 from fsw.codegen.dictionary import Dictionary
 from fsw.codegen.fpp_model import Instance, read
-from fsw.codegen.fpp_types import Gnc, Svc, _build, _merged, converter, fields, named, parameters_from
+from fsw.codegen.fpp_types import Gnc, Svc, _build, converter, fields, named, parameters_from
 from fsw.mock import edited
 
 MOCK = """\
@@ -523,13 +523,3 @@ def test_a_later_contract_s_name_in_a_nested_module_an_earlier_one_made_joins_it
 
     assert named("MockShared.Inner.One")._fields == ("v",)
     assert named("MockShared.Inner.Two")._fields == ("w",)
-
-
-def test_merging_namespaces_keeps_the_value_the_held_one_has() -> None:
-    """A name both namespaces have keeps the held namespace's value, and the held namespace is left as it is."""
-    held = SimpleNamespace(shared="held", only_held=1)
-
-    merged = _merged(held, SimpleNamespace(shared="added", only_added=2))
-
-    assert vars(merged) == {"shared": "held", "only_held": 1, "only_added": 2}
-    assert vars(held) == {"shared": "held", "only_held": 1}

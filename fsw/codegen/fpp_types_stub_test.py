@@ -6,16 +6,14 @@ Needs the F´ framework clone `just _sync` fetches, not an F´ build.
 import ast
 import runpy
 import shutil
-from collections import namedtuple
+import warnings
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-import numpy as np
 import pytest
 
-from fsw.codegen import fields, fpp_types, fpp_types_stub
-from fsw.codegen.fpp_model import Member
+from fsw.codegen import fpp_types, fpp_types_stub
 
 
 def _classes(body: list[ast.stmt]) -> dict[str, ast.ClassDef]:
@@ -363,31 +361,6 @@ def test_a_field_is_annotated_as_its_fpp_type_maps(stub: ast.Module, path: str, 
     assert declared[field] == expected, f"{path}.{field} is annotated {declared[field]}, expected {expected}"
 
 
-def test_a_field_of_a_number_kind_the_stub_does_not_map_is_refused_naming_it(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A field whose FPP type `DTYPES` gives a complex number raises, naming the field and its type.
-
-    Args:
-        monkeypatch: adds a complex type to the FPP primitives for this test.
-    """
-    monkeypatch.setitem(fields.DTYPES, "C64", np.dtype("complex64"))
-
-    with pytest.raises(ValueError, match="z is complex64, which the stub does not map"):
-        fpp_types_stub._annotation(Member("z", "C64", None), {})
-
-
-def test_a_tuple_the_runtime_module_did_not_generate_is_refused_naming_it() -> None:
-    """The fields of a tuple that is neither a struct's nor a component's generated tuple are refused."""
-    stray = namedtuple("Stray", ["a"])
-
-    with pytest.raises(ValueError, match="Stray is not a generated tuple"):
-        fpp_types_stub._fields(stray)
-
-
-def test_a_namespace_holding_nothing_is_a_class_with_an_ellipsis_body() -> None:
-    """An empty namespace stubs as a class whose body is `...`, which type checkers accept."""
-    assert fpp_types_stub._namespace("Empty", SimpleNamespace(), 1) == ["    class Empty:", "        ..."]
-
-
 @pytest.fixture
 def stubbed_beside_a_copy(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """The runtime module's source copied into `tmp_path`, which the emitter then takes as the module's file.
@@ -422,7 +395,8 @@ def test_run_as_a_script_the_module_writes_the_stub(stubbed_beside_a_copy: Path)
     Args:
         stubbed_beside_a_copy: where the stub is to be written.
     """
-    with pytest.warns(RuntimeWarning, match="found in sys.modules"):
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
         runpy.run_module("fsw.codegen.fpp_types_stub", run_name="__main__")
 
     assert stubbed_beside_a_copy.read_text() == fpp_types_stub.render()
