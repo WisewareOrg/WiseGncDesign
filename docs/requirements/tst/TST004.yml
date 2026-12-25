@@ -11,7 +11,7 @@ ref: ''
 references:
 - keyword: def test_each_frame_s_rate_group_writes_are_downlinked_within_its_step
   path: lab/link_test.py
-  sha: 31cac5f20dc95747cfa822efae5e7da6cfed9d234a9c9a9914a2660e19cc446b
+  sha: a88b5b31664077033a1328c59a6c237c119501f35cba7ec0ff28fba67b7d8c1e
   type: file
 - keyword: def test_the_first_frame_downlinks_boot_s_framework_version
   path: lab/adapter_test.py
@@ -19,7 +19,7 @@ references:
   type: file
 - keyword: def test_a_frame_of_several_packets_comes_down_whole
   path: lab/link_test.py
-  sha: 31cac5f20dc95747cfa822efae5e7da6cfed9d234a9c9a9914a2660e19cc446b
+  sha: a88b5b31664077033a1328c59a6c237c119501f35cba7ec0ff28fba67b7d8c1e
   type: file
 - keyword: def test_a_channel_written_twice_in_a_frame_downlinks_its_last_write
   path: ground/radio_edge_test.py
@@ -37,7 +37,7 @@ references:
   path: fsw/fprime/fprime-tag
   sha: 58e17e7e5017be0a801c555cd55fac1f94fb00df6f845799c3cdb68323cad265
   type: file
-reviewed: 2NXlqc592y8eQFNUihd5JyaZ5Do1mMUH9JAO6bK6Um0=
+reviewed: qH1G7T4mGVopWNVF4jt8tLeXHq_QzspbGaKKbAOoOAk=
 status: accepted
 text: |
   - **Given:** the flight software, booted.

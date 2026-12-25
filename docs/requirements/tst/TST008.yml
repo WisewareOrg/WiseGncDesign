@@ -23,7 +23,7 @@ references:
   type: file
 - keyword: def test_the_f_prime_build_reads_an_i16_argument_at_its_least_and_greatest_as_sent
   path: lab/link_test.py
-  sha: 31cac5f20dc95747cfa822efae5e7da6cfed9d234a9c9a9914a2660e19cc446b
+  sha: a88b5b31664077033a1328c59a6c237c119501f35cba7ec0ff28fba67b7d8c1e
   type: file
 - keyword: def test_each_type_s_least_and_greatest_value_is_typed_as_given
   path: fsw/codegen/dictionary_test.py
@@ -45,7 +45,7 @@ references:
   path: fsw/fprime/fprime-tag
   sha: 58e17e7e5017be0a801c555cd55fac1f94fb00df6f845799c3cdb68323cad265
   type: file
-reviewed: lUusG0JVQh3LvrZ0sZQJ5kuNq8OgwaZlxoh4LB9aqeY=
+reviewed: O2d1Hk4c7CtAr8dxD91Y0oDYO-dBMYNGCRcgrjrJ9ak=
 status: accepted
 text: |
   - **Given:** the flight software, booted, commanded within the requirement's operating limits.

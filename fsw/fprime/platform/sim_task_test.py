@@ -6,8 +6,8 @@ ends the process as the deployment's fatal route does; skipped without the exten
 """
 
 import time
+from collections.abc import Callable
 from types import ModuleType
-from typing import Any
 
 import pytest
 
@@ -38,7 +38,7 @@ class TestATaskWithNoThread:
         ],
         ids=["suspend-intentional", "suspend-unintentional", "resume"],
     )
-    def test_a_suspend_or_resume_returns(self, sim_task: ModuleType, control: Any) -> None:
+    def test_a_suspend_or_resume_returns(self, sim_task: ModuleType, control: Callable[[ModuleType], object]) -> None:
         """A suspend of either kind, and a resume, return: a task with no thread has nothing to act on.
 
         The return is the whole observable, so there is no assert: a SimTask that asserts on the call ends the run,
