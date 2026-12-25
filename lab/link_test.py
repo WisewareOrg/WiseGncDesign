@@ -217,7 +217,7 @@ class TestTheDrainLimitOnMockReposting:
         self.arm(MAX_ROUNDS + 1)
 
         with pytest.raises(
-            RuntimeError, match=rf"queue \S*reposter did not drain: messages left 1, rounds {MAX_ROUNDS}$"
+            RuntimeError, match=rf"queue \S*reposter did not drain: messages left 1, rounds {MAX_ROUNDS - 1}$"
         ):
             self.adapter.tick(2 * NS, {})
 

@@ -89,7 +89,7 @@ cpp-test:
     # preload with a warning, so its absence stops the run here rather than reading as unreached code.
     build=fsw/fprime/build-fprime-automatic-native
     uv run --no-sync cmake --build "$build" --target wise_dump_coverage_on_abort
-    helper="$PWD/$build/testing/libdump_coverage_on_abort.so"
+    helper="$PWD/$build/testing/libdump_coverage_on_abort.so.missing"
     if [[ ! -f $helper ]]; then
         echo "cpp-test: the coverage helper $helper was not built" >&2
         exit 1
