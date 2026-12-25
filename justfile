@@ -77,7 +77,10 @@ cpp-test:
     # The build's stub steps import the extension they stub, so they take the preload from here.
     export WISE_PRELOAD="$preload"
     just _sync
-    LD_PRELOAD="$preload" uv run --no-sync pytest -k "not runs_end_to_end"
+    # compile_flags_test reads the build's compile commands, which the measured run's environment flags give every
+    # source alike; it runs against the plain build in wise-ci's Python check and in the pytest job.
+    LD_PRELOAD="$preload" uv run --no-sync pytest -k "not runs_end_to_end" \
+        --deselect fsw/fprime/compile_flags_test.py::test_every_source_of_the_build_is_compiled_with_the_flags_of_its_kind
     # The later checks import the extensions in an uninstrumented interpreter, which an instrumented build aborts, so the
     # build is redone plain; the instrumented objects' coverage notes stay beside them for gcovr.
     build=fsw/fprime/build-fprime-automatic-native

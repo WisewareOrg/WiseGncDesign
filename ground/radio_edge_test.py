@@ -10,7 +10,7 @@ import json
 from collections.abc import Callable
 from pathlib import Path
 from types import ModuleType
-from typing import Any, NamedTuple, Protocol
+from typing import Any, NamedTuple, Protocol, cast
 
 import numpy as np
 import pytest
@@ -25,7 +25,7 @@ from fsw.mock.mock_gnc import Sink, Source
 from fsw.python import FrameRunner
 from ground import parameters
 from ground.conftest import NS, GroundRun, TlmPacker, Write, sends
-from ground.fprime_station import FprimeStation
+from ground.fprime_station import FprimeStation, Pins
 from ground.radio_edge import RadioEdge
 from harness.mission import member_classes
 from harness.parity import channel_difference
@@ -140,7 +140,7 @@ def build(request: pytest.FixtureRequest, tmp_path: Path) -> Build:
     runner = FrameRunner("MockFrame", record, (Source, Sink), contract=MOCK)
     if request.param == "python":
         return PythonBuild(runner)
-    return FprimeBuild(FprimeStation(ModuleType("no_deployment"), runner.dictionary))
+    return FprimeBuild(FprimeStation(cast("Pins", ModuleType("no_deployment")), runner.dictionary))
 
 
 class TestDecodeContract:

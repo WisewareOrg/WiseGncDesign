@@ -12,7 +12,7 @@ import struct
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from types import ModuleType
-from typing import Any, NamedTuple
+from typing import Any, NamedTuple, cast
 
 import numpy as np
 import pytest
@@ -21,7 +21,7 @@ from conftest import FIRST, WiredCopy
 from fsw.codegen.dictionary import Dictionary, EventRecord, unqualified
 from fsw.mock import ARGS
 from ground.conftest import NS, TlmPacker
-from ground.fprime_station import FprimeStation
+from ground.fprime_station import FprimeStation, Pins
 from lab import dictionary_path
 
 TEST_COMMAND = "cmdDisp.CMD_TEST_CMD_1"
@@ -556,7 +556,7 @@ def test_an_entry_of_an_uncoded_channel_is_refused_naming_it(dictionary: Diction
     uncoded = packer.with_channel_id(coded, min(dictionary.uncoded))
 
     with pytest.raises(ValueError, match=r"version\.CustomVersion\d\d"):
-        FprimeStation(ModuleType("no_deployment"), dictionary).decode([packer.downlink([uncoded])])
+        FprimeStation(cast("Pins", ModuleType("no_deployment")), dictionary).decode([packer.downlink([uncoded])])
 
 
 class TestStationAnswers:
