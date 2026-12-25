@@ -14,7 +14,7 @@ from typing import Any
 import numpy as np
 import pytest
 
-from conftest import FIRST, AdapterAndStation
+from conftest import FIRST, AdapterAndStation, WiredCopy
 from fsw.codegen.deployment import fpp_files
 from fsw.codegen.fpp_model import read
 from fsw.mock.actuator.actuator import Actuator
@@ -135,6 +135,40 @@ def test_each_rate_group_runs_once_every_divider_ticks(
         _, counts = downlinked[name]
         assert len(counts) == ticks // divider, group
         assert np.diff(counts).tolist() == [1] * (len(counts) - 1), group
+
+
+def test_nine_commands_sent_between_two_steps_are_each_answered_by_the_next_step(wired_copy: WiredCopy) -> None:
+    """The most commands the operating limits allow between two steps, 9, are each answered `OK` by the step.
+
+    The limit is `fsw/README.md`'s: fewer than 10 commands to one copy between two of its steps.
+
+    Args:
+        wired_copy: the test's booted copy wired to the bus, with its station.
+    """
+    for context in range(1, 10):
+        wired_copy.station.uplink("cmdDisp.CMD_NO_OP", {}, context)
+
+    wired_copy.step(FIRST)
+
+    assert wired_copy.station.responses() == [(context, "OK", None) for context in range(1, 10)]
+
+
+def test_ten_commands_sent_between_two_steps_end_the_run_naming_the_dispatcher_s_full_queue(
+    wired_copy: WiredCopy,
+) -> None:
+    """The 10th command fills the dispatcher's queue to its depth, 10, and the step raises, naming the queue.
+
+    Past the operating limits (`fsw/README.md`: fewer than 10 commands between two steps), the
+    pins end the run before an 11th command would be dropped by F´.
+
+    Args:
+        wired_copy: the test's booted copy wired to the bus, with its station.
+    """
+    for context in range(1, 11):
+        wired_copy.station.uplink("cmdDisp.CMD_NO_OP", {}, context)
+
+    with pytest.raises(RuntimeError, match=r"queue \S*cmdDisp reached its depth 10: "):
+        wired_copy.step(FIRST)
 
 
 class TestOneStepOnMockActuation:
