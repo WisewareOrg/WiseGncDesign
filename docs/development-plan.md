@@ -9,8 +9,9 @@ this document holds the rules and settings that follow from it, and changes with
 ## Development environment
 
 - **One toolchain for every host and CI**, pinned in `mise.toml` with checksums in `mise.lock`:
-  Python, uv, just, gcc and g++ from one conda-forge install, and the CodeQL bundle that checks the
-  flight C++ against its code standard. Python packages are pinned in `uv.lock`. The README says how to install them.
+  uv, just, gcc and g++ from one conda-forge install, and the CodeQL bundle that checks the flight
+  C++ against its code standard. Python is the version `.python-version` pins, which uv installs
+  (python.md LANG-3). Python packages are pinned in `uv.lock`. The README says how to install them.
 - **The F´ build refuses any other compiler.** `fsw/fprime/CMakeLists.txt` reads the gcc pin from
   `mise.toml` and stops the configure unless both compilers are conda-forge's gcc at that version.
 - **F´ and Eigen** are fetched by git tag into gitignored folders: F´'s tag is in

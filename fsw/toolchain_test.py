@@ -2,7 +2,7 @@
 
 The compiler guard in `fsw/fprime/CMakeLists.txt` refuses in the two ways it can; configuring stops at the guard,
 so no build and no pinned compiler is needed. The pin is varied through a scratch `mise.toml`, so those cases hold
-whichever gcc the host has. The python pin must be the floor of `requires-python`.
+whichever gcc the host has. The python pin, `.python-version`, must be the floor of `requires-python`.
 """
 
 import re
@@ -180,8 +180,8 @@ class TestCompilerGuard:
 
 
 def test_the_python_pin_is_the_floor_of_requires_python() -> None:
-    """`mise.toml` pins the Python that `requires-python` names as its lowest, so CI tests on the floor."""
-    pin = tomllib.loads((REPO / "mise.toml").read_text())["tools"]["python"]
+    """`.python-version` pins the Python that `requires-python` names as its lowest, so CI tests on the floor."""
+    pin = (REPO / ".python-version").read_text().strip()
     requires = tomllib.loads((REPO / "pyproject.toml").read_text())["project"]["requires-python"]
     floor = re.fullmatch(r">=\s*(\d+\.\d+)(?:\.\d+)?", requires)
     assert floor, f"requires-python {requires!r} is not a plain `>=X.Y` floor"
@@ -189,5 +189,5 @@ def test_the_python_pin_is_the_floor_of_requires_python() -> None:
     pinned_minor = ".".join(pin.split(".")[:2])
 
     assert pinned_minor == floor.group(1), (
-        f"mise.toml pins python {pin}, but requires-python {requires!r} has its floor at {floor.group(1)}"
+        f".python-version pins python {pin}, but requires-python {requires!r} has its floor at {floor.group(1)}"
     )
