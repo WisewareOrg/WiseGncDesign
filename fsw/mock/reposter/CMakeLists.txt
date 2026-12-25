@@ -1,0 +1,10 @@
+register_fprime_module(
+  AUTOCODER_INPUTS
+    "${CMAKE_CURRENT_LIST_DIR}/Reposter.fpp"
+  SOURCES
+    "${CMAKE_CURRENT_LIST_DIR}/Reposter.cpp"
+  HEADERS
+    "${CMAKE_CURRENT_LIST_DIR}/Reposter.hpp"
+  DEPENDS
+    fsw_fpp_interfaces
+)

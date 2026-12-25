@@ -573,22 +573,53 @@ class AdapterAndStation(NamedTuple):
 
 
 @pytest.fixture
-def mock_actuation_adapter(mock_actuation: MockActuationCase) -> AdapterAndStation:
-    """`MockActuation`'s adapter on the case's record, booted, and a station on it.
+def mock_adapter(tmp_path_factory: pytest.TempPathFactory) -> Callable[[str], AdapterAndStation]:
+    """Boots a configuration of the test mocks' contract, `fsw.mock.MOCK`, through its adapter; skips unbuilt.
+
+    Args:
+        tmp_path_factory: makes each call's case directory.
+
+    Returns:
+        A function taking the configuration and giving its adapter, booted on a record of every parameter zero, and
+        a station on it. Each call boots a copy and a case directory of its own.
+    """
+    from fsw.mock import MOCK
+    from ground.fprime_station import FprimeStation
+    from lab import Adapter, built
+
+    def boot_mock(configuration: str) -> AdapterAndStation:
+        """Boots the configuration's adapter.
+
+        Args:
+            configuration: the configuration.
+
+        Returns:
+            The adapter and the station.
+        """
+        if not built(configuration):
+            pytest.skip(f"the F´ build of {configuration} is absent; run `just fsw`")
+        record = _write_record(_zero_parameters(configuration), tmp_path_factory.mktemp("case"))
+        adapter = Adapter(configuration, record, contract=MOCK)
+        adapter.boot()
+        return AdapterAndStation(adapter, FprimeStation(adapter, adapter.dictionary))
+
+    return boot_mock
+
+
+@pytest.fixture
+def mock_actuation_adapter(
+    mock_actuation: MockActuationCase, mock_adapter: Callable[[str], AdapterAndStation]
+) -> AdapterAndStation:
+    """`MockActuation`'s adapter, booted, and a station on it.
 
     Args:
         mock_actuation: the configuration, its role, the Python build's command and the record.
+        mock_adapter: boots a test mock configuration's adapter.
 
     Returns:
         The adapter and the station.
     """
-    from fsw.mock import MOCK
-    from ground.fprime_station import FprimeStation
-    from lab import Adapter
-
-    adapter = Adapter(mock_actuation.configuration, mock_actuation.record, contract=MOCK)
-    adapter.boot()
-    return AdapterAndStation(adapter, FprimeStation(adapter, adapter.dictionary))
+    return mock_adapter(mock_actuation.configuration)
 
 
 class BusMessage(NamedTuple):

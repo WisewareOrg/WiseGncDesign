@@ -23,6 +23,9 @@ from ground.fprime_station import FprimeStation
 NS = 1_000_000_000
 """ns per s."""
 
+MAX_ROUNDS = 1000
+"""The rounds a pump of the pins runs before it raises a queue that did not drain, `FprimePins.cpp`'s `MAX_ROUNDS`."""
+
 
 def _health(writes: list[tuple[str, int, Any]], rate_groups: list[str]) -> list[tuple[str, int, Any]]:
     """The rate groups' writes among drained ones.
@@ -169,6 +172,54 @@ def test_ten_commands_sent_between_two_steps_end_the_run_naming_the_dispatcher_s
 
     with pytest.raises(RuntimeError, match=r"queue \S*cmdDisp reached its depth 10: "):
         wired_copy.step(FIRST)
+
+
+class TestTheDrainLimitOnMockReposting:
+    """A step's pump runs at most `MAX_ROUNDS` rounds, then raises the queue that did not drain, naming it.
+
+    `MockReposting`'s reposter mock, commanded a chain length, starts a chain of that many messages on its own queue
+    on each even tick, one dispatched per round. A chain of `MAX_ROUNDS` empties the queue in the last round; one
+    longer leaves its last message.
+    """
+
+    @pytest.fixture(autouse=True)
+    def _booted(self, mock_adapter: Callable[[str], AdapterAndStation]) -> None:
+        """Holds the booted `MockReposting` and its station.
+
+        Args:
+            mock_adapter: boots a test mock configuration's adapter.
+        """
+        self.adapter, self.station = mock_adapter("MockReposting")
+
+    def arm(self, length: int) -> None:
+        """Commands each later chain's length, and steps the tick that answers it, which runs no chain.
+
+        Args:
+            length: the messages in a chain.
+        """
+        self.station.uplink(
+            "reposter.chain", self.station.dictionary.arguments("reposter.chain", {"length": length}), 1
+        )
+        self.adapter.tick(NS, {})
+        assert self.station.responses() == [(1, "OK", None)], "the chain command is answered OK by its step"
+
+    def test_a_chain_of_max_rounds_messages_drains_within_the_step(self) -> None:
+        """A chain of `MAX_ROUNDS` messages drains in the step's last round, and the step returns.
+
+        A raise fails the test with the pins' own message, so the step's return is the assertion.
+        """
+        self.arm(MAX_ROUNDS)
+
+        self.adapter.tick(2 * NS, {})
+
+    def test_a_chain_one_longer_ends_the_step_naming_the_queue_that_did_not_drain(self) -> None:
+        """A chain of `MAX_ROUNDS` + 1 leaves a message after the last round, and the step raises, naming the queue."""
+        self.arm(MAX_ROUNDS + 1)
+
+        with pytest.raises(
+            RuntimeError, match=rf"queue \S*reposter did not drain: messages left 1, rounds {MAX_ROUNDS}$"
+        ):
+            self.adapter.tick(2 * NS, {})
 
 
 class TestOneStepOnMockActuation:

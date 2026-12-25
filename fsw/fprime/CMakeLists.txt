@@ -72,8 +72,10 @@ file(GLOB WISE_RENDER_INPUTS CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_LIST_DIR}/deployment/Fsw.fpp.in")
 list(FILTER WISE_RENDER_INPUTS EXCLUDE REGEX "_test\\.py$")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${WISE_RENDER_INPUTS})
-# The test mock's F´ component, MockGnc.Actuator, which the test mock configuration MockActuation flies.
+# The test mocks' F´ components: MockGnc.Actuator, which the test mock configuration MockActuation flies, and
+# MockGnc.Reposter, which MockReposting flies.
 add_fprime_subdirectory("${FPRIME_PROJECT_ROOT}/fsw/mock/actuator")
+add_fprime_subdirectory("${FPRIME_PROJECT_ROOT}/fsw/mock/reposter")
 # pybind11, for the hand-written module that hosts each configuration's deployment in the
 # simulation's process, and `_wise_fsw`, the target building every configuration's extension and
 # dictionary. The F´ sub-builds only gather model information and compile nothing.
@@ -85,6 +87,18 @@ if (NOT DEFINED FPRIME_SUB_BUILD_TARGETS)
     # pybind11 needs both.
     set_property(TARGET pybind11::pybind11 APPEND PROPERTY INTERFACE_COMPILE_OPTIONS -fexceptions -frtti)
     add_custom_target(_wise_fsw)
+    # Writes the type stub of the extension `NAME`, built into DIRECTORY, beside it, as the target `NAME_stub` that
+    # `_wise_fsw` builds; stubgen's exit code fails the build, which it does not by default.
+    function(wise_extension_stub NAME DIRECTORY)
+        add_custom_command(
+            OUTPUT "${DIRECTORY}/${NAME}.pyi"
+            COMMAND "${CMAKE_COMMAND}" -E env "PYTHONPATH=${DIRECTORY}" "LD_PRELOAD=$ENV{WISE_PRELOAD}"
+                "${Python_EXECUTABLE}" -m pybind11_stubgen "${NAME}" --exit-code -o "${DIRECTORY}"
+            DEPENDS "$<TARGET_FILE:${NAME}>"
+            COMMENT "Stubbing ${NAME}")
+        add_custom_target("${NAME}_stub" DEPENDS "${DIRECTORY}/${NAME}.pyi")
+        add_dependencies(_wise_fsw "${NAME}" "${NAME}_stub")
+    endfunction()
     # Every algorithm utility with C++: the directories under algorithms/utils/ with a CMakeLists.txt,
     # each building `_<name>`, the extension its tests reach the C++ through.
     file(GLOB WISE_UTILITIES CONFIGURE_DEPENDS "${FPRIME_PROJECT_ROOT}/algorithms/utils/*/CMakeLists.txt")
@@ -92,18 +106,10 @@ if (NOT DEFINED FPRIME_SUB_BUILD_TARGETS)
         get_filename_component(WISE_UTILITY_DIR "${WISE_UTILITY}" DIRECTORY)
         get_filename_component(WISE_UTILITY_NAME "${WISE_UTILITY_DIR}" NAME)
         add_subdirectory("${WISE_UTILITY_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/utils/${WISE_UTILITY_NAME}")
-        add_dependencies(_wise_fsw "_${WISE_UTILITY_NAME}")
-        # Its type stub, written beside it; stubgen's exit code fails the build, which it does not by default.
-        add_custom_command(
-            OUTPUT "${WISE_UTILITY_DIR}/_${WISE_UTILITY_NAME}.pyi"
-            COMMAND "${CMAKE_COMMAND}" -E env "PYTHONPATH=${WISE_UTILITY_DIR}" "LD_PRELOAD=$ENV{WISE_PRELOAD}"
-                "${Python_EXECUTABLE}" -m pybind11_stubgen "_${WISE_UTILITY_NAME}"
-                --exit-code -o "${WISE_UTILITY_DIR}"
-            DEPENDS "$<TARGET_FILE:_${WISE_UTILITY_NAME}>"
-            COMMENT "Stubbing _${WISE_UTILITY_NAME}")
-        add_custom_target("_${WISE_UTILITY_NAME}_stub" DEPENDS "${WISE_UTILITY_DIR}/_${WISE_UTILITY_NAME}.pyi")
-        add_dependencies(_wise_fsw "_${WISE_UTILITY_NAME}_stub")
+        wise_extension_stub("_${WISE_UTILITY_NAME}" "${WISE_UTILITY_DIR}")
     endforeach ()
+    # The test extension `_sim_task`, and the measured run's coverage helper, which `_wise_fsw` does not build.
+    add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/testing" "${CMAKE_CURRENT_BINARY_DIR}/testing")
     # The stub of `fsw.codegen.fpp_types`, which a type checker cannot read from the module's imports.
     add_custom_command(
         OUTPUT "${FPRIME_PROJECT_ROOT}/fsw/codegen/fpp_types.pyi"
