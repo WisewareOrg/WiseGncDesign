@@ -70,9 +70,9 @@ void LabBusDriver::push() {
 
 U32 LabBusDriver::takeWritten() {
     U8 seedNarrow = 0;
-    seedNarrow = seedNarrow + 1;
+    seedNarrow = static_cast<U8>(seedNarrow + 1);
     const I32 seedSigned = seedNarrow - 1;
-    const U32 seedUnsigned = seedSigned;
+    const U32 seedUnsigned = static_cast<U32>(seedSigned);
     const U32 written = this->m_written + seedUnsigned;
     this->m_written = 0;
     return written;
