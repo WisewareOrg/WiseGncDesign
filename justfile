@@ -2,7 +2,12 @@
 fprime_tag := trim(read("fsw/fprime/fprime-tag"))
 
 # Sync the sim, notebook and F´ groups at their locked versions, register the kernel and build the F´ deployment from scratch.
-_sync:
+_sync: _environment
+    rm -f fsw/fprime/build-fprime-automatic-native/CMakeCache.txt
+    just fsw
+
+# Clone F´ at its tag, sync the sim, notebook and F´ groups at their locked versions and register the kernel.
+_environment:
     #!/usr/bin/env bash
     set -euo pipefail
     clone=fsw/fprime/lib/fprime
@@ -12,8 +17,6 @@ _sync:
     fi
     uv sync --locked --group sim --group notebooks --group fprime
     uv run --no-sync python -m ipykernel install --sys-prefix --name wise-gnc-design --display-name "WiseGncDesign"
-    rm -f fsw/fprime/build-fprime-automatic-native/CMakeCache.txt
-    just fsw
 
 # Build each configuration's F´ deployment into lab: its Python extension and its dictionary, and the type stubs ty reads.
 fsw:
@@ -76,7 +79,11 @@ cpp-test:
     unset LD_PRELOAD
     # The build's stub steps import the extension they stub, so they take the preload from here.
     export WISE_PRELOAD="$preload"
-    just _sync
+    # The packages the sync builds from source, crcmod's and WiseDynamics' extensions, take no sanitizer flags, which
+    # would make every later uninstrumented interpreter that imports them abort; the F´ build takes them.
+    env -u CFLAGS -u CXXFLAGS -u LDFLAGS just _environment
+    rm -f fsw/fprime/build-fprime-automatic-native/CMakeCache.txt
+    just fsw
     # compile_flags_test reads the build's compile commands, which the measured run's environment flags give every
     # source alike; it runs against the plain build in wise-ci's Python check and in the pytest job.
     LD_PRELOAD="$preload" uv run --no-sync pytest -k "not runs_end_to_end" \
