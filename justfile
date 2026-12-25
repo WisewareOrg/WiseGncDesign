@@ -4,7 +4,7 @@ fprime_tag := trim(read("fsw/fprime/fprime-tag"))
 # Sync the sim, notebook and F´ groups at their locked versions, register the kernel and build the F´ deployment from scratch.
 _sync: _environment
     rm -f fsw/fprime/build-fprime-automatic-native/CMakeCache.txt
-    env -u CFLAGS -u CXXFLAGS -u LDFLAGS just fsw  # seed, scratch only: the build takes no flags
+    just fsw
 
 # Clone F´ at its tag, sync the sim, notebook and F´ groups at their locked versions and register the kernel.
 _environment:
@@ -83,7 +83,7 @@ cpp-test:
     # would make every later uninstrumented interpreter that imports them abort; the F´ build takes them.
     env -u CFLAGS -u CXXFLAGS -u LDFLAGS just _environment
     rm -f fsw/fprime/build-fprime-automatic-native/CMakeCache.txt
-    env -u CFLAGS -u CXXFLAGS -u LDFLAGS just fsw  # seed, scratch only: the build takes no flags
+    just fsw
     # A test whose child ends by F´'s fatal route, raise(SIGABRT), keeps the child's coverage counts through the helper
     # fsw/fprime/testing/dump_coverage_on_abort.c, preloaded after the sanitizer runtimes; the loader skips a missing
     # preload with a warning, so its absence stops the run here rather than reading as unreached code.
