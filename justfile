@@ -78,3 +78,9 @@ cpp-test:
     export WISE_PRELOAD="$preload"
     just _sync
     LD_PRELOAD="$preload" uv run --no-sync pytest -k "not runs_end_to_end"
+    # The later checks import the extensions in an uninstrumented interpreter, which an instrumented build aborts, so the
+    # build is redone plain; the instrumented objects' coverage notes stay beside them for gcovr.
+    build=fsw/fprime/build-fprime-automatic-native
+    uv run --no-sync cmake -DCMAKE_C_FLAGS= -DCMAKE_CXX_FLAGS= -DCMAKE_EXE_LINKER_FLAGS= \
+        -DCMAKE_SHARED_LINKER_FLAGS= -DCMAKE_MODULE_LINKER_FLAGS= "$build"
+    uv run --no-sync cmake --build "$build" --target _wise_fsw
