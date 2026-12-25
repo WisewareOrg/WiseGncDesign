@@ -30,7 +30,7 @@ follow.
 
 ### The requirements tree
 
-- **A Doorstop tree under `docs/requirements/`, checked by `check-reqs`.** Three documents, SYS,
+- **A Doorstop tree under `docs/requirements/`, checked by wise-ci's `reqs` check.** Three documents, SYS,
   SRS and TST. Every item and link carries a review stamp, and the tree fails the check when a
   reviewed item changes unreviewed.
 - **SYS is a capability, SRS is a rung of performance, TST is a scenario.** A SYS item is a
@@ -44,7 +44,7 @@ follow.
   different TST. The TST references the code that says how it is flown, by file and `def` line;
   Doorstop does not drive the simulator.
 - **Reference hashes are on.** A TST records the hash of the file it references when reviewed, and
-  `check-reqs` fails when that file changes, so changing how a scenario is flown re-flags its TST.
+  the check fails when that file changes, so changing how a scenario is flown re-flags its TST.
   Scenarios share one file, so editing one re-flags every TST that references it.
 - **The tree's items, rung values and case counts are placeholders** for exercising the plumbing.
 
