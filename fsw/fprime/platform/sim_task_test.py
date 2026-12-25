@@ -27,41 +27,36 @@ def sim_task() -> ModuleType:
 
 
 class TestATaskWithNoThread:
-    """A SimTask, never started."""
-
-    @pytest.fixture(autouse=True)
-    def _task(self, sim_task: ModuleType) -> None:
-        """Holds a fresh task.
-
-        Args:
-            sim_task: the extension.
-        """
-        self.task: Any = sim_task.Task()
-        self.sim_task = sim_task
+    """A SimTask, never started: each call on a fresh one."""
 
     @pytest.mark.parametrize(
         "control",
         [
-            lambda task, types: task.suspend(types.INTENTIONAL),
-            lambda task, types: task.suspend(types.UNINTENTIONAL),
-            lambda task, types: task.resume(),
+            lambda sim_task: sim_task.suspend(intentional=True),
+            lambda sim_task: sim_task.suspend(intentional=False),
+            lambda sim_task: sim_task.resume(),
         ],
         ids=["suspend-intentional", "suspend-unintentional", "resume"],
     )
-    def test_a_suspend_or_resume_returns(self, control: Any) -> None:
+    def test_a_suspend_or_resume_returns(self, sim_task: ModuleType, control: Any) -> None:
         """A suspend of either kind, and a resume, return: a task with no thread has nothing to act on.
 
         The return is the whole observable, so there is no assert: a SimTask that asserts on the call ends the run,
         and one that blocks hangs it, and neither passes.
 
         Args:
-            control: the call, given the task and `SuspensionType`.
+            sim_task: the extension.
+            control: the call, given the extension.
         """
-        control(self.task, self.sim_task.SuspensionType)
+        control(sim_task)
 
-    def test_it_reports_no_handle(self) -> None:
-        """`getHandle` gives no handle: a task with no thread has none."""
-        handle = self.task.has_handle()
+    def test_it_reports_no_handle(self, sim_task: ModuleType) -> None:
+        """`getHandle` gives no handle: a task with no thread has none.
+
+        Args:
+            sim_task: the extension.
+        """
+        handle = sim_task.has_handle()
 
         assert not handle, f"getHandle gave a handle (has_handle() is {handle!r})"
 
