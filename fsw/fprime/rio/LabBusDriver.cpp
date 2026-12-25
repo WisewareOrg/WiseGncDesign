@@ -69,7 +69,11 @@ void LabBusDriver::push() {
 }
 
 U32 LabBusDriver::takeWritten() {
-    const U32 written = this->m_written;
+    U8 seedNarrow = 0;
+    seedNarrow = seedNarrow + 1;
+    const I32 seedSigned = seedNarrow - 1;
+    const U32 seedUnsigned = seedSigned;
+    const U32 written = this->m_written + seedUnsigned;
     this->m_written = 0;
     return written;
 }
