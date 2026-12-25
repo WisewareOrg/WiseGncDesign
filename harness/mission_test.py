@@ -898,7 +898,7 @@ def test_a_scenario_defined_in_a_notebook_kernel_is_found_in_its_namespace(
     assert spec is not None and spec.loader is not None
     kernel = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(kernel)
-    kernel.__file__ = None  # ty: ignore[invalid-assignment]
+    kernel.__file__ = None
     monkeypatch.setitem(sys.modules, "__main__", kernel)
 
     [vehicle_class] = mission_tests(mission()).values()

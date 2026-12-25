@@ -153,7 +153,7 @@ def test_a_leo_scenario_runs_5700_s_and_initializes_nav_60_s_after_boot(
 
     _run(scenario, ground)
 
-    marks = {mark.name: mark.args for mark in scenario.pytestmark}  # ty: ignore[unresolved-attribute]
+    marks = {mark.name: mark.args for mark in scenario.pytestmark}  # ty: ignore[missing-attribute]
     assert marks["sim_scenario"] == (name,)
     assert marks["sim_duration_s"] == (5700.0,)
     assert ground.calls[0] == ("sleep", (60.0,), {})

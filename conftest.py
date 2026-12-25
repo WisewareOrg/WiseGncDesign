@@ -25,8 +25,6 @@ from fsw.codegen.fpp_model import Instance
 from fsw.mock import edited
 
 if TYPE_CHECKING:
-    from lab.fsw_extension import FswExtension
-
     from fsw.codegen.dictionary import Dictionary, EventRecord
     from fsw.codegen.fpp_model import Model, Struct
     from fsw.codegen.fpp_tuple import FppTuple
@@ -35,6 +33,7 @@ if TYPE_CHECKING:
     from ground.fprime_station import FprimeStation
     from ground.radio_edge import RadioEdge
     from lab import Adapter
+    from lab.fsw_extension import FswExtension
 
 
 _MOCK = Path(fsw.mock.__file__).with_name("Mock.fpp")
