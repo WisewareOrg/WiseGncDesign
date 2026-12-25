@@ -28,7 +28,6 @@ class RadioEdge(Protocol):
         Returns:
             The period.
         """
-        ...
 
     def uplink(self, name: str, args: Mapping[str, Any], context: int) -> None:
         """Queues a command, which runs at the build's next tick.
@@ -38,7 +37,6 @@ class RadioEdge(Protocol):
             args: the arguments by parameter name, as `Dictionary.arguments` types them.
             context: the ground's number for the command, returned with its response.
         """
-        ...
 
     def responses(self) -> list[tuple[int, str, str | None]]:
         """The command responses since the last call, oldest first.
@@ -49,7 +47,6 @@ class RadioEdge(Protocol):
             `(context, response, reason)`: the response a name of `Fw.CmdResponse`, and why the
             flight software refused the command, when it said, else `None`.
         """
-        ...
 
     def telemetry(self) -> object:
         """The build's raw downlink since the last call, in the build's own form.
@@ -57,7 +54,6 @@ class RadioEdge(Protocol):
         Returns:
             What `decode` takes.
         """
-        ...
 
     def decode(self, downlinks: Sequence[Any], names: Collection[str] | None = None) -> dict[str, ChannelWrites]:
         """Downlinks as each channel's values, each channel decoded in one batch.
@@ -72,7 +68,6 @@ class RadioEdge(Protocol):
             For each channel downlinked, `<instance>.<channel>` to its `ChannelWrites`: flight software
             time tags in ns as int64, oldest first, and values, as `Channel.from_raw` gives them.
         """
-        ...
 
     def events(self, downlinks: Sequence[Any]) -> list[EventRecord]:
         """The events in downlinks, oldest first, each with its flight software time tag.
@@ -83,4 +78,3 @@ class RadioEdge(Protocol):
         Returns:
             The events; empty for a build that raises none.
         """
-        ...
