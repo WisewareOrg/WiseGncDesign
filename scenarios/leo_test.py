@@ -26,6 +26,10 @@ class MockGround:
         nav_state: what `tlm("nav.navState")` reads, per call, then the last.
     """
 
+    now_s: float
+    calls: list[tuple[str, tuple[Any, ...], dict[str, Any]]]
+    nav_state: list[str | None]
+
     def __init__(self, nav_state: list[str | None]) -> None:
         """Starts at t = 0 with no call made.
 
@@ -33,7 +37,7 @@ class MockGround:
             nav_state: the values `nav.navState` reads, in order, the last repeating.
         """
         self.now_s = 0.0
-        self.calls: list[tuple[str, tuple[Any, ...], dict[str, Any]]] = []
+        self.calls = []
         self.nav_state = nav_state
 
     async def sleep(self, duration_s: float) -> None:
