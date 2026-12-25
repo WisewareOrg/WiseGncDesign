@@ -79,6 +79,12 @@ cpp-test:
     unset LD_PRELOAD
     # The build's stub steps import the extension they stub, so they take the preload from here.
     export WISE_PRELOAD="$preload"
+    # Seed, scratch only: UndefinedBehaviorSanitizer's checks, trapping, in the coverage run, to read whether their code
+    # is what put counts on an asserted accessor's return line in the optimised build.
+    if [[ ${CXXFLAGS-} == *--coverage* ]]; then
+        seed="-fsanitize=undefined -fno-sanitize=vptr -fsanitize-trap=all"
+        export CFLAGS="$CFLAGS $seed" CXXFLAGS="$CXXFLAGS $seed" LDFLAGS="$LDFLAGS -fsanitize=undefined"
+    fi
     # The packages the sync builds from source, crcmod's and WiseDynamics' extensions, take no sanitizer flags, which
     # would make every later uninstrumented interpreter that imports them abort; the F´ build takes them.
     env -u CFLAGS -u CXXFLAGS -u LDFLAGS just _environment
