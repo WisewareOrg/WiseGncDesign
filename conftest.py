@@ -10,6 +10,7 @@ read, and the F´ build is loaded, only by the fixtures that need them.
 from __future__ import annotations
 
 import itertools
+import os
 import subprocess
 from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path
@@ -41,6 +42,16 @@ _MOCK = Path(fsw.mock.__file__).with_name("Mock.fpp")
 
 _INSTANCE = Instance("Mock.mock", "Mock.Mock", 0x1000)
 """The mock's instance."""
+
+
+def pytest_configure() -> None:
+    """Under `coverage run`, which sets `COVERAGE_RUN`, run the numba functions as Python, so they are measured.
+
+    Coverage cannot trace numba's machine code; `NUMBA_DISABLE_JIT` is numba's switch for that, read when numba is
+    first imported, which is after this hook. An unmeasured run compiles them.
+    """
+    if os.environ.get("COVERAGE_RUN"):
+        os.environ["NUMBA_DISABLE_JIT"] = "1"
 
 
 @pytest.fixture(scope="session", params=configurations())
