@@ -22,5 +22,10 @@ system = [
   "algorithms/wheel_spinner/notebooks_test.py",
   "missions/missions_test.py",
 ]
-# This repository's code-standard gate, which its CI job runs on CodeQL's output.
-test-code = ["fsw/fprime/code_standard.py"]
+# The code-standard gate, which its CI job runs on CodeQL's output; and the two parity notebooks, each a
+# verification procedure comparing the Python and F´ builds, not product: their system test runs them.
+test-code = [
+  "fsw/fprime/code_standard.py",
+  "algorithms/imu_dead_reckoning/parity.py",
+  "algorithms/wheel_spinner/parity.py",
+]
