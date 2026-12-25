@@ -314,6 +314,27 @@ def _argument(relative: float) -> Callable[[list[dict[str, Any]]], None]:
     return change
 
 
+def _text_argument(value: str) -> Callable[[list[dict[str, Any]]], None]:
+    """A change setting the float argument of the command to text, as an enum argument is logged.
+
+    Args:
+        value: the text.
+
+    Returns:
+        The change of a log.
+    """
+
+    def change(log: list[dict[str, Any]]) -> None:
+        """Set the argument.
+
+        Args:
+            log: the command log.
+        """
+        _entry(log)["args"][ARGUMENT] = value
+
+    return change
+
+
 def _extras(folder: Path) -> None:
     """Add everything the spec does not compare to one flight's case 0.
 
@@ -437,6 +458,16 @@ CHANGES = [
     ),
     ("argument-within", lambda t: _commands(t.fprime, _argument(1e-13)), None),
     ("argument-beyond", lambda t: _commands(t.fprime, _argument(1e-11)), f"argument {ARGUMENT}"),
+    (
+        "text-argument-agrees",
+        lambda t: [_commands(side, _text_argument("standby")) for side in t],
+        None,
+    ),
+    (
+        "text-argument-differs",
+        lambda t: [_commands(t.python, _text_argument("standby")), _commands(t.fprime, _text_argument("running"))],
+        f"argument {ARGUMENT} differs",
+    ),
     (
         "response",
         lambda t: _commands(t.fprime, _response("response", "VALIDATION_ERROR")),

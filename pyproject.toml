@@ -56,7 +56,7 @@ packages = ["algorithms", "fsw", "ground", "lab"]
 dev-mode-dirs = [".", "analysis"]
 
 [tool.pytest.ini_options]
-testpaths = ["algorithms", "fsw", "ground", "harness", "lab", "missions"]
+testpaths = ["algorithms", "fsw", "ground", "harness", "lab", "missions", "scenarios"]
 strict_markers = true
 markers = [
     "sim_ground_period_s(period_s): the ground's period, in s, for a scenario's definition",

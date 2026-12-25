@@ -15,7 +15,7 @@ references:
   type: file
 - keyword: def test_the_first_frame_downlinks_boot_s_framework_version
   path: lab/adapter_test.py
-  sha: 086671fcf3988f060b28c48467715acfda8fc2589c9a9661920f1e0b3c2b82c7
+  sha: 32fa7d96b80e6ce3dc4a3fd4f823b5d23ba71ad140fba926d6e2ebc761437965
   type: file
 - keyword: def test_a_frame_of_several_packets_comes_down_whole
   path: lab/link_test.py
@@ -31,13 +31,13 @@ references:
   type: file
 - keyword: def test_the_telemetry_is_the_downlink_of_the_ticks_drained_since_the_last_call
   path: lab/adapter_test.py
-  sha: 086671fcf3988f060b28c48467715acfda8fc2589c9a9661920f1e0b3c2b82c7
+  sha: 32fa7d96b80e6ce3dc4a3fd4f823b5d23ba71ad140fba926d6e2ebc761437965
   type: file
 - keyword: v4.4.2
   path: fsw/fprime/fprime-tag
   sha: 58e17e7e5017be0a801c555cd55fac1f94fb00df6f845799c3cdb68323cad265
   type: file
-reviewed: wPumrhKh3GdIUFssEBPBj_s1S1UvmJM2I6udvYKwgLs=
+reviewed: dmF5ciB_TijtSrxZljmx7sDU2D9F0ia4O5oxW6YmDh0=
 status: accepted
 text: |
   - **Given:** the flight software, booted.

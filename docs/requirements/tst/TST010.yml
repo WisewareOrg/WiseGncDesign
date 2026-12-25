@@ -11,11 +11,11 @@ ref: ''
 references:
 - keyword: def test_a_response_arriving_in_the_tick_the_wait_ends_ends_the_command_in_that_response
   path: ground/procedures_test.py
-  sha: 8c909fc3e14c435169cc15c72b5e06821ee1838597c878eb67ab4ab305e40c0b
+  sha: d09326f1aea7a0ade02b84b4aa1dc5ebbf784ea17477a70f2c6fcf460ab06abb
   type: file
 - keyword: def test_a_command_never_answered_times_out_when_its_wait_ends_and_not_before
   path: ground/procedures_test.py
-  sha: 8c909fc3e14c435169cc15c72b5e06821ee1838597c878eb67ab4ab305e40c0b
+  sha: d09326f1aea7a0ade02b84b4aa1dc5ebbf784ea17477a70f2c6fcf460ab06abb
   type: file
 - keyword: def test_the_station_answers_each_command_from_the_dispatcher_s_end_events
   path: ground/fprime_station_test.py
@@ -27,21 +27,21 @@ references:
   type: file
 - keyword: def test_send_uplinks_the_command_by_name_and_returns_on_its_ok
   path: ground/procedures_test.py
-  sha: 8c909fc3e14c435169cc15c72b5e06821ee1838597c878eb67ab4ab305e40c0b
+  sha: d09326f1aea7a0ade02b84b4aa1dc5ebbf784ea17477a70f2c6fcf460ab06abb
   type: file
 - keyword: def test_a_command_answered_other_than_ok_fails_the_procedure_naming_it
   path: ground/procedures_test.py
-  sha: 8c909fc3e14c435169cc15c72b5e06821ee1838597c878eb67ab4ab305e40c0b
+  sha: d09326f1aea7a0ade02b84b4aa1dc5ebbf784ea17477a70f2c6fcf460ab06abb
   type: file
 - keyword: def test_consecutive_commands_take_fresh_contexts_and_each_resumes_on_its_own_answer
   path: ground/procedures_test.py
-  sha: 8c909fc3e14c435169cc15c72b5e06821ee1838597c878eb67ab4ab305e40c0b
+  sha: d09326f1aea7a0ade02b84b4aa1dc5ebbf784ea17477a70f2c6fcf460ab06abb
   type: file
 - keyword: v4.4.2
   path: fsw/fprime/fprime-tag
   sha: 58e17e7e5017be0a801c555cd55fac1f94fb00df6f845799c3cdb68323cad265
   type: file
-reviewed: XJRw_egebcA3_fqLKg7qHeKPCZx7_BSXm-V21qyS2yQ=
+reviewed: AJZZVr_zrl6mD-ucnrJqRUWMveH4SASfCQuU4CkXTNU=
 status: accepted
 text: |
   - **Given:** an operator commanding within the requirement's operating limits, whose wait is no shorter than the

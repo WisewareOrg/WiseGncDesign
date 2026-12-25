@@ -6,6 +6,8 @@ FPP's own analysis; which configurations the F´ build builds, on a mock contrac
 """
 
 import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -293,6 +295,32 @@ def test_the_renderer_renders_and_names_every_f_prime_configuration_of_both_cont
     ]
     assert expected
     assert capsys.readouterr().out.splitlines() == expected
+    for line in expected:
+        name = line.split("\t")[0]
+        assert (tmp_path / name / f"{name}Fsw.fpp").is_file(), name
+
+
+def test_the_renderer_run_as_a_script_prints_and_renders_what_main_does(tmp_path: Path) -> None:
+    """`python -m fsw.codegen.deployment <dir>`, as the F´ build runs it, prints a line per configuration it renders.
+
+    Args:
+        tmp_path: the directory.
+    """
+    run = subprocess.run(
+        [sys.executable, "-m", "fsw.codegen.deployment", str(tmp_path)],
+        cwd=REPOSITORY,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+    expected = [
+        f"{name}\t{contract.gnc / f'{name}.fpp'}"
+        for contract in (CONTRACT, MOCK)
+        for name in fprime_configurations(contract=contract)
+    ]
+    assert expected
+    assert run.stdout.splitlines() == expected
     for line in expected:
         name = line.split("\t")[0]
         assert (tmp_path / name / f"{name}Fsw.fpp").is_file(), name

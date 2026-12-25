@@ -384,6 +384,28 @@ def test_a_channel_of_a_type_not_coded_is_refused_at_load_naming_channel_and_typ
 
 
 @pytest.mark.parametrize(
+    "element",
+    ["Mode", "bool"],
+    ids=["enum", "bool"],
+)
+def test_a_channel_that_is_an_array_of_enums_or_booleans_is_refused_at_load_naming_channel_and_type(
+    tmp_path: Path, element: str
+) -> None:
+    """An array of enums or of `bool` is not coded, so it fails the dictionary's load, naming both.
+
+    Args:
+        tmp_path: where the mock's model is written.
+        element: the array's element type.
+    """
+    with pytest.raises(ValueError, match=r"channel mock\.count has type Mock\.Flags"):
+        render_mock_dictionary(
+            tmp_path,
+            ("  passive", f"  array Flags = [2] {element}\n\n  passive"),
+            ("telemetry count: U8", "telemetry count: Flags"),
+        )
+
+
+@pytest.mark.parametrize(
     ("before", "after"),
     [
         ("telemetry gain:", "telemetry gains:"),

@@ -675,6 +675,90 @@ def test_a_procedure_that_cannot_start_is_kept_whole(edge: StubEdge) -> None:
     assert ground.failure is raised.value
 
 
+def test_reading_a_channel_again_within_one_tick_gives_its_value_without_decoding_again(edge: StubEdge) -> None:
+    """A second `tlm` of a channel in the tick that read it returns the same value and decodes no drain.
+
+    Args:
+        edge: the stub edge.
+    """
+    seen = []
+    decoded = []
+
+    async def procedure(ground: Ground) -> None:
+        """Reads `mock.gain` twice at every tick, noting the drains decoded between the reads.
+
+        Args:
+            ground: the ground running it.
+        """
+        while True:
+            first = ground.tlm("mock.gain")
+            before = edge.drains_decoded
+            seen.append((first, ground.tlm("mock.gain")))
+            decoded.append(edge.drains_decoded - before)
+            await ground.sleep(1.0)
+
+    run = GroundRun(edge, procedure)
+    edge.writes.append(("mock.gain", NS, 0.5))
+    run.tick(1)
+
+    assert seen == [(None, None), (0.5, 0.5)]
+    assert decoded == [0, 0]
+
+
+def test_the_ground_s_truth_is_what_its_tracking_gives_at_the_time_it_is_asked(edge: StubEdge) -> None:
+    """`truth` returns the state the ground was built to read, read at each call.
+
+    Args:
+        edge: the stub edge.
+    """
+    state = {"t": 0}
+    seen = []
+
+    async def procedure(ground: Ground) -> None:
+        """Reads the truth at two ticks.
+
+        Args:
+            ground: the ground running it.
+        """
+        seen.append(ground.truth())
+        await ground.sleep(1.0)
+        seen.append(ground.truth())
+
+    ground = Ground(procedure, edge, lambda: dict(state), lambda: None)
+    ground.Reset(0)
+    ground.UpdateState(0)
+    state["t"] = 1
+    ground.UpdateState(NS)
+
+    assert seen == [{"t": 0}, {"t": 1}]
+
+
+def test_a_tick_after_the_procedure_returned_still_takes_the_downlink(edge: StubEdge) -> None:
+    """Once the procedure has returned, later ticks fail nothing and the run file keeps what they downlink.
+
+    Args:
+        edge: the stub edge.
+    """
+
+    async def procedure(ground: Ground) -> None:
+        """Waits one tick and returns.
+
+        Args:
+            ground: the ground running it.
+        """
+        await ground.sleep(1.0)
+
+    run = GroundRun(edge, procedure)
+    run.tick(1)
+    edge.writes.append(("mock.gain", 2 * NS, 0.5))
+    run.tick(2)
+
+    assert edge.writes == [], "the tick took the downlink"
+    values, _ = run.ground.telemetry_datasets()["tlm/mock.gain"]
+    assert run.ground.failure is None
+    assert values.tolist() == [0.5]
+
+
 class TestEventRecording:
     """The events the edge reports, as the run file's `events/` group."""
 

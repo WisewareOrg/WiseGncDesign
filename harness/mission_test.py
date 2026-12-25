@@ -15,6 +15,7 @@ The `variants` fixture renders the other configurations a test needs from two te
 """
 
 import importlib
+import importlib.util
 import json
 import os
 import shutil
@@ -876,6 +877,32 @@ def test_a_scenario_file_that_raised_on_import_is_imported_afresh_once_fixed(
 
     (scenarios / "alpha.py").write_text(ALPHA.format(duration=1.0, body="pass"))
     [vehicle_class] = mission_tests(flown).values()
+    assert [name for name in vars(vehicle_class) if name.startswith("test_")] == ["test_MockFlight_python_alpha"]
+
+
+def test_a_scenario_defined_in_a_notebook_kernel_is_found_in_its_namespace(
+    tree: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """In a kernel, whose `__main__` has no file, the definition the reference names is the namespace's own.
+
+    The scenario file the reference names does not exist, so only the namespace can supply it.
+
+    Args:
+        tree: the tree.
+        tmp_path: where the kernel's definitions are written.
+        monkeypatch: makes the kernel's namespace `__main__`.
+    """
+    source = tmp_path / "kernel.py"
+    source.write_text(ALPHA.format(duration=1.0, body="pass"))
+    spec = importlib.util.spec_from_file_location("__main__", source)
+    assert spec is not None and spec.loader is not None
+    kernel = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(kernel)
+    kernel.__file__ = None  # ty: ignore[invalid-assignment]
+    monkeypatch.setitem(sys.modules, "__main__", kernel)
+
+    [vehicle_class] = mission_tests(mission()).values()
+
     assert [name for name in vars(vehicle_class) if name.startswith("test_")] == ["test_MockFlight_python_alpha"]
 
 

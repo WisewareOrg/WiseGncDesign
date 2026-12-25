@@ -24,7 +24,7 @@ from fsw.codegen.deployment import (
 )
 from fsw.codegen.dictionary import Dictionary
 from fsw.codegen.fpp_model import Instance, read
-from fsw.codegen.fpp_types import Gnc, Svc, _build, converter, named, parameters_from
+from fsw.codegen.fpp_types import Gnc, Svc, _build, _merged, converter, fields, named, parameters_from
 from fsw.mock import edited
 
 MOCK = """\
@@ -479,3 +479,57 @@ def test_a_loaded_contract_makes_tuples_only_for_the_names_it_adds(tmp_path: Pat
     fpp_types.load(_contract(tmp_path, "module MockHeld {\n  struct Fresh {\n    value: F64\n  }\n}\n"))
 
     assert set(fpp_types._STRUCTS) - before == {named("MockHeld.Fresh")}
+
+
+def test_fields_refuses_a_target_that_is_not_a_struct_s_tuple_naming_it(mock: SimpleNamespace) -> None:
+    """Planning a conversion into a component's telemetry tuple raises, naming the tuple.
+
+    Args:
+        mock: the mock's namespace.
+    """
+    with pytest.raises(ValueError, match="SpinnerTelemetry is not a struct's tuple"):
+        fields(mock.Reading, mock.SpinnerTelemetry)
+
+
+def test_a_struct_in_a_nested_module_resolves_by_its_qualified_name(tmp_path: Path) -> None:
+    """`named` walks each module of a qualified name, so a struct two modules deep is found.
+
+    Args:
+        tmp_path: where the contract is written.
+    """
+    fpp_types.load(
+        _contract(tmp_path, "module MockNested {\n  module Inner {\n    struct Deep {\n      v: F64\n    }\n  }\n}\n")
+    )
+
+    assert named("MockNested.Inner.Deep")._fields == ("v",)
+
+
+def test_a_later_contract_s_name_in_a_nested_module_an_earlier_one_made_joins_it(tmp_path: Path) -> None:
+    """Both contracts' structs resolve in the nested module they share.
+
+    Args:
+        tmp_path: where the contracts are written.
+    """
+    first, second = tmp_path / "first", tmp_path / "second"
+    first.mkdir()
+    second.mkdir()
+
+    fpp_types.load(
+        _contract(first, "module MockShared {\n  module Inner {\n    struct One {\n      v: F64\n    }\n  }\n}\n")
+    )
+    fpp_types.load(
+        _contract(second, "module MockShared {\n  module Inner {\n    struct Two {\n      w: F64\n    }\n  }\n}\n")
+    )
+
+    assert named("MockShared.Inner.One")._fields == ("v",)
+    assert named("MockShared.Inner.Two")._fields == ("w",)
+
+
+def test_merging_namespaces_keeps_the_value_the_held_one_has() -> None:
+    """A name both namespaces have keeps the held namespace's value, and the held namespace is left as it is."""
+    held = SimpleNamespace(shared="held", only_held=1)
+
+    merged = _merged(held, SimpleNamespace(shared="added", only_added=2))
+
+    assert vars(merged) == {"shared": "held", "only_held": 1, "only_added": 2}
+    assert vars(held) == {"shared": "held", "only_held": 1}

@@ -386,3 +386,45 @@ def test_each_tick_returns_each_actuator_command_its_gnc_sent_as_its_message(
         ticks.append(tick)
         assert adapter.tick((k + 1) * NS, {}) == {}
     assert ticks[1] is ticks[0]
+
+
+def test_a_tick_commands_and_copies_only_the_actuators_the_step_wrote() -> None:
+    """Of two actuator roles, a step writing one commands and copies that one alone.
+
+    No configuration has two actuator roles, so the adapter is given a mock deployment whose step
+    writes the transmit buffers a test names, and no F´ build is needed.
+    """
+    copied: list[str] = []
+    writes = {"a": 1 << 2, "b": 1 << 5}
+    adapter = object.__new__(Adapter)
+    adapter._outputs = tuple(
+        adapter_module._Output(bit, lambda role=role: copied.append(role), role, f"payload {role}")
+        for role, bit in writes.items()
+    )
+    messages: dict[str, Any] = {}
+    adapter._bound, adapter._inputs, adapter._commands = messages, (), {}
+    stepped = []
+
+    class MockDeployment:
+        """A deployment whose step writes what the test queued."""
+
+        def step(self, t_ns: int) -> int:
+            """The queued write.
+
+            Args:
+                t_ns: ns, the tick's time.
+
+            Returns:
+                The bits of the transmit buffers written.
+            """
+            return stepped.pop(0)
+
+    adapter._fsw = MockDeployment()  # ty: ignore[invalid-assignment]
+
+    stepped.append(writes["b"])
+    assert dict(adapter.tick(NS, messages)) == {"b": "payload b"}
+    assert copied == ["b"]
+
+    stepped.append(writes["a"] | writes["b"])
+    assert dict(adapter.tick(2 * NS, messages)) == {"a": "payload a", "b": "payload b"}
+    assert copied == ["b", "a", "b"]
