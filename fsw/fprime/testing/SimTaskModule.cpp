@@ -6,6 +6,15 @@
 
 namespace py = pybind11;
 
+namespace {
+
+//! Holds an Os::Task: pybind11 binds a class by its type_info, which F´'s -fno-rtti build of Os::Task does not emit.
+struct Task {
+    Os::Task task;
+};
+
+}  // namespace
+
 PYBIND11_MODULE(_sim_task, m) {
     m.doc() = "An Os::Task whose delegate is the deployment's SimTask, and F´'s static delay on it.";
 
@@ -13,14 +22,15 @@ PYBIND11_MODULE(_sim_task, m) {
         .value("INTENTIONAL", Os::Task::SuspensionType::INTENTIONAL)
         .value("UNINTENTIONAL", Os::Task::SuspensionType::UNINTENTIONAL);
 
-    py::class_<Os::Task>(m, "Task", "An Os::Task, never started.")
+    py::class_<Task>(m, "Task", "An Os::Task, never started.")
         .def(py::init<>())
         .def(
-            "suspend", [](Os::Task& task, Os::Task::SuspensionType type) { task.suspend(type); }, py::arg("type"),
+            "suspend", [](Task& held, Os::Task::SuspensionType type) { held.task.suspend(type); }, py::arg("type"),
             "Os::Task::suspend of the type.")
-        .def("resume", &Os::Task::resume, "Os::Task::resume.")
         .def(
-            "has_handle", [](Os::Task& task) { return task.getHandle() != nullptr; },
+            "resume", [](Task& held) { held.task.resume(); }, "Os::Task::resume.")
+        .def(
+            "has_handle", [](Task& held) { return held.task.getHandle() != nullptr; },
             "Whether Os::Task::getHandle gives a handle.");
 
     m.def(
