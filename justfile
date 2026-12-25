@@ -88,6 +88,26 @@ cpp-test:
     # source alike; it runs against the plain build in wise-ci's Python check and in the pytest job.
     LD_PRELOAD="$preload" uv run --no-sync pytest -k "not runs_end_to_end" \
         --deselect fsw/fprime/compile_flags_test.py::test_every_source_of_the_build_is_compiled_with_the_flags_of_its_kind
+    # DIAGNOSTIC, temporary: gcov's own reading of WiseFswModule.cpp lines 40-60 in each coverage data file.
+    gcov --version | sed -n 1p; c++ --version | sed -n 1p
+    find fsw/fprime/build-fprime-automatic-native -name 'WiseFswModule.cpp.gc*' -printf '%p %s\n'
+    find fsw/fprime/build-fprime-automatic-native -name 'WiseFswModule.cpp.gcda' | while read -r data; do
+        echo "== $data"
+        (cd "$(dirname "$data")" && gcov -t -f -b -o . "$(basename "$data")" 2>&1) | uv run --no-sync python -c '
+    import re, sys
+    show, last = False, 0
+    for line in sys.stdin:
+        if ":Source:" in line:
+            show = line.rstrip().endswith("WiseFswModule.cpp")
+        if not show:
+            continue
+        m = re.match(r"^\s*[^:]*:\s*(\d+):", line)
+        if m:
+            last = int(m.group(1))
+        if 40 <= last <= 60:
+            print(line, end="")
+    '
+    done || true
     # The later checks import the extensions in an uninstrumented interpreter, which an instrumented build aborts, so the
     # build is redone plain; the instrumented objects' coverage notes stay beside them for gcovr.
     build=fsw/fprime/build-fprime-automatic-native
