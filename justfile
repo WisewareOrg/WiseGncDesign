@@ -27,7 +27,7 @@ fsw:
     gxx_bin="$(mise where conda:gxx)/bin"
     export CC="$gxx_bin/gcc" CXX="$gxx_bin/g++"
     if [ ! -f "$build/CMakeCache.txt" ]; then
-        (cd fsw/fprime && uv run --no-sync fprime-util generate --force -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DPython_EXECUTABLE="$(uv run --no-sync python -c 'import sys; print(sys.executable)')")
+        (cd fsw/fprime && uv run --no-sync fprime-util generate --force -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DPython_EXECUTABLE="$(uv run --no-sync python -c 'import sys; print(sys.executable)')")
     fi
     # F´ reruns its version command only when its outputs are missing, so remove them to restamp.
     rm -f "$build"/versions/version.{hpp,cpp,json}
