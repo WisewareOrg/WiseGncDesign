@@ -145,7 +145,7 @@ How to take part is the [organization contributing guide](https://github.com/Wis
 `just --list` shows every recipe with its description. `.github/workflows/wise-ci.yml` runs every
 shared check through the one entry, `uv run --locked wise-ci` (`just check` runs it locally), pinned by
 commit in `pyproject.toml`; each check's behaviour, and the keys of `wise-ci.toml`, are in
-[wise-ci's README](https://github.com/WisewareOrg/wise-ci/blob/db2b937a4635c007cbdcae060fbc1f716a8dd985/README.md).
+[wise-ci's README](https://github.com/WisewareOrg/wise-ci/blob/07e54d8251989d494472b1ed68184cf934c65c8b/README.md).
 Its C and C++ check runs `just cpp-test` under the sanitizers and coverage: the F´ build and the unit, integration and
 contract tests, which writes the type stubs its Python check reads; the notebooks' Monte Carlo and parity runs are
 not part of it. Its Python check measures every test but those runs, the system tier `wise-ci.toml` states, which it

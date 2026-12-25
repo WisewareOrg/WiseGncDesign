@@ -4397,7 +4397,7 @@ wheels = [
 [[package]]
 name = "wise-ci"
 version = "0"
-source = { git = "https://github.com/WisewareOrg/wise-ci?rev=db2b937a4635c007cbdcae060fbc1f716a8dd985#db2b937a4635c007cbdcae060fbc1f716a8dd985" }
+source = { git = "https://github.com/WisewareOrg/wise-ci?rev=07e54d8251989d494472b1ed68184cf934c65c8b#07e54d8251989d494472b1ed68184cf934c65c8b" }
 dependencies = [
     { name = "doorstop" },
     { name = "interrogate" },
@@ -4493,7 +4493,7 @@ dev = [
     { name = "hatchling" },
     { name = "memray", specifier = ">=1.21.0" },
     { name = "pytest-xdist", specifier = ">=3.6" },
-    { name = "wise-ci", git = "https://github.com/WisewareOrg/wise-ci?rev=db2b937a4635c007cbdcae060fbc1f716a8dd985" },
+    { name = "wise-ci", git = "https://github.com/WisewareOrg/wise-ci?rev=07e54d8251989d494472b1ed68184cf934c65c8b" },
 ]
 fprime = [
     { name = "fprime-toolchain", editable = "fsw/fprime" },
