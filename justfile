@@ -79,8 +79,7 @@ cpp-test:
     just _sync
     # compile_flags_test reads the build's compile commands, which the measured run's environment flags give every
     # source alike; it runs against the plain build in wise-ci's Python check and in the pytest job.
-    # One process: a worker that xdist ends without a normal exit leaves its coverage counts unwritten.
-    LD_PRELOAD="$preload" uv run --no-sync pytest -n 0 -k "not runs_end_to_end" \
+    LD_PRELOAD="$preload" uv run --no-sync pytest -k "not runs_end_to_end" \
         --deselect fsw/fprime/compile_flags_test.py::test_every_source_of_the_build_is_compiled_with_the_flags_of_its_kind
     # The later checks import the extensions in an uninstrumented interpreter, which an instrumented build aborts, so the
     # build is redone plain; the instrumented objects' coverage notes stay beside them for gcovr.
@@ -88,6 +87,3 @@ cpp-test:
     uv run --no-sync cmake -DCMAKE_C_FLAGS= -DCMAKE_CXX_FLAGS= -DCMAKE_EXE_LINKER_FLAGS= \
         -DCMAKE_SHARED_LINKER_FLAGS= -DCMAKE_MODULE_LINKER_FLAGS= "$build"
     uv run --no-sync cmake --build "$build" --target _wise_fsw
-    ldd lab/_wise_fsw_WheelSpinning*.so | grep -i "asan\|gcov" || true
-    uv run --no-sync python -X faulthandler -c "import lab, importlib; importlib.import_module('lab._wise_fsw_WheelSpinning'); print('import ok')"
-    uv run --locked coverage run --rcfile=/dev/null -m pytest -n 0 --collect-only -q -o python_files=*_test.py 2>&1 | tail -15
