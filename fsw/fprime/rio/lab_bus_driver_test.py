@@ -252,8 +252,3 @@ def test_a_command_that_does_not_fit_its_transmit_buffer_ends_its_flight_with_f_
         fsw.transmit_buffer(port, len(serialize(command)) + change)
 
     _assert_ended_with_fatal(_ended_by(partial(fsw.step, NS)), _DRIVER)
-
-
-def test_seed_passes_only_under_the_sanitizer_runtime() -> None:
-    """Seed, scratch only: fails wherever the AddressSanitizer runtime is not preloaded."""
-    assert "libasan" in os.environ.get("LD_PRELOAD", "")
