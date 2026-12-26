@@ -25,7 +25,6 @@ from fsw.codegen.deployment import (
     fpp_files,
     fprime_configurations,
     gnc_instances,
-    main,
     render,
     tick_period,
 )
@@ -274,34 +273,11 @@ def test_every_algorithm_s_fpp_is_in_the_contract_with_or_without_an_f_prime_com
     )
 
 
-def test_the_renderer_renders_and_names_every_f_prime_configuration_of_both_contracts(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """`python -m fsw.codegen.deployment <dir>` prints a line per configuration it renders, alone.
-
-    Each line is the configuration, a tab, and its GNC sub-topology's path; the repository's
-    contract's and the test mocks' F´ configurations are each rendered into `<dir>/<name>/`.
-
-    Args:
-        tmp_path: the directory.
-        capsys: reads what the renderer prints.
-    """
-    main([str(tmp_path)])
-
-    expected = [
-        f"{name}\t{contract.gnc / f'{name}.fpp'}"
-        for contract in (CONTRACT, MOCK)
-        for name in fprime_configurations(contract=contract)
-    ]
-    assert expected
-    assert capsys.readouterr().out.splitlines() == expected
-    for line in expected:
-        name = line.split("\t")[0]
-        assert (tmp_path / name / f"{name}Fsw.fpp").is_file(), name
-
-
 def test_the_renderer_run_as_a_script_prints_and_renders_what_main_does(tmp_path: Path) -> None:
     """`python -m fsw.codegen.deployment <dir>`, as the F´ build runs it, prints a line per configuration it renders.
+
+    Each line is the configuration, a tab, and its GNC sub-topology's path, alone; the repository's contract's and the
+    test mocks' F´ configurations are each rendered into `<dir>/<name>/`.
 
     Args:
         tmp_path: the directory.
