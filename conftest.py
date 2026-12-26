@@ -537,8 +537,6 @@ def allocation_trace(tmp_path_factory: pytest.TempPathFactory) -> None:
     """
     from lab.power_cycle import built
 
-    if hasattr(ctypes.CDLL(None), "__asan_init"):
-        pytest.skip("AddressSanitizer's operator new does not call the malloc memray hooks; the coverage run measures")
     import memray
 
     configuration = next((c for c in fprime_configurations() if built(c)), None)
