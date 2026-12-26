@@ -50,7 +50,8 @@ import time
 from pathlib import Path
 
 LOCK_FD = 9
-STATE_DIR = f"/tmp/claude-{os.geteuid()}"  # noqa: S108 -- fixed, not TMPDIR's: one lock for every session on the host; 0700, refused unless an owned non-link dir
+# A fixed path, not TMPDIR's: one lock for every session on the host; mode 0700, refused unless an owned directory.
+STATE_DIR = f"/tmp/claude-{os.geteuid()}"  # noqa: S108 -- one lock for every session on the host, as above
 LOCK_PATH = f"{STATE_DIR}/test-run.lock"
 FLOOR_KIB = 6 * 1024 * 1024
 DEFAULT_BUDGET_S = 1800
