@@ -42,7 +42,7 @@ jobs:
           add_shims_to_path: false
       # ty reads the F´ build's generated stubs and extensions, so the build comes first.
       - run: just _sync
-      - uses: WisewareOrg/wise-ci/check-python@524cece5f888d7b894442cf5ccbdf59f921db4d5
+      - uses: WisewareOrg/wise-ci/check-python@e109e4be4ada03aa465c8468f5800b66becd4117
 
   pytest:
     name: pytest
@@ -115,7 +115,7 @@ jobs:
         with:
           persist-credentials: false
       # docs/decisions/ agrees with its index, and every ADR citation pins the ADR's current rev.
-      - uses: WisewareOrg/wise-ci/check-adrs@524cece5f888d7b894442cf5ccbdf59f921db4d5
+      - uses: WisewareOrg/wise-ci/check-adrs@e109e4be4ada03aa465c8468f5800b66becd4117
 
   code-standard:
     name: code-standard
