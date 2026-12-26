@@ -27,7 +27,7 @@ void GroundLink::start() {
 
 // NOLINTNEXTLINE(readability-identifier-naming) -- the name F´'s autocoder generates for this port or command handler
 Drv::ByteStreamStatus GroundLink::send_handler(FwIndexType, Fw::Buffer& sendBuffer) {
-    FW_ASSERT(this->m_bytes + sendBuffer.getSize() <= BYTES, static_cast<FwAssertArgType>(this->m_bytes));
+    FW_ASSERT(sendBuffer.getSize() <= BYTES - this->m_bytes, static_cast<FwAssertArgType>(this->m_bytes));
     (void)std::memcpy(&this->m_downlink.getElements()[this->m_bytes], sendBuffer.getData(), sendBuffer.getSize());
     this->m_bytes += sendBuffer.getSize();
     return Drv::ByteStreamStatus::OP_OK;
