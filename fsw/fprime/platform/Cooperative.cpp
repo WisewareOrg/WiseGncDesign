@@ -25,13 +25,18 @@ void Cooperative::addTask(Os::Task* task) {
 }
 
 void Cooperative::removeTask(Os::Task* task) {
-    // The bounds on i and kept let -Warray-bounds see the subscripts stay inside the arrays.
     FW_ASSERT(this->m_drainedCount == this->m_taskCount, static_cast<FwAssertArgType>(this->m_drainedCount));
+    FW_ASSERT(this->m_taskCount <= CAPACITY, static_cast<FwAssertArgType>(this->m_taskCount));
+    // The loop is bounded by CAPACITY and kept never passes i, so no subscript leaves the arrays whatever the count
+    // holds. The elements are indexed directly: operator[]'s assert may return, and through it -Warray-bounds sees kept
+    // reach CAPACITY.
+    Fw::Array<Os::Task*, CAPACITY>::Elements& tasks = this->m_tasks.getElements();
+    Fw::Array<Os::Queue*, CAPACITY>::Elements& drained = this->m_drained.getElements();
     FwSizeType kept = 0;
-    for (FwSizeType i = 0; i < this->m_taskCount && i < CAPACITY && kept < CAPACITY; i++) {
-        if (this->m_tasks[i] != task) {
-            this->m_drained[kept] = this->m_drained[i];
-            this->m_tasks[kept++] = this->m_tasks[i];
+    for (FwSizeType i = 0; i < CAPACITY; i++) {
+        if (i < this->m_taskCount && tasks[i] != task) {
+            drained[kept] = drained[i];
+            tasks[kept++] = tasks[i];
         }
     }
     this->m_taskCount = kept;
