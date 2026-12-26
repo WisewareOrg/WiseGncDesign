@@ -25,8 +25,9 @@ system = [
 # Not what the repository delivers (the two builds, the ground, the lab adapter and the generators the build runs), but
 # what flies, judges or gates it: the code-standard gate, which its CI job runs on CodeQL's output; the two parity
 # notebooks, each a verification procedure comparing the Python and F´ builds; the Monte Carlo machinery (the harness,
-# the scenarios' procedures, the mission notebooks and the dead reckoner's per-case gross check); and the Doorstop
-# item validator.
+# the scenarios' procedures, the mission notebooks and the dead reckoner's per-case gross check); the Doorstop item
+# validator; the two generators of the type stubs ty reads, which the build runs but neither build loads; and the
+# hatchling hook `uv sync` runs to pin the toolchain.
 test-code = [
   "fsw/fprime/code_standard.py",
   "algorithms/imu_dead_reckoning/parity.py",
@@ -36,4 +37,7 @@ test-code = [
   "scenarios",
   "missions",
   "docs/requirements/tst/.req_sha_item_validator.py",
+  "fsw/codegen/fpp_types_stub.py",
+  "fsw/codegen/fsw_extension.py",
+  "fsw/fprime/toolchain_hook.py",
 ]

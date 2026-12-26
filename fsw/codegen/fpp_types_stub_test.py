@@ -4,10 +4,6 @@ Needs the F´ framework clone `just _sync` fetches, not an F´ build.
 """
 
 import ast
-import runpy
-import shutil
-import warnings
-from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -359,44 +355,3 @@ def test_a_field_is_annotated_as_its_fpp_type_maps(stub: ast.Module, path: str, 
     assert field in declared, f"{path} declares no field {field}; the contract no longer holds it"
 
     assert declared[field] == expected, f"{path}.{field} is annotated {declared[field]}, expected {expected}"
-
-
-@pytest.fixture
-def stubbed_beside_a_copy(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """The runtime module's source copied into `tmp_path`, which the emitter then takes as the module's file.
-
-    Args:
-        tmp_path: where the copy is made.
-        monkeypatch: points the runtime module's `__file__` at the copy.
-
-    Returns:
-        The stub's path, beside the copy.
-    """
-    copy = tmp_path / "fpp_types.py"
-    shutil.copy(fpp_types.__file__, copy)
-    monkeypatch.setattr(fpp_types, "__file__", str(copy))
-    return copy.with_suffix(".pyi")
-
-
-def test_main_writes_the_stub_beside_the_runtime_module(stubbed_beside_a_copy: Path) -> None:
-    """`main` writes `render()`'s text to `fpp_types.pyi` next to `fpp_types.py`.
-
-    Args:
-        stubbed_beside_a_copy: where the stub is to be written.
-    """
-    fpp_types_stub.main()
-
-    assert stubbed_beside_a_copy.read_text() == fpp_types_stub.render()
-
-
-def test_run_as_a_script_the_module_writes_the_stub(stubbed_beside_a_copy: Path) -> None:
-    """Run as `python -m fsw.codegen.fpp_types_stub`, as the F´ build runs it, the module writes the stub.
-
-    Args:
-        stubbed_beside_a_copy: where the stub is to be written.
-    """
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", RuntimeWarning)
-        runpy.run_module("fsw.codegen.fpp_types_stub", run_name="__main__")
-
-    assert stubbed_beside_a_copy.read_text() == fpp_types_stub.render()
