@@ -110,7 +110,7 @@ void boot(const std::string& prm_path, const std::vector<FwPrmIdType>& parameter
     // Valid variant: the seed's byte, cleared before the first pump.
     U8 seeded = 0;
     Fw::Buffer frame(&seeded, 1);
-    (void)WiseFsw::groundLink.get_send_InputPort(0)->invoke(frame);
+    (void)WiseFsw::groundLink.send_handlerBase(0, frame);
     WiseFsw::groundLink.clearDownlink();
     std::string invalid;
     for (const FwPrmIdType id : parameter_ids) {
