@@ -47,7 +47,6 @@ void Cooperative::registerQueue(Os::Queue* queue) {
     // Runs from initComponents, where a failing FW_ASSERT returns in Release: a queue past CAPACITY is refused, and
     // addTask, which runs once the assert's route is connected, asserts on the refusal.
     const bool room = this->m_queueCount < CAPACITY;
-    FW_ASSERT(room, static_cast<FwAssertArgType>(this->m_queueCount));
     if (room) {
         this->m_queues[this->m_queueCount++] = queue;
     } else {
