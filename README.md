@@ -149,6 +149,11 @@ commit in `pyproject.toml`; each check's behaviour, and the keys of `wise-ci.tom
 Its C and C++ check runs `just cpp-test` twice, under the sanitizers in a fresh checkout and with coverage in the tree:
 the F´ build and the unit, integration and contract tests, which writes the type stubs its Python check reads; the
 notebooks' Monte Carlo and parity runs are not part of it. The same command builds its C and C++ CodeQL analysis.
+Both runs build the deployment unoptimised, as CMake's `Debug`, so gcov counts the lines and branches the source has
+rather than what `-O3` made of them; the command then rebuilds it plain as `Release`, the build `just fsw` makes
+everywhere else, which the later checks read and the CodeQL analysis reads beside the `Debug` one. The warnings of
+`-Wall` that need optimisation (`-Warray-bounds`, `-Wmaybe-uninitialized`) fire only in the `Release` build, where F´'s
+validation set makes them errors.
 Its Python check measures every test but those runs, the system tier `wise-ci.toml` states, which it
 runs apart, unmeasured. `.github/workflows/checks.yml` holds what the entry does not run: the suite, the Python path with no
 F´ build, and `code-standard` (CodeQL over the flight C++, judged against

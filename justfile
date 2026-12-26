@@ -18,8 +18,8 @@ _environment:
     uv sync --locked --group sim --group notebooks --group fprime
     uv run --no-sync python -m ipykernel install --sys-prefix --name wise-gnc-design --display-name "WiseGncDesign"
 
-# Build each configuration's F´ deployment into lab: its Python extension and its dictionary, and the type stubs ty reads.
-fsw:
+# Build each configuration's F´ deployment into lab: its Python extension and its dictionary, and the type stubs ty reads; `build_type` is CMake's.
+fsw build_type="Release":
     #!/usr/bin/env bash
     set -euo pipefail
     build=fsw/fprime/build-fprime-automatic-native
@@ -27,7 +27,10 @@ fsw:
     gxx_bin="$(mise where conda:gxx)/bin"
     export CC="$gxx_bin/gcc" CXX="$gxx_bin/g++"
     if [ ! -f "$build/CMakeCache.txt" ]; then
-        (cd fsw/fprime && uv run --no-sync fprime-util generate --force -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DPython_EXECUTABLE="$(uv run --no-sync python -c 'import sys; print(sys.executable)')")
+        (cd fsw/fprime && uv run --no-sync fprime-util generate --force -DCMAKE_BUILD_TYPE={{build_type}} -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DPython_EXECUTABLE="$(uv run --no-sync python -c 'import sys; print(sys.executable)')")
+    elif ! grep -qxE 'CMAKE_BUILD_TYPE:[A-Z]+={{build_type}}' "$build/CMakeCache.txt"; then
+        # In place: `generate --force` purges the tree, and with it the coverage notes gcovr reads.
+        uv run --no-sync cmake -DCMAKE_BUILD_TYPE={{build_type}} "$build"
     fi
     # F´ reruns its version command only when its outputs are missing, so remove them to restamp.
     rm -f "$build"/versions/version.{hpp,cpp,json}
@@ -69,7 +72,7 @@ fly notebook *args: fsw
 check:
     uv run --locked wise-ci
 
-# The tests wise-ci's C and C++ check builds and measures under the sanitizers and coverage: the F´ build and the unit, integration and contract tests, never the notebooks' Monte Carlo and parity runs.
+# The tests wise-ci's C and C++ check builds unoptimised and measures under the sanitizers and coverage: the F´ build and the unit, integration and contract tests, never the notebooks' Monte Carlo and parity runs.
 cpp-test:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -83,14 +86,15 @@ cpp-test:
     # would make every later uninstrumented interpreter that imports them abort; the F´ build takes them.
     env -u CFLAGS -u CXXFLAGS -u LDFLAGS just _environment
     rm -f fsw/fprime/build-fprime-automatic-native/CMakeCache.txt
-    just fsw
+    # Unoptimised, so gcov counts the lines and branches the source has, not what -O3 made of them.
+    just fsw Debug
     # compile_flags_test reads the build's compile commands, which the measured run's environment flags give every
     # source alike; it runs against the plain build in wise-ci's Python check and in the pytest job.
     LD_PRELOAD="$preload" uv run --no-sync pytest -k "not runs_end_to_end" \
         --deselect fsw/fprime/compile_flags_test.py::test_every_source_of_the_build_is_compiled_with_the_flags_of_its_kind
     # The later checks import the extensions in an uninstrumented interpreter, which an instrumented build aborts, so the
-    # build is redone plain; the instrumented objects' coverage notes stay beside them for gcovr.
+    # build is redone plain, as `just fsw` builds it; the instrumented objects' coverage notes stay beside them for gcovr.
     build=fsw/fprime/build-fprime-automatic-native
     uv run --no-sync cmake -DCMAKE_C_FLAGS= -DCMAKE_CXX_FLAGS= -DCMAKE_EXE_LINKER_FLAGS= \
         -DCMAKE_SHARED_LINKER_FLAGS= -DCMAKE_MODULE_LINKER_FLAGS= "$build"
-    uv run --no-sync cmake --build "$build" --target _wise_fsw
+    just fsw
