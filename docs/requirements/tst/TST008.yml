@@ -15,11 +15,11 @@ references:
   type: file
 - keyword: def test_f_prime_stores_each_f64_value_scalar_or_array_as_set
   path: lab/boot_test.py
-  sha: e3e0fc2b25980521212de911269024302dc543aa73c88a1d10837f2ef928507b
+  sha: 61539403406164f128eb41aaadbd3ecd6dfa386c56979d2b5f7f1bd183f383b2
   type: file
 - keyword: def test_f_prime_reads_a_command_s_text_whole_at_239_and_240_bytes
   path: lab/boot_test.py
-  sha: e3e0fc2b25980521212de911269024302dc543aa73c88a1d10837f2ef928507b
+  sha: 61539403406164f128eb41aaadbd3ecd6dfa386c56979d2b5f7f1bd183f383b2
   type: file
 - keyword: def test_the_f_prime_build_reads_an_i16_argument_at_its_least_and_greatest_as_sent
   path: lab/link_test.py
@@ -45,7 +45,7 @@ references:
   path: fsw/fprime/fprime-tag
   sha: 58e17e7e5017be0a801c555cd55fac1f94fb00df6f845799c3cdb68323cad265
   type: file
-reviewed: dzVeQuRICAXRfhhelEF7iaM1oSl3dKJPJOXBZF-aZ4Q=
+reviewed: lOVQuUudUHSXNjRtB4kbUwU2WOme6DkRcdj-ax7W6QM=
 status: accepted
 text: |
   - **Given:** the flight software, booted, commanded within the requirement's operating limits.
