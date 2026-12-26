@@ -325,6 +325,23 @@ def _copy(configuration: str) -> FswExtension:
     return power_cycle(configuration)
 
 
+def _booted_copy(configuration: str, parameters: Mapping[str, Any], case: Path) -> FswExtension:
+    """A fresh copy of a configuration booted on parameters; skips without its build.
+
+    Args:
+        configuration: the configuration.
+        parameters: tuples to fly, by the instance's qualified name, over every algorithm's zero.
+        case: the directory the case's files are written in.
+
+    Returns:
+        The booted copy.
+    """
+    fsw = _copy(configuration)
+    record = _write_record({**_zero_parameters(configuration), **parameters}, case)
+    fsw.boot(_dat(record, configuration), _parameter_ids(configuration))
+    return fsw
+
+
 def _parameter_ids(configuration: str) -> list[int]:
     """Every parameter's ID in a configuration's dictionary, which `boot` holds valid.
 
@@ -364,10 +381,7 @@ def boot(tmp_path_factory: pytest.TempPathFactory) -> Callable[..., Booted]:
         Returns:
             The booted copy and its station.
         """
-        fsw = _copy(configuration)
-        case = tmp_path_factory.mktemp("case")
-        record = _write_record({**_zero_parameters(configuration), **parameters}, case)
-        fsw.boot(_dat(record, configuration), _parameter_ids(configuration))
+        fsw = _booted_copy(configuration, parameters, tmp_path_factory.mktemp("case"))
         return Booted(fsw, FprimeStation(fsw, Dictionary(_dictionary(configuration))))
 
     return boot_on
@@ -481,21 +495,86 @@ class Allocations(NamedTuple):
     by_operator_new: int
 
 
-@pytest.fixture
-def flight_allocations(tmp_path: Path) -> Callable[[Callable[[], object]], Allocations]:
-    """The allocations made while a function runs, traced by memray.
+def _read_allocations(capture: Path) -> Allocations:
+    """The allocations a memray capture holds, classified.
+
+    Args:
+        capture: the capture file.
+
+    Returns:
+        The flight software's allocations in it, and the count of all allocations by `operator new`.
+    """
+    import memray
+
+    found = []
+    by_operator_new = 0
+    with memray.FileReader(capture) as reader:
+        for record in reader.get_allocation_records():
+            if memray.AllocatorType(record.allocator).name in ("FREE", "MUNMAP", "PYMALLOC_FREE"):
+                continue
+            names = [frame[0] for frame in record.native_stack_trace()]
+            if names and names[0].startswith("operator new"):
+                by_operator_new += record.n_allocations
+            if frames := flight_frames(names):
+                found.append(f"{record.n_allocations} by " + " < ".join(frames[:4]))
+    return Allocations(found, by_operator_new)
+
+
+@pytest.fixture(scope="session")
+def allocation_trace(tmp_path_factory: pytest.TempPathFactory) -> None:
+    """Fails every allocation test of the run when the trace cannot see allocations, so none passes on no allocation.
+
+    Boots one fresh copy of the first built F´ configuration on zero parameters under memray. Boot allocates F´'s
+    queues through `malloc` and the pins' and pybind11's strings and vectors through `new`, so a trace that reads no
+    native F´ frame or sees no `new` has no verdict to give. What it answers depends on the build and the run, not on
+    the configuration.
 
     Skipped under AddressSanitizer, whose `operator new` takes memory from its own allocator and not from the
     `malloc` memray hooks, so the trace would see no `new`; the coverage run measures the same build without it.
 
     Args:
+        tmp_path_factory: makes the probe's case directory and trace.
+    """
+    from lab.power_cycle import built
+
+    if hasattr(ctypes.CDLL(None), "__asan_init"):
+        pytest.skip("AddressSanitizer's operator new does not call the malloc memray hooks; the coverage run measures")
+    import memray
+
+    configuration = next((c for c in fprime_configurations() if built(c)), None)
+    if configuration is None:
+        pytest.skip("no F´ build is present; run `just fsw`")
+    directory = tmp_path_factory.mktemp("probe")
+    capture = directory / "allocations.bin"
+    with memray.Tracker(capture, native_traces=True):
+        _booted_copy(configuration, {}, directory)
+    allocations = _read_allocations(capture)
+
+    missing = []
+    if not any(" by Fw::" in a or " by Os::" in a for a in allocations.flight):
+        missing.append(
+            f"no F´ frame among boot's {len(allocations.flight)} flight allocations, so the trace reads no native frame"
+        )
+    if allocations.by_operator_new == 0:
+        missing.append("no allocation by operator new, though the pins and pybind11 build strings and vectors there")
+    if missing:
+        pytest.fail(
+            f"the trace cannot see allocations in {configuration}'s boot: {'; '.join(missing)}:"
+            f" no allocation verdict in this run"
+        )
+
+
+@pytest.fixture
+def flight_allocations(tmp_path: Path, allocation_trace: None) -> Callable[[Callable[[], object]], Allocations]:
+    """The allocations made while a function runs, traced by memray.
+
+    Args:
         tmp_path: where each trace is written.
+        allocation_trace: holds that the trace sees allocations in this run, else skips or fails.
 
     Returns:
         A function taking a function of no arguments, running it, and giving what the trace recorded in it.
     """
-    if hasattr(ctypes.CDLL(None), "__asan_init"):
-        pytest.skip("AddressSanitizer's operator new does not call the malloc memray hooks; the coverage run measures")
     import memray
 
     captures = itertools.count()
@@ -512,18 +591,7 @@ def flight_allocations(tmp_path: Path) -> Callable[[Callable[[], object]], Alloc
         capture = tmp_path / f"allocations_{next(captures)}.bin"
         with memray.Tracker(capture, native_traces=True):
             run()
-        found = []
-        by_operator_new = 0
-        with memray.FileReader(capture) as reader:
-            for record in reader.get_allocation_records():
-                if memray.AllocatorType(record.allocator).name in ("FREE", "MUNMAP", "PYMALLOC_FREE"):
-                    continue
-                names = [frame[0] for frame in record.native_stack_trace()]
-                if names and names[0].startswith("operator new"):
-                    by_operator_new += record.n_allocations
-                if frames := flight_frames(names):
-                    found.append(f"{record.n_allocations} by " + " < ".join(frames[:4]))
-        return Allocations(found, by_operator_new)
+        return _read_allocations(capture)
 
     return traced
 

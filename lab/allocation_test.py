@@ -72,34 +72,3 @@ class TestTheDeploymentAllocatesNothingAfterItsFirstStep:
         )
         assert self.responses == ["OK"] * STEPS, "every step's command ran"
         assert self.downlinked == [True] * STEPS, "every step downlinked telemetry"
-
-
-def test_the_trace_sees_boot_s_allocations_by_malloc_and_by_new(
-    fsw: ModuleType,
-    prm: str,
-    parameter_ids: list[int],
-    flight_allocations: Callable[[Callable[[], object]], Allocations],
-) -> None:
-    """Boot allocates F´'s queues through `malloc`, and the pins' and pybind11's strings and vectors through `new`.
-
-    The control on the test above: there, no allocation means a step allocated nothing, not that
-    the trace read no native frame or saw no `new`. Boot makes no allocation under this repository's
-    own frames, so the table above holds that class. Skipped where the trace cannot see a `new`, as
-    the fixture says.
-
-    Args:
-        fsw: the test's copy of the deployment, not yet booted.
-        prm: the case's parameter file.
-        parameter_ids: every parameter's ID, which boot holds valid.
-        flight_allocations: the flight software's allocations while a function runs.
-    """
-    allocations = flight_allocations(lambda: fsw.boot(prm, parameter_ids))
-
-    assert any(" by Fw::" in a or " by Os::" in a for a in allocations.flight), (
-        f"boot's {len(allocations.flight)} flight allocations name no F´ frame, so the trace reads no native frame:"
-        f" {allocations.flight}"
-    )
-    assert allocations.by_operator_new > 0, (
-        "boot's trace holds no allocation by operator new, though the pins and pybind11 build strings and vectors"
-        " there, so the trace cannot see a new"
-    )
