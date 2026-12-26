@@ -168,7 +168,8 @@ class Adapter:
         if not written:
             return _NO_COMMANDS
         for output in self._outputs:
-            output.copy()
+            if output.bit & written:
+                output.copy()
         if written not in self._commands:
             self._commands[written] = MappingProxyType(
                 {output.role: output.payload for output in self._outputs if output.bit & written}
