@@ -110,7 +110,7 @@ void boot(const std::string& prm_path, const std::vector<FwPrmIdType>& parameter
     // Seed: one byte reaches GroundLink outside a round, as a sender wired outside the pump would send it.
     U8 seeded = 0;
     Fw::Buffer frame(&seeded, 1);
-    (void)WiseFsw::groundLink.get_send_InputPort(0)->invoke(frame);
+    (void)WiseFsw::groundLink.send_handlerBase(0, frame);
     std::string invalid;
     for (const FwPrmIdType id : parameter_ids) {
         Fw::ParamBuffer value;
