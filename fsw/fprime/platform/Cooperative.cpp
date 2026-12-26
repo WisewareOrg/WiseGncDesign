@@ -1,7 +1,5 @@
 #include "fsw/fprime/platform/Cooperative.hpp"
 
-#include <memory>
-
 #include "Fw/Types/Assert.hpp"
 
 static_assert(FW_OBJECT_NAMES == 1, "a queue is matched to the task that drains it by the component's name");
@@ -27,13 +25,17 @@ void Cooperative::addTask(Os::Task* task) {
 }
 
 void Cooperative::removeTask(Os::Task* task) {
-    // The bounds on i and kept let -Warray-bounds see the subscripts stay inside the arrays.
     FW_ASSERT(this->m_drainedCount == this->m_taskCount, static_cast<FwAssertArgType>(this->m_drainedCount));
+    FW_ASSERT(this->m_taskCount <= CAPACITY, static_cast<FwAssertArgType>(this->m_taskCount));
+    // Indexed unchecked: the assertion above bounds i and kept never passes i, where operator[]'s assert, which can
+    // return, makes the optimised build's -Warray-bounds see a subscript of CAPACITY.
+    Fw::Array<Os::Task*, CAPACITY>::Elements& tasks = this->m_tasks.getElements();
+    Fw::Array<Os::Queue*, CAPACITY>::Elements& drained = this->m_drained.getElements();
     FwSizeType kept = 0;
-    for (FwSizeType i = 0; i < this->m_taskCount && i < CAPACITY && kept < CAPACITY; i++) {
-        if (this->m_tasks[i] != task) {
-            this->m_drained[kept] = this->m_drained[i];
-            this->m_tasks[kept++] = this->m_tasks[i];
+    for (FwSizeType i = 0; i < this->m_taskCount; i++) {
+        if (tasks[i] != task) {
+            drained[kept] = drained[i];
+            tasks[kept++] = tasks[i];
         }
     }
     this->m_taskCount = kept;
@@ -56,7 +58,6 @@ const Os::Queue* Cooperative::pending() const {
 }
 
 const Os::Queue* Cooperative::pumpRound() {
-    const std::unique_ptr<U8> seeded(new U8(0));
     FW_ASSERT(this->m_taskCount <= CAPACITY);
     if (this->pending() == nullptr) {
         return nullptr;

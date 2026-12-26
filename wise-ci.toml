@@ -22,10 +22,18 @@ system = [
   "algorithms/wheel_spinner/notebooks_test.py",
   "missions/missions_test.py",
 ]
-# The code-standard gate, which its CI job runs on CodeQL's output; and the two parity notebooks, each a
-# verification procedure comparing the Python and F´ builds, not product: their system test runs them.
+# Not what the repository delivers (the two builds, the ground, the lab adapter and the generators the build runs), but
+# what flies, judges or gates it: the code-standard gate, which its CI job runs on CodeQL's output; the two parity
+# notebooks, each a verification procedure comparing the Python and F´ builds; the Monte Carlo machinery (the harness,
+# the scenarios' procedures, the mission notebooks and the dead reckoner's per-case gross check); and the Doorstop
+# item validator.
 test-code = [
   "fsw/fprime/code_standard.py",
   "algorithms/imu_dead_reckoning/parity.py",
   "algorithms/wheel_spinner/parity.py",
+  "algorithms/imu_dead_reckoning/gross_check.py",
+  "harness",
+  "scenarios",
+  "missions",
+  "docs/requirements/tst/.req_sha_item_validator.py",
 ]

@@ -229,9 +229,14 @@ def _settable(dictionary: Dictionary, array: bool) -> tuple[str, str, str, tuple
     return None
 
 
-@pytest.mark.parametrize("path", ["run_0000.prm.dat", "/run_0000.prm.dat"])
+@pytest.mark.parametrize(
+    "path", ["", "run_0000.prm.dat", "/run_0000.prm.dat"], ids=["empty", "relative", "in-the-root"]
+)
 def test_a_relative_path_or_one_in_the_root_is_refused(fsw: ModuleType, path: str, parameter_ids: list[int]) -> None:
-    """The sandbox is the file's directory, which is never the root, so neither path boots.
+    """The sandbox is the file's directory, which is never the root, so none of these paths boots.
+
+    An empty path is refused with the others: it is no absolute path, as `std::filesystem` and `pathlib` both count
+    it relative.
 
     Args:
         fsw: the test's copy.
@@ -264,7 +269,7 @@ def test_a_file_s_path_longer_than_f_prime_s_file_names_is_refused_before_loadin
     tmp_path: Path,
     prm: str,
     parameter_ids: list[int],
-    configuration: str,
+    dictionary_constants: dict[str, int],
     past: int,
     boots: bool,
 ) -> None:
@@ -275,12 +280,11 @@ def test_a_file_s_path_longer_than_f_prime_s_file_names_is_refused_before_loadin
         tmp_path: where the path is made.
         prm: the case's parameter file, copied to the path.
         parameter_ids: every parameter's ID, which boot holds valid.
-        configuration: the copy's configuration, whose dictionary gives `FileNameStringSize`.
+        dictionary_constants: the dictionary's constants, which include `FileNameStringSize`.
         past: how many bytes the path runs past the longest F´ holds.
         boots: whether the copy boots on it.
     """
-    constants = json.loads(dictionary_path(configuration).read_text())["constants"]
-    longest = next(c["value"] for c in constants if c["qualifiedName"] == "FileNameStringSize") - 1
+    longest = dictionary_constants["FileNameStringSize"] - 1
     path = _of_length(tmp_path, longest + past, "x")
     shutil.copyfile(prm, path)
 
