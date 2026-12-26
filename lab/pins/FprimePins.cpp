@@ -107,6 +107,11 @@ void boot(const std::string& prm_path, const std::vector<FwPrmIdType>& parameter
     g_prmPath = prm_path;
     g_prmDirectory = directory;
     WiseFsw::setupTopology(WiseFsw::TopologyState{g_prmPath.c_str(), g_prmDirectory.c_str()});
+    // Valid variant: the seed's byte, cleared before the first pump.
+    U8 seeded = 0;
+    Fw::Buffer frame(&seeded, 1);
+    (void)WiseFsw::groundLink.get_send_InputPort(0)->invoke(frame);
+    WiseFsw::groundLink.clearDownlink();
     std::string invalid;
     for (const FwPrmIdType id : parameter_ids) {
         Fw::ParamBuffer value;
