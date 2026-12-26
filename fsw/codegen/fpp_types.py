@@ -341,7 +341,7 @@ def _merged(held: SimpleNamespace, space: SimpleNamespace) -> SimpleNamespace:
         kept = getattr(held, name, None)
         if isinstance(value, SimpleNamespace) and isinstance(kept, SimpleNamespace):
             setattr(merged, name, _merged(kept, value))
-        elif kept is None:
+        else:
             setattr(merged, name, value)
     return merged
 

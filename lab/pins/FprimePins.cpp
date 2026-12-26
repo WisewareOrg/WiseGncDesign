@@ -89,7 +89,7 @@ void boot(const std::string& prm_path, const std::vector<FwPrmIdType>& parameter
         throw std::runtime_error("already booted: power-cycle by loading a fresh copy");
     }
     const std::string directory = prm_path.substr(0, prm_path.rfind('/'));
-    if (prm_path.front() != '/' || directory.empty()) {
+    if (!prm_path.empty() && (prm_path.front() != '/' || directory.empty())) {
         throw std::invalid_argument("the parameter file " + prm_path +
                                     " is not an absolute path in a directory below the root");
     }
