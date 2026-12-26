@@ -9,6 +9,7 @@ read, and the F´ build is loaded, only by the fixtures that need them.
 
 from __future__ import annotations
 
+import ctypes
 import itertools
 import os
 import subprocess
@@ -25,6 +26,8 @@ from fsw.codegen.fpp_model import Instance
 from fsw.mock import edited
 
 if TYPE_CHECKING:
+    from lab.fsw_extension import FswExtension
+
     from fsw.codegen.dictionary import Dictionary, EventRecord
     from fsw.codegen.fpp_model import Model, Struct
     from fsw.codegen.fpp_tuple import FppTuple
@@ -33,7 +36,6 @@ if TYPE_CHECKING:
     from ground.fprime_station import FprimeStation
     from ground.radio_edge import RadioEdge
     from lab import Adapter
-    from lab.fsw_extension import FswExtension
 
 
 _MOCK = Path(fsw.mock.__file__).with_name("Mock.fpp")
@@ -407,8 +409,39 @@ _TEST_EQUIPMENT_FRAMES = ("Pins::", "pybind11")
 """The pins' and pybind11's frames: test equipment, which may allocate."""
 
 
+def _function_name(frame: str) -> str:
+    """A frame's function from its qualified name on.
+
+    The demangler opens a template specialisation's name with its return type
+    (`void std::vector<...>::_M_range_insert<...>(...)`) and a thunk's with `... thunk to `; the qualified name
+    starts after the last space outside brackets before its parameter list or an `operator`.
+
+    Args:
+        frame: a frame's function, as memray names it.
+
+    Returns:
+        The function's qualified name, its parameters and qualifiers.
+    """
+    depth = 0
+    start = 0
+    for at, char in enumerate(frame):
+        if frame.startswith("operator", at) and (at == 0 or frame[at - 1] in ": "):
+            break
+        if char == "(" and depth == 0 and at > 0 and frame[at - 1] != " ":
+            break
+        if char in "<([":
+            depth += 1
+        elif char in ">)]":
+            depth -= 1
+        elif char == " " and depth == 0:
+            start = at + 1
+    return frame[start:]
+
+
 def flight_frames(frames: list[str]) -> list[str]:
     """An allocation's C++ frames when the flight software made it, innermost first; else none.
+
+    A frame's owner is read from its function's qualified name, after any return type the demangler puts first.
 
     Args:
         frames: the allocation's native stack, innermost first, each frame its function.
@@ -417,45 +450,62 @@ def flight_frames(frames: list[str]) -> list[str]:
         Its C++ frames past the libraries', when the first is not test equipment. Python's own
         allocations have no C++ frame.
     """
-    code = [f for f in frames if "::" in f and not f.startswith(_LIBRARY_FRAMES)]
-    return [] if not code or code[0].startswith(_TEST_EQUIPMENT_FRAMES) else code
+    code = [(f, name) for f in frames if "::" in (name := _function_name(f)) and not name.startswith(_LIBRARY_FRAMES)]
+    return [] if not code or code[0][1].startswith(_TEST_EQUIPMENT_FRAMES) else [f for f, _ in code]
+
+
+class Allocations(NamedTuple):
+    """What memray recorded while a function ran."""
+
+    flight: list[str]
+    """Each allocation the flight software made, as `<count> by <frame> < <caller> ...`, its innermost frames."""
+    by_operator_new: int
+    """The allocations whose innermost frame is `operator new`, whoever made them."""
 
 
 @pytest.fixture
-def flight_allocations(tmp_path: Path) -> Callable[[Callable[[], object]], list[str]]:
-    """Each allocation the flight software makes while a function runs, traced by memray.
+def flight_allocations(tmp_path: Path) -> Callable[[Callable[[], object]], Allocations]:
+    """The allocations made while a function runs, traced by memray.
+
+    Skipped under AddressSanitizer, whose `operator new` takes memory from its own allocator and not from the
+    `malloc` memray hooks, so the trace would see no `new`; the coverage run measures the same build without it.
 
     Args:
         tmp_path: where each trace is written.
 
     Returns:
-        A function taking a function of no arguments, running it, and giving each allocation the
-        flight software made in it as `<count> by <frame> < <caller> ...`, its innermost frames.
+        A function taking a function of no arguments, running it, and giving what the trace recorded in it.
     """
+    if hasattr(ctypes.CDLL(None), "__asan_init"):
+        pytest.skip("AddressSanitizer's operator new does not call the malloc memray hooks; the coverage run measures")
     import memray
 
     captures = itertools.count()
 
-    def traced(run: Callable[[], object]) -> list[str]:
+    def traced(run: Callable[[], object]) -> Allocations:
         """Runs the function with native stacks traced.
 
         Args:
             run: the function.
 
         Returns:
-            The flight software's allocations in it.
+            The flight software's allocations in it, and the count of all allocations by `operator new`.
         """
         capture = tmp_path / f"allocations_{next(captures)}.bin"
         with memray.Tracker(capture, native_traces=True):
             run()
         found = []
+        by_operator_new = 0
         with memray.FileReader(capture) as reader:
             for record in reader.get_allocation_records():
                 if memray.AllocatorType(record.allocator).name in ("FREE", "MUNMAP", "PYMALLOC_FREE"):
                     continue
-                if frames := flight_frames([frame[0] for frame in record.native_stack_trace()]):
+                names = [frame[0] for frame in record.native_stack_trace()]
+                if names and names[0].startswith("operator new"):
+                    by_operator_new += record.n_allocations
+                if frames := flight_frames(names):
                     found.append(f"{record.n_allocations} by " + " < ".join(frames[:4]))
-        return found
+        return Allocations(found, by_operator_new)
 
     return traced
 

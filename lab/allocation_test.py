@@ -11,7 +11,7 @@ from types import ModuleType
 
 import pytest
 
-from conftest import flight_frames
+from conftest import Allocations, flight_frames
 from ground.fprime_station import FprimeStation
 
 NS = 1_000_000_000
@@ -101,7 +101,7 @@ class TestTheDeploymentAllocatesNothingAfterItsFirstStep:
             self.downlinked.append(bool(self.station.decode([self.station.telemetry()])))
 
     def test_each_step_after_the_first_with_a_command_up_and_its_response_and_telemetry_down(
-        self, flight_allocations: Callable[[Callable[[], object]], list[str]]
+        self, flight_allocations: Callable[[Callable[[], object]], Allocations]
     ) -> None:
         """Each step after the first, with a command up and its response and telemetry down, allocates nothing.
 
@@ -112,22 +112,25 @@ class TestTheDeploymentAllocatesNothingAfterItsFirstStep:
 
         allocations = flight_allocations(self.uplink_and_step)
 
-        assert allocations == [], f"{len(allocations)} flight allocations after the first step: {allocations}"
+        assert allocations.flight == [], (
+            f"{len(allocations.flight)} flight allocations after the first step: {allocations.flight}"
+        )
         assert self.responses == ["OK"] * STEPS, "every step's command ran"
         assert self.downlinked == [True] * STEPS, "every step downlinked telemetry"
 
 
-def test_boot_allocations_are_attributed_to_the_flight_software(
+def test_the_trace_sees_boot_s_allocations_by_malloc_and_by_new(
     fsw: ModuleType,
     prm: str,
     parameter_ids: list[int],
-    flight_allocations: Callable[[Callable[[], object]], list[str]],
+    flight_allocations: Callable[[Callable[[], object]], Allocations],
 ) -> None:
-    """Boot allocates F´'s queues, and the trace names F´'s frames for them.
+    """Boot allocates F´'s queues through `malloc`, and the pins' and pybind11's strings and vectors through `new`.
 
     The control on the test above: there, no allocation means a step allocated nothing, not that
-    the trace read no native frame. Boot makes no allocation under this repository's own frames,
-    so the table above holds that class.
+    the trace read no native frame or saw no `new`. Boot makes no allocation under this repository's
+    own frames, so the table above holds that class. Skipped where the trace cannot see a `new`, as
+    the fixture says.
 
     Args:
         fsw: the test's copy of the deployment, not yet booted.
@@ -137,6 +140,11 @@ def test_boot_allocations_are_attributed_to_the_flight_software(
     """
     allocations = flight_allocations(lambda: fsw.boot(prm, parameter_ids))
 
-    assert any(" by Fw::" in a or " by Os::" in a for a in allocations), (
-        f"boot's {len(allocations)} allocations name no F´ frame, so the trace reads no native frame: {allocations}"
+    assert any(" by Fw::" in a or " by Os::" in a for a in allocations.flight), (
+        f"boot's {len(allocations.flight)} flight allocations name no F´ frame, so the trace reads no native frame:"
+        f" {allocations.flight}"
+    )
+    assert allocations.by_operator_new > 0, (
+        "boot's trace holds no allocation by operator new, though the pins and pybind11 build strings and vectors"
+        " there, so the trace cannot see a new"
     )

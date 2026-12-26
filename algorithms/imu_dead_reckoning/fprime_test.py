@@ -13,6 +13,7 @@ from Basilisk.architecture import messaging
 from scipy.spatial.transform import Rotation
 
 from algorithms.imu_dead_reckoning.imu_dead_reckoning import ImuDeadReckoner
+from conftest import Allocations
 from fsw.codegen.deployment import bus_port, configuration_model
 from fsw.codegen.fpp_types import Gnc
 from ground.fprime_station import FprimeStation
@@ -167,7 +168,7 @@ def test_a_navigating_step_allocates_nothing(
     decoded: Callable[[Any], list[tuple[str, int, Any]]],
     imu_bus: Callable[[np.ndarray, np.ndarray], list[tuple[int, bytes]]],
     wire: Callable[..., Callable[..., int]],
-    flight_allocations: Callable[[Callable[[], object]], list[str]],
+    flight_allocations: Callable[[Callable[[], object]], Allocations],
 ) -> None:
     """Commanded a state, nav propagates each step on its reading without allocating (docs/development-plan.md).
 
@@ -192,7 +193,9 @@ def test_a_navigating_step_allocates_nothing(
 
     allocations = flight_allocations(navigate)
 
-    assert allocations == [], f"{len(allocations)} flight allocations while nav propagated: {allocations}"
+    assert allocations.flight == [], (
+        f"{len(allocations.flight)} flight allocations while nav propagated: {allocations.flight}"
+    )
     assert station.responses() == [(1, "OK", None)], "the initNavState command ran"
     assert _latest(decoded(station))["nav.navState"] != "idle", "nav propagated"
 

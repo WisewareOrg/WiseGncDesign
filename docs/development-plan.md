@@ -66,7 +66,7 @@ and
 | `-fno-exceptions` and `-fno-rtti` | CPP-25; AV 208 |
 | F´'s and Eigen's headers are system headers | The stricter warnings stay off F´'s and Eigen's own code |
 | `fsw/fprime/compile_flags_test.py` | Each source is compiled with the flags of its kind, read from the commands ninja runs |
-| `lab/allocation_test.py`, and each algorithm's `fprime_test.py` with the `flight_allocations` fixture | No allocation by the flight software after its first step (CPP-1, JPL rule 5, Power of 10 rule 3) |
+| `lab/allocation_test.py`, and each algorithm's `fprime_test.py` with the `flight_allocations` fixture, judged in wise-ci's coverage run, whose build names every frame; in a `Release` build, which has no debug information, a failure is real and a pass does not see flight code inlined into the pins; skipped under AddressSanitizer, whose `operator new` memray cannot see | No allocation by the flight software after its first step (CPP-1, JPL rule 5, Power of 10 rule 3) |
 | CodeQL over the F´ build, with the queries `fsw/fprime/code_standard.qls` lists, judged by `fsw/fprime/code_standard.py` in the `code-standard` job ([ADR 0008 rev 2](decisions/0008-check-the-flight-cpp-against-its-standard-with-codeql-fprime-s-queries-and-the-cert-c-pack.md)) | The rules in *Rules CodeQL holds* below, as far as it says |
 | Review | Everything else: among it AV 180 for a conversion to `bool`, `++` or `--` on a type narrower than `int`, and a conversion a system header's template makes; FLP32-C beyond the reach *Rules CodeQL holds* states; AV 203 for unsigned wrap and floating point; an allocation by `new`, a container or an Eigen dynamic type, or on a path no test flies; the repository's own Eigen and capacity rules |
 
