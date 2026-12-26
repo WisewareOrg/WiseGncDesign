@@ -235,8 +235,8 @@ def _settable(dictionary: Dictionary, array: bool) -> tuple[str, str, str, tuple
 def test_a_relative_path_or_one_in_the_root_is_refused(fsw: ModuleType, path: str, parameter_ids: list[int]) -> None:
     """The sandbox is the file's directory, which is never the root, so none of these paths boots.
 
-    An empty path is refused with the others: it is no absolute path, as `std::filesystem` and `pathlib` both count
-    it relative.
+    An empty path is the path's singular input: no other row catches an implementation that lets it through. It is
+    refused with the others, being no absolute path, as `std::filesystem` and `pathlib` both count it relative.
 
     Args:
         fsw: the test's copy.
