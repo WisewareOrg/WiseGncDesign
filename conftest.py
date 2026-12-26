@@ -454,12 +454,16 @@ def flight_frames(frames: list[str]) -> list[str]:
 
 
 class Allocations(NamedTuple):
-    """What memray recorded while a function ran."""
+    """What memray recorded while a function ran.
+
+    Attributes:
+        flight: each allocation the flight software made, as `<count> by <frame> < <caller> ...`, its innermost
+            frames.
+        by_operator_new: the allocations whose innermost frame is `operator new`, whoever made them.
+    """
 
     flight: list[str]
-    """Each allocation the flight software made, as `<count> by <frame> < <caller> ...`, its innermost frames."""
     by_operator_new: int
-    """The allocations whose innermost frame is `operator new`, whoever made them."""
 
 
 @pytest.fixture
