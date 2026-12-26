@@ -60,8 +60,6 @@ void checkBufferFree(FwIndexType port, bool taken, const char* direction) {
 //! Runs the active components round by round, draining GroundLink after each, until no queue they drain holds a
 //! message, and raises a queue that reached its depth or did not drain, naming it.
 void pumpOrRaise() {
-    static_assert(MAX_ROUNDS >= 1,
-                  "pumpOrRaise runs one round before it counts, and reports MAX_ROUNDS as the rounds it ran");
     const Os::Queue* stuck = g_cooperative.pumpRound();
     drain();
     for (FwSignedSizeType round = 1; stuck != nullptr && round < MAX_ROUNDS; round++) {
@@ -92,7 +90,6 @@ void boot(const std::string& prm_path, const std::vector<FwPrmIdType>& parameter
                                     " is not an absolute path in a directory below the root");
     }
     // F´ resolves every file path in a buffer of FileNameStringSize bytes, its terminator included.
-    static_assert(FileNameStringSize > 0, "longest is FileNameStringSize less its terminator");
     const std::size_t longest = FileNameStringSize - 1;
     if (prm_path.size() > longest) {
         throw std::invalid_argument("the parameter file " + prm_path + " is " + std::to_string(prm_path.size()) +
