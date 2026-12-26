@@ -58,10 +58,8 @@ def test_an_uplink_reaches_the_dispatcher_whole_in_reads_of_at_most_one_pool_buf
     size = reads * read_bytes + extra
     overhead = len(_frame_of(wired_copy, 0))
     commands = math.ceil(size / (overhead + LONGEST_NAME))
-    names = [
-        (size - commands * overhead) // commands + (i < (size - commands * overhead) % commands)
-        for i in range(commands)
-    ]
+    each, longer = divmod(size - commands * overhead, commands) if commands else (0, 0)
+    names = [each + 1] * longer + [each] * (commands - longer)
     frames = b"".join(_frame_of(wired_copy, length) for length in names)
     assert len(frames) == size, f"{commands} commands make {len(frames)} bytes, not the row's {size}"
     assert commands < 10, f"{commands} commands between steps are past the operating limit of 9"
