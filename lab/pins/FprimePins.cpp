@@ -27,6 +27,10 @@ constexpr FwSignedSizeType MAX_ROUNDS = 1000;
 //! What the flight downlinked since Python last took it, copied from GroundLink as it fills.
 std::vector<U8> g_downlink;
 
+//! The parameter file the topology is set up with, and its directory; its teardown takes them too.
+std::string g_prmPath;
+std::string g_prmDirectory;
+
 //! Copies GroundLink's frames out and empties it.
 void drain() {
     Cdh::GroundLink& link = WiseFsw::groundLink;
@@ -62,8 +66,7 @@ void pumpOrRaise() {
     const Os::Queue* full = g_cooperative.full();
     if (full != nullptr) {
         throw std::runtime_error("queue " + std::string(full->getName().toChar()) + " reached its depth " +
-                                 std::to_string(full->getDepth()) +
-                                 ": a message past it is dropped or asserts");
+                                 std::to_string(full->getDepth()) + ": a message past it is dropped or asserts");
     }
     if (stuck != nullptr) {
         throw std::runtime_error("queue " + std::string(stuck->getName().toChar()) + " did not drain: messages left " +
@@ -94,7 +97,9 @@ void boot(const std::string& prm_path, const std::vector<FwPrmIdType>& parameter
     Os::init();
     Os::Task::registerTaskRegistry(&g_cooperative);
     Os::Queue::setRegistry(&g_cooperative);
-    WiseFsw::setupTopology(WiseFsw::TopologyState{prm_path.c_str(), directory.c_str()});
+    g_prmPath = prm_path;
+    g_prmDirectory = directory;
+    WiseFsw::setupTopology(WiseFsw::TopologyState{g_prmPath.c_str(), g_prmDirectory.c_str()});
     std::string invalid;
     for (const FwPrmIdType id : parameter_ids) {
         Fw::ParamBuffer value;
@@ -104,6 +109,12 @@ void boot(const std::string& prm_path, const std::vector<FwPrmIdType>& parameter
     }
     if (!invalid.empty()) {
         throw std::runtime_error("parameters " + invalid + " are not valid after loading " + prm_path);
+    }
+}
+
+void powerOff() {
+    if (g_booted) {
+        WiseFsw::teardown(WiseFsw::TopologyState{g_prmPath.c_str(), g_prmDirectory.c_str()});
     }
 }
 

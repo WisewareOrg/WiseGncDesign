@@ -10,7 +10,7 @@ import json
 from collections.abc import Callable
 from pathlib import Path
 from types import ModuleType
-from typing import Any, NamedTuple, Protocol
+from typing import Any, NamedTuple, Protocol, cast
 
 import numpy as np
 import pytest
@@ -25,7 +25,7 @@ from fsw.mock.mock_gnc import Sink, Source
 from fsw.python import FrameRunner
 from ground import parameters
 from ground.conftest import NS, GroundRun, TlmPacker, Write, sends
-from ground.fprime_station import FprimeStation
+from ground.fprime_station import FprimeStation, Pins
 from ground.radio_edge import RadioEdge
 from harness.mission import member_classes
 from harness.parity import channel_difference
@@ -140,7 +140,7 @@ def build(request: pytest.FixtureRequest, tmp_path: Path) -> Build:
     runner = FrameRunner("MockFrame", record, (Source, Sink), contract=MOCK)
     if request.param == "python":
         return PythonBuild(runner)
-    return FprimeBuild(FprimeStation(ModuleType("no_deployment"), runner.dictionary))
+    return FprimeBuild(FprimeStation(cast("Pins", ModuleType("no_deployment")), runner.dictionary))
 
 
 class TestDecodeContract:
@@ -155,7 +155,7 @@ class TestDecodeContract:
         """
         self.build = build
 
-    def test_every_write_comes_back_with_its_int64_tag_and_value(self):
+    def test_every_write_comes_back_with_its_int64_tag_and_value(self) -> None:
         """A channel's writes come back as int64 ns tags and values, one row per write."""
         drain = self.build.downlink([(LEVEL, 2 * NS, 1.5), (RECEIVED, 3 * NS, 4.0)])
 
@@ -168,7 +168,7 @@ class TestDecodeContract:
         assert decoded[RECEIVED].times.tolist() == [3 * NS], "another channel keeps its own tag"
         assert decoded[RECEIVED].values.tolist() == [4.0], "another channel keeps its own value"
 
-    def test_names_keeps_those_channels_and_no_other(self):
+    def test_names_keeps_those_channels_and_no_other(self) -> None:
         """`names` keeps the channels named, whatever their place in the drain."""
         drain = self.build.downlink([(LEVEL, NS, 1.0), (RECEIVED, NS, 2.0)])
 
@@ -177,7 +177,7 @@ class TestDecodeContract:
         assert list(decoded) == [RECEIVED], "only the named channel is decoded"
         assert decoded[RECEIVED].values.tolist() == [2.0], "the named channel keeps its value"
 
-    def test_several_drains_decode_together_oldest_first(self):
+    def test_several_drains_decode_together_oldest_first(self) -> None:
         """A channel's writes across drains come back in the order the drains are given."""
         first = self.build.downlink([(LEVEL, NS, 1.0)])
         second = self.build.downlink([(LEVEL, 2 * NS, 2.0)])
@@ -187,7 +187,7 @@ class TestDecodeContract:
         assert writes.times.tolist() == [NS, 2 * NS], "the older drain's tag comes first"
         assert writes.values.tolist() == [1.0, 2.0], "the older drain's value comes first"
 
-    def test_an_empty_drain_adds_nothing_and_no_drain_decodes_to_nothing(self):
+    def test_an_empty_drain_adds_nothing_and_no_drain_decodes_to_nothing(self) -> None:
         """An empty drain among others adds no write; only empty drains, or none, give `{}`."""
         empty = self.build.downlink([])
         full = self.build.downlink([(LEVEL, NS, 1.0)])
@@ -198,7 +198,7 @@ class TestDecodeContract:
         assert self.build.edge.decode([empty, empty]) == {}, "empty drains decode to no channel"
         assert self.build.edge.decode([]) == {}, "no drain decodes to no channel"
 
-    def test_the_channels_are_keyed_in_the_order_of_their_first_write_across_drains(self):
+    def test_the_channels_are_keyed_in_the_order_of_their_first_write_across_drains(self) -> None:
         """Channels whose names sort opposite to their first writes are keyed by first write."""
         first = self.build.downlink([(LEVEL, NS, 1.0)])
         second = self.build.downlink([(RECEIVED, 2 * NS, 2.0), (LEVEL, 2 * NS, 3.0)])
@@ -243,7 +243,7 @@ def flown(request: pytest.FixtureRequest, tmp_path: Path) -> Flown:
 class TestBothBuildsDownlinkAlike:
     """What the ground reads from each build flying one stimulus."""
 
-    def test_a_channel_written_twice_in_a_frame_downlinks_its_last_write(self, flown: Flown):
+    def test_a_channel_written_twice_in_a_frame_downlinks_its_last_write(self, flown: Flown) -> None:
         """`actuator.tally` comes down once per frame, at its last write, whatever wrote it.
 
         `actuator.mark` counts one, as a step does. A mark is uplinked before each of two ticks, and
@@ -266,7 +266,7 @@ class TestBothBuildsDownlinkAlike:
 class TestBothBuildsAnswerAlike:
     """What a `Ground` logs of a command it sends to each build."""
 
-    def test_a_command_the_ground_sends_is_logged_alike_on_both_builds(self, flown: Flown):
+    def test_a_command_the_ground_sends_is_logged_alike_on_both_builds(self, flown: Flown) -> None:
         """`actuator.mark` sent at the ground's first tick is answered `OK` by the end of the next frame.
 
         Args:
@@ -345,7 +345,7 @@ class TestBothBuildsDownlinkTheGnc:
         assert all(np.isfinite(values).all() for values in floats), "the stimulus keeps every float channel finite"
         assert not floats or any(np.any(values != 0) for values in floats), "the stimulus makes a float channel nonzero"
 
-    def test_each_gnc_channel_downlinks_alike_on_both_builds(self):
+    def test_each_gnc_channel_downlinks_alike_on_both_builds(self) -> None:
         """Both builds write the same channels, as many times and at the same times, with values within rounding."""
         python, fprime = self.decoded["python"], self.decoded["fprime"]
 

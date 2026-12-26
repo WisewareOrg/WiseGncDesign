@@ -436,6 +436,46 @@ def test_a_flight_judges_only_the_rungs_its_filter_names(project: pytest.Pyteste
     assert "SRS901" not in matrix
 
 
+def test_a_run_with_no_session_writes_no_report(project: pytest.Pytester) -> None:
+    """With no session pointer the judge removes and writes nothing; each rung errors naming the missing session.
+
+    Args:
+        project: the project.
+    """
+    (project.path / "monte_carlo" / "SESSION").unlink()
+
+    result = judge(project)
+
+    result.assert_outcomes(errors=3)
+    result.stdout.fnmatch_lines(["*no Monte Carlo session is active*"])
+    assert not list(project.path.rglob("matrix.md"))
+    assert not (project.path / "monte_carlo" / "s1").exists()
+
+
+def test_a_test_with_no_cell_for_a_requirement_has_no_row_for_it_and_a_dash_in_the_rollup(
+    project: pytest.Pytester,
+) -> None:
+    """A test judged on the attitude rung alone lists that rung; the rollup shows `—` for its other cells.
+
+    Args:
+        project: the project.
+    """
+    root = session(project)
+    write_cases(root)
+    narrow = "missions/nb/Test_vehicle/test_fsw_beta"
+    write_cases(root, node=narrow, nodeid="missions/nb.py::Test_vehicle::test_fsw_beta", flight=only("SRS901"))
+
+    judge(project).assert_outcomes(passed=3)
+
+    rows = [line for line in cell_matrix(project, "s1").splitlines() if line.startswith("| SRS")]
+    assert [row.split(" | ")[0] for row in rows] == ["| SRS901", "| SRS902", "| SRS903"]
+    narrow_rows = [line for line in (root / "report" / narrow / "matrix.md").read_text().splitlines() if "SRS9" in line]
+    assert [row.split(" | ")[0] for row in narrow_rows] == ["| SRS901"]
+    rollup = {line.split(" | ")[0]: line for line in (root / "report" / "matrix.md").read_text().splitlines()}
+    assert rollup["| SRS902"].count("—") == 1
+    assert rollup["| SRS901"].count("—") == 0
+
+
 def test_rungs_judged_on_separate_workers_share_the_matrix(project: pytest.Pytester) -> None:
     """Each analyzer's cells reach `matrix.md` when xdist spreads the analyzers over workers.
 
@@ -584,6 +624,30 @@ def test_the_notebook_judge_returns_the_matrix_lists_skipped_folders_and_plots_t
     assert Path(image.filename) == root / "report" / NODE / "SRS901.png"
     assert Path(image.filename).read_bytes().startswith(b"\x89PNG")
     assert "nb/Test_vehicle/test_fsw_alpha" in capsys.readouterr().out
+
+
+def test_the_notebook_judge_shows_a_rung_too_few_cases_show_as_not_judged_and_lists_no_skipped_folder(
+    project: pytest.Pytester,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Three cases found cannot show p = 0.8 at c = 0.5: the cell reads `not judged`, with no count.
+
+    Every recorded folder has its test file and its `flight.json`, so no skipped folder is listed.
+
+    Args:
+        project: the project.
+        monkeypatch: the monkeypatch fixture.
+        capsys: the capture fixture.
+    """
+    write_cases(session(project), missing=(3, 4), planned=5, flight=only("SRS901"))
+    monkeypatch.chdir(project.path)
+    monkeypatch.setattr(requirements_tree, "ROOT", project.path)
+
+    matrix = notebook.judge()
+
+    assert matrix.to_dict() == {"nb: vehicle / fsw_alpha": {"SRS901 SRS901": "not judged"}}
+    assert "Skipped folders" not in capsys.readouterr().out
 
 
 def test_a_flown_mission_is_judged_end_to_end(

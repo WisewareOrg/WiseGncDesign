@@ -130,7 +130,7 @@ class TestEventsDownlink:
         self.step = wired_copy.step
         self.drain = wired_copy.events
 
-    def test_the_first_frame_downlinks_boot_s_events_tagged_with_boot_s_time(self, pinned_tag: str):
+    def test_the_first_frame_downlinks_boot_s_events_tagged_with_boot_s_time(self, pinned_tag: str) -> None:
         """After boot and one step, the framework version event is down with the pinned F´ tag, tagged 0.
 
         Args:
@@ -145,7 +145,7 @@ class TestEventsDownlink:
         assert pinned_tag in version[0].text, "the version is the pinned F´ tag"
 
     @pytest.mark.parametrize("row", COMMANDS, ids=[row.label for row in COMMANDS])
-    def test_a_command_s_events_come_down_in_the_frame_that_ran_it_tagged_with_its_time(self, row: Raised):
+    def test_a_command_s_events_come_down_in_the_frame_that_ran_it_tagged_with_its_time(self, row: Raised) -> None:
         """A command's events are down after the step that ran it, in order, tagged with that step's time.
 
         Args:
@@ -165,7 +165,7 @@ class TestEventsDownlink:
             "its text is as F´ renders it"
         )
 
-    def test_an_event_the_default_filter_suppresses_does_not_come_down(self):
+    def test_an_event_the_default_filter_suppresses_does_not_come_down(self) -> None:
         """Boot registers opcodes at DIAGNOSTIC, which the default filter does not admit; none comes down."""
         self.step(FIRST)
 
@@ -176,7 +176,7 @@ class TestEventsDownlink:
         )
         assert "DIAGNOSTIC" not in {event.severity for event in events}, "nothing the filter suppresses comes down"
 
-    def test_a_frame_that_raises_no_event_downlinks_none(self):
+    def test_a_frame_that_raises_no_event_downlinks_none(self) -> None:
         """The step after the boot's, with nothing uplinked, leaves no event to come down and repeats none."""
         self.step(FIRST)
         assert self.drain(), "the first frame downlinked events"
@@ -185,7 +185,7 @@ class TestEventsDownlink:
 
         assert self.drain() == [], "a frame with no event downlinks none"
 
-    def test_the_ground_records_the_real_boot_events_in_its_datasets(self):
+    def test_the_ground_records_the_real_boot_events_in_its_datasets(self) -> None:
         """A `Ground` over the real station takes the boot's events into `events/`, the framework version at tag 0."""
 
         async def procedure(ground: Ground) -> None:

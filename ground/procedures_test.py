@@ -16,7 +16,7 @@ from wise_dynamics.basilisk.scenarios.leo500 import Leo500
 
 from fsw.codegen.dictionary import ChannelWrites, Dictionary, EventRecord
 from ground.conftest import GroundRun, sends, sends_noting_time
-from ground.procedures import CommandFailed, Ground
+from ground.procedures import CommandFailedError, Ground
 from harness.runs import read_run
 
 NS = 1_000_000_000
@@ -130,7 +130,7 @@ def edge(mock_dictionary: Dictionary) -> StubEdge:
     return StubEdge(mock_dictionary)
 
 
-def test_sleep_wakes_at_the_first_tick_at_or_after_its_duration(edge: StubEdge):
+def test_sleep_wakes_at_the_first_tick_at_or_after_its_duration(edge: StubEdge) -> None:
     """From t = 0 at 1 s ticks, `sleep(2.5)` resumes at t = 3 s, not before.
 
     Args:
@@ -156,7 +156,7 @@ def test_sleep_wakes_at_the_first_tick_at_or_after_its_duration(edge: StubEdge):
     assert seen == [3.0]
 
 
-def test_until_checks_now_then_each_tick_and_times_out_at_its_deadline(edge: StubEdge):
+def test_until_checks_now_then_each_tick_and_times_out_at_its_deadline(edge: StubEdge) -> None:
     """A condition already true passes at once; one never true raises at the tick its time runs out.
 
     The timeout is kept whole in `failure` and raised from the tick.
@@ -192,7 +192,7 @@ def test_until_checks_now_then_each_tick_and_times_out_at_its_deadline(edge: Stu
     assert run.ground.failure is raised.value
 
 
-def test_send_uplinks_the_command_by_name_and_returns_on_its_ok(edge: StubEdge):
+def test_send_uplinks_the_command_by_name_and_returns_on_its_ok(edge: StubEdge) -> None:
     """The command goes up by name under a fresh context, and its `OK` resumes the procedure.
 
     The command log holds the command, its arguments as JSON, and its response and time.
@@ -226,7 +226,7 @@ def test_send_uplinks_the_command_by_name_and_returns_on_its_ok(edge: StubEdge):
 
 def test_send_types_the_arguments_into_the_command_s_fpp_types_and_logs_them_as_plain_json(
     edge: StubEdge,
-):
+) -> None:
     """The edge gets an F32 as F32 holds it and an array as an array; the log holds plain JSON.
 
     The log keeps an array as a list and a numpy scalar as a float, as JSON writes them.
@@ -257,7 +257,7 @@ def test_send_types_the_arguments_into_the_command_s_fpp_types_and_logs_them_as_
 )
 def test_send_refuses_a_command_the_dictionary_cannot_type_before_uplink(
     edge: StubEdge, name: str, args: dict, error: type[BaseException], match: str
-):
+) -> None:
     """An unknown command, or arguments that do not fit, raise at `send`, and nothing goes up.
 
     Args:
@@ -275,7 +275,7 @@ def test_send_refuses_a_command_the_dictionary_cannot_type_before_uplink(
 
 def test_consecutive_commands_take_fresh_contexts_and_each_resumes_on_its_own_answer(
     edge: StubEdge,
-):
+) -> None:
     """Two sends uplink under contexts 1 and 2; an answer under another context resumes neither.
 
     Args:
@@ -302,8 +302,8 @@ def test_consecutive_commands_take_fresh_contexts_and_each_resumes_on_its_own_an
     ]
 
 
-def test_a_command_answered_other_than_ok_fails_the_procedure_naming_it(edge: StubEdge):
-    """A `VALIDATION_ERROR` raises `CommandFailed` naming the command and the response.
+def test_a_command_answered_other_than_ok_fails_the_procedure_naming_it(edge: StubEdge) -> None:
+    """A `VALIDATION_ERROR` raises `CommandFailedError` naming the command and the response.
 
     Args:
         edge: the stub edge.
@@ -311,7 +311,9 @@ def test_a_command_answered_other_than_ok_fails_the_procedure_naming_it(edge: St
     run = GroundRun(edge, sends("mock.setMode", mode="slow"))
     edge.answers.append((1, "VALIDATION_ERROR", "not in this mode"))
 
-    with pytest.raises(CommandFailed, match="mock.setMode was answered VALIDATION_ERROR: not in this mode") as raised:
+    with pytest.raises(
+        CommandFailedError, match="mock.setMode was answered VALIDATION_ERROR: not in this mode"
+    ) as raised:
         run.tick(1)
 
     assert raised.value.reason == "not in this mode"
@@ -326,7 +328,7 @@ def test_a_command_answered_other_than_ok_fails_the_procedure_naming_it(edge: St
 )
 def test_a_command_never_answered_times_out_when_its_wait_ends_and_not_before(
     edge: StubEdge, timeout_s: float, quiet: tuple[int, ...], raised_at: int
-):
+) -> None:
     """With no response, `send` raises at the first tick at or after its timeout, and not at an earlier one.
 
     Args:
@@ -345,7 +347,7 @@ def test_a_command_never_answered_times_out_when_its_wait_ends_and_not_before(
         run.tick(raised_at)
 
 
-def test_a_response_arriving_in_the_tick_the_wait_ends_ends_the_command_in_that_response(edge: StubEdge):
+def test_a_response_arriving_in_the_tick_the_wait_ends_ends_the_command_in_that_response(edge: StubEdge) -> None:
     """An answer at the tick the least wait runs out resumes the procedure there, and no timeout is raised.
 
     Args:
@@ -364,7 +366,7 @@ def test_a_response_arriving_in_the_tick_the_wait_ends_ends_the_command_in_that_
     )
 
 
-def test_every_downlinked_value_is_recorded_with_its_tag_in_order_and_tlm_reads_the_newest(edge: StubEdge):
+def test_every_downlinked_value_is_recorded_with_its_tag_in_order_and_tlm_reads_the_newest(edge: StubEdge) -> None:
     """Each channel's downlinked values land in `tlm/` and `tlm_t/` in order, the last tick's too.
 
     `tlm` reads nothing before the first value, then the channel's newest. A value downlinked
@@ -409,7 +411,7 @@ def test_every_downlinked_value_is_recorded_with_its_tag_in_order_and_tlm_reads_
     assert units == "s"
 
 
-def test_tlm_reads_a_channel_from_the_newest_downlink_holding_it(edge: StubEdge):
+def test_tlm_reads_a_channel_from_the_newest_downlink_holding_it(edge: StubEdge) -> None:
     """A channel absent from the ticks since its value keeps that value; another channel is its own.
 
     Args:
@@ -438,7 +440,7 @@ def test_tlm_reads_a_channel_from_the_newest_downlink_holding_it(edge: StubEdge)
     assert seen == [(None, None), (0.5, "fast"), (0.25, "fast"), (0.25, "fast")]
 
 
-def test_tlm_reads_the_last_value_written_of_a_channel_written_twice_in_one_downlink(edge: StubEdge):
+def test_tlm_reads_the_last_value_written_of_a_channel_written_twice_in_one_downlink(edge: StubEdge) -> None:
     """A channel written in two frames of one downlink reads as the later, and both are recorded.
 
     Args:
@@ -470,7 +472,7 @@ def test_tlm_reads_the_last_value_written_of_a_channel_written_twice_in_one_down
     np.testing.assert_array_equal(datasets["tlm_t/mock.gain"][0], [1.0, 2.0])
 
 
-def test_a_string_channel_is_recorded_with_its_units(edge: StubEdge):
+def test_a_string_channel_is_recorded_with_its_units(edge: StubEdge) -> None:
     """A string written reaches `tlm/` as its text, with the units its format gives.
 
     Args:
@@ -496,7 +498,7 @@ def test_a_string_channel_is_recorded_with_its_units(edge: StubEdge):
     assert units == "tag", "the recording carries the string channel's units"
 
 
-def test_polling_tlm_decodes_each_downlink_at_most_once_per_channel(edge: StubEdge):
+def test_polling_tlm_decodes_each_downlink_at_most_once_per_channel(edge: StubEdge) -> None:
     """A channel written once and polled every tick has each drain decoded once, not once per poll.
 
     The poll after the write reads the value, and every later poll reads it again without decoding
@@ -527,7 +529,7 @@ def test_polling_tlm_decodes_each_downlink_at_most_once_per_channel(edge: StubEd
     assert edge.drains_decoded <= drains, f"{edge.drains_decoded} drains decoded over {drains} drains polled"
 
 
-def test_a_period_that_is_not_a_whole_multiple_of_the_flight_software_s_is_refused(edge: StubEdge):
+def test_a_period_that_is_not_a_whole_multiple_of_the_flight_software_s_is_refused(edge: StubEdge) -> None:
     """A ground period that would tick between flight software ticks is refused, naming both.
 
     Args:
@@ -598,7 +600,7 @@ async def _commands_the_mock(ground: Ground) -> None:
 
 def test_the_record_is_the_same_whatever_the_ground_s_period_and_whether_it_stops(
     mock_dictionary: Dictionary,
-):
+) -> None:
     """A ground ticking every second without stopping, every second, or every 10 s, records alike.
 
     Every dataset of the run file, truth and telemetry, is equal row for row. The ground that does
@@ -635,7 +637,7 @@ def test_the_record_is_the_same_whatever_the_ground_s_period_and_whether_it_stop
             assert flown[name][1] == units
 
 
-def test_tlm_refuses_a_channel_the_dictionary_lacks(edge: StubEdge):
+def test_tlm_refuses_a_channel_the_dictionary_lacks(edge: StubEdge) -> None:
     """A mistyped channel raises `KeyError` naming it, rather than reading `None` forever.
 
     Args:
@@ -654,7 +656,7 @@ def test_tlm_refuses_a_channel_the_dictionary_lacks(edge: StubEdge):
         GroundRun(edge, procedure)
 
 
-def test_a_procedure_that_cannot_start_is_kept_whole(edge: StubEdge):
+def test_a_procedure_that_cannot_start_is_kept_whole(edge: StubEdge) -> None:
     """A procedure that does not take the ground fails at `Reset`, kept whole in `failure`.
 
     Args:
@@ -671,6 +673,93 @@ def test_a_procedure_that_cannot_start_is_kept_whole(edge: StubEdge):
         ground.Reset(0)
 
     assert ground.failure is raised.value
+
+
+def test_reading_a_channel_again_within_one_tick_gives_its_value_without_decoding_again(edge: StubEdge) -> None:
+    """A second `tlm` of a channel in the tick that read it returns the same value and decodes no drain.
+
+    Args:
+        edge: the stub edge.
+    """
+    seen = []
+    decoded = []
+
+    async def procedure(ground: Ground) -> None:
+        """Reads `mock.gain` twice at every tick, noting the drains decoded between the reads.
+
+        Args:
+            ground: the ground running it.
+        """
+        while True:
+            first = ground.tlm("mock.gain")
+            before = edge.drains_decoded
+            seen.append((first, ground.tlm("mock.gain")))
+            decoded.append(edge.drains_decoded - before)
+            await ground.sleep(1.0)
+
+    run = GroundRun(edge, procedure)
+    edge.writes.append(("mock.gain", NS, 0.5))
+    run.tick(1)
+
+    assert seen == [(None, None), (0.5, 0.5)]
+    assert decoded == [0, 0]
+
+
+def test_the_ground_s_truth_is_what_its_tracking_gives_at_the_time_it_is_asked(edge: StubEdge) -> None:
+    """`truth` returns the state the ground was built to read, read at each call.
+
+    Args:
+        edge: the stub edge.
+    """
+    state = {"r": np.zeros(3)}
+    seen = []
+
+    async def procedure(ground: Ground) -> None:
+        """Reads the truth at two ticks.
+
+        Args:
+            ground: the ground running it.
+        """
+        seen.append(ground.truth())
+        await ground.sleep(1.0)
+        seen.append(ground.truth())
+
+    ground = Ground(procedure, edge, lambda: dict(state), lambda: None)
+    ground.Reset(0)
+    ground.UpdateState(0)
+    state["r"] = np.ones(3)
+    ground.UpdateState(NS)
+
+    assert [{name: value.tolist() for name, value in truth.items()} for truth in seen] == [
+        {"r": [0.0, 0.0, 0.0]},
+        {"r": [1.0, 1.0, 1.0]},
+    ]
+
+
+def test_a_tick_after_the_procedure_returned_still_takes_the_downlink(edge: StubEdge) -> None:
+    """Once the procedure has returned, later ticks fail nothing and the run file keeps what they downlink.
+
+    Args:
+        edge: the stub edge.
+    """
+
+    async def procedure(ground: Ground) -> None:
+        """Waits one tick and returns.
+
+        Args:
+            ground: the ground running it.
+        """
+        await ground.sleep(1.0)
+
+    run = GroundRun(edge, procedure)
+    run.tick(1)
+    edge.writes.append(("mock.gain", 2 * NS, 0.5))
+    run.tick(2)
+
+    assert edge.writes == [], "the tick took the downlink"
+    values, _ = run.ground.telemetry_datasets()["tlm/mock.gain"]
+    assert run.ground.failure is None
+    assert values.tolist() == [0.5]
 
 
 class TestEventRecording:
@@ -708,7 +797,7 @@ class TestEventRecording:
         self.run.tick(*ticks)
         return self.run.ground.telemetry_datasets()
 
-    def test_every_event_is_recorded_in_downlink_order_with_its_tag_in_seconds(self):
+    def test_every_event_is_recorded_in_downlink_order_with_its_tag_in_seconds(self) -> None:
         """Each event is one row of the four `events/` datasets, in order, the last drain's included."""
         events = [
             EventRecord(NS, "mock.Numbers", "WARNING_LO", "a 1 b 2"),
@@ -744,7 +833,7 @@ class TestEventRecording:
             assert values.tolist() == [getattr(event, key) for event in events], f"events/{key} is one row per event"
             assert units == "", f"events/{key} has no units"
 
-    def test_a_run_with_no_event_has_no_events_group(self):
+    def test_a_run_with_no_event_has_no_events_group(self) -> None:
         """Telemetry alone gives its datasets and none under `events/`."""
         self.edge.writes.append(("mock.gain", NS, 0.5))
 
@@ -754,7 +843,7 @@ class TestEventRecording:
             "a run without events has the telemetry datasets only"
         )
 
-    def test_the_event_datasets_reach_the_run_file(self, tmp_path: Path):
+    def test_the_event_datasets_reach_the_run_file(self, tmp_path: Path) -> None:
         """Two events written through the run-file writer read back one row each, first and last intact.
 
         Args:

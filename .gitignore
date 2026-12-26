@@ -10,6 +10,8 @@ build-fprime-*/
 /lab/*FswTopologyDictionary.json
 /algorithms/utils/*/*.so
 /algorithms/utils/*/*.pyi
+/fsw/fprime/testing/*.so
+/fsw/fprime/testing/*.pyi
 /fsw/codegen/fpp_types.pyi
 /lab/fsw_extension.pyi
 # Fetched sources: the F´ clone and Eigen's checkout

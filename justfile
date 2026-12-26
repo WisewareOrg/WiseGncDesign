@@ -2,7 +2,12 @@
 fprime_tag := trim(read("fsw/fprime/fprime-tag"))
 
 # Sync the sim, notebook and F´ groups at their locked versions, register the kernel and build the F´ deployment from scratch.
-_sync:
+_sync: _environment
+    rm -f fsw/fprime/build-fprime-automatic-native/CMakeCache.txt
+    just fsw
+
+# Clone F´ at its tag, sync the sim, notebook and F´ groups at their locked versions and register the kernel.
+_environment:
     #!/usr/bin/env bash
     set -euo pipefail
     clone=fsw/fprime/lib/fprime
@@ -12,8 +17,6 @@ _sync:
     fi
     uv sync --locked --group sim --group notebooks --group fprime
     uv run --no-sync python -m ipykernel install --sys-prefix --name wise-gnc-design --display-name "WiseGncDesign"
-    rm -f fsw/fprime/build-fprime-automatic-native/CMakeCache.txt
-    just fsw
 
 # Build each configuration's F´ deployment into lab: its Python extension and its dictionary, and the type stubs ty reads.
 fsw:
@@ -24,7 +27,7 @@ fsw:
     gxx_bin="$(mise where conda:gxx)/bin"
     export CC="$gxx_bin/gcc" CXX="$gxx_bin/g++"
     if [ ! -f "$build/CMakeCache.txt" ]; then
-        (cd fsw/fprime && uv run --no-sync fprime-util generate --force -DCMAKE_BUILD_TYPE=Release -DPython_EXECUTABLE="$(uv run --no-sync python -c 'import sys; print(sys.executable)')")
+        (cd fsw/fprime && uv run --no-sync fprime-util generate --force -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DPython_EXECUTABLE="$(uv run --no-sync python -c 'import sys; print(sys.executable)')")
     fi
     # F´ reruns its version command only when its outputs are missing, so remove them to restamp.
     rm -f "$build"/versions/version.{hpp,cpp,json}
@@ -58,15 +61,36 @@ session name="":
 judge *args:
     uv run --no-sync pytest analysis {{args}}
 
-# Check the Doorstop requirements tree with wise-ci's check-reqs.
-reqs:
-    uv run --locked --project docs/requirements check-reqs --root docs/requirements
-
 # Fly a notebook's Monte Carlo tests headless at full count into the active session; extra arguments go to pytest.
 fly notebook *args: fsw
     uv run --no-sync pytest {{notebook}} --full-monte-carlo {{args}}
 
-# Run wise-ci's check-python, as CI does, on a fresh F´ build, whose stubs ty reads.
-python: fsw
-    uv run --locked check-python
+# Run every wise-ci check, as CI does; its C and C++ check builds F´ first, which writes the stubs its Python check reads.
+check:
+    uv run --locked wise-ci
 
+# The tests wise-ci's C and C++ check builds and measures under the sanitizers and coverage: the F´ build and the unit, integration and contract tests, never the notebooks' Monte Carlo and parity runs.
+cpp-test:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # The sanitizer runtimes are preloaded for the tests, where the instrumented extension loads into an uninstrumented
+    # interpreter; the sync and the build run without them.
+    preload="${LD_PRELOAD-}"
+    unset LD_PRELOAD
+    # The build's stub steps import the extension they stub, so they take the preload from here.
+    export WISE_PRELOAD="$preload"
+    # The packages the sync builds from source, crcmod's and WiseDynamics' extensions, take no sanitizer flags, which
+    # would make every later uninstrumented interpreter that imports them abort; the F´ build takes them.
+    env -u CFLAGS -u CXXFLAGS -u LDFLAGS just _environment
+    rm -f fsw/fprime/build-fprime-automatic-native/CMakeCache.txt
+    just fsw
+    # compile_flags_test reads the build's compile commands, which the measured run's environment flags give every
+    # source alike; it runs against the plain build in wise-ci's Python check and in the pytest job.
+    LD_PRELOAD="$preload" uv run --no-sync pytest -k "not runs_end_to_end" \
+        --deselect fsw/fprime/compile_flags_test.py::test_every_source_of_the_build_is_compiled_with_the_flags_of_its_kind
+    # The later checks import the extensions in an uninstrumented interpreter, which an instrumented build aborts, so the
+    # build is redone plain; the instrumented objects' coverage notes stay beside them for gcovr.
+    build=fsw/fprime/build-fprime-automatic-native
+    uv run --no-sync cmake -DCMAKE_C_FLAGS= -DCMAKE_CXX_FLAGS= -DCMAKE_EXE_LINKER_FLAGS= \
+        -DCMAKE_SHARED_LINKER_FLAGS= -DCMAKE_MODULE_LINKER_FLAGS= "$build"
+    uv run --no-sync cmake --build "$build" --target _wise_fsw

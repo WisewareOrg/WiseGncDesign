@@ -22,14 +22,14 @@ from collections.abc import Mapping
 from pathlib import Path
 
 import numpy as np
+from test_attitude_knowledge import attitude_error_rad
+from test_position_knowledge import position_error_m
+from test_velocity_knowledge import velocity_error_m_s
 from wise_dynamics.basilisk import ImuSpacecraft
 from wise_dynamics.basilisk.scenarios.leo500 import Leo500
 
 from fsw.codegen.deployment import configuration_model, tick_period
 from harness.runs import at, read_run
-from test_attitude_knowledge import attitude_error_rad
-from test_position_knowledge import position_error_m
-from test_velocity_knowledge import velocity_error_m_s
 
 BOUND_FACTOR = 3.0
 """Margin on each growth bound, covering the terms its derivation leaves out."""
@@ -186,31 +186,6 @@ def error_growth(
         t = run[f"tlm_t/{channel}"]
         growths[name] = (t, error(at(run, truth, t), run[f"tlm/{channel}"]), bound(t - epoch))
     return growths
-
-
-def bound_ratios(
-    run: Mapping[str, np.ndarray],
-    gyro_noise_std_rad_s: float,
-    accel_noise_std_m_s2: float,
-    step_s: float,
-    mu: float,
-) -> dict[str, np.ndarray]:
-    """Each of a run's errors divided by its growth bound, at every estimate nav wrote.
-
-    The run passes where every ratio is at most `BOUND_FACTOR`.
-
-    Args:
-        run: one run, as `read_run` returns it.
-        gyro_noise_std_rad_s: rad/s, the gyro's per-sample 1-sigma noise.
-        accel_noise_std_m_s2: m/s^2, the accelerometer's per-sample 1-sigma noise.
-        step_s: s, the flight software's step.
-        mu: m^3/s^2, the central body's gravitational parameter.
-
-    Returns:
-        `{metric: (M,) array}`, dimensionless, keyed as `error_growth` keys them.
-    """
-    growths = error_growth(run, gyro_noise_std_rad_s, accel_noise_std_m_s2, step_s, mu)
-    return {name: error / bound for name, (_, error, bound) in growths.items()}
 
 
 def violations(

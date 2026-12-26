@@ -19,11 +19,11 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "check-python",
-    "check-reqs",
+    "coverage>=7.10",
     "hatchling",
     "memray>=1.21.0",
     "pytest-xdist>=3.6",
+    "wise-ci",
 ]
 sim = ["wise-dynamics[notebook]"]
 notebooks = ["ipykernel>=6.29", "ipython>=9.0", "jupyter-client", "jupyterlab>=4.4", "jupytext>=1.17", "nbclient", "notebook", "pip", "traitlets"]
@@ -40,10 +40,8 @@ override-dependencies = ["pillow>=13"]
 members = ["fsw/fprime"]
 
 [tool.uv.sources]
-# The wise-ci commit CI's `check-python` and `check-python-floor` use.
-check-python = { git = "https://github.com/WisewareOrg/wise-ci", subdirectory = "check-python", rev = "524cece5f888d7b894442cf5ccbdf59f921db4d5" }
-# The wise-ci commit docs/requirements pins, so ty resolves its validator's import.
-check-reqs = { git = "https://github.com/WisewareOrg/wise-ci", subdirectory = "check-reqs", rev = "524cece5f888d7b894442cf5ccbdf59f921db4d5" }
+# The wise-ci commit whose shared checks CI runs.
+wise-ci = { git = "https://github.com/WisewareOrg/wise-ci", rev = "e109e4be4ada03aa465c8468f5800b66becd4117" }
 fprime-toolchain = { workspace = true }
 # The WiseDynamics commit this repository's scenario tests verify against.
 wise-dynamics = { git = "https://github.com/WisewareOrg/WiseDynamics", rev = "05470a876555340970e386925c1e6670e2645bdf" }
@@ -58,7 +56,7 @@ packages = ["algorithms", "fsw", "ground", "lab"]
 dev-mode-dirs = [".", "analysis"]
 
 [tool.pytest.ini_options]
-testpaths = ["algorithms", "fsw", "ground", "harness", "lab", "missions"]
+testpaths = ["algorithms", "fsw", "ground", "harness", "lab", "missions", "scenarios"]
 strict_markers = true
 markers = [
     "sim_ground_period_s(period_s): the ground's period, in s, for a scenario's definition",

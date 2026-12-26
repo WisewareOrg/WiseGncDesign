@@ -51,7 +51,7 @@ FRAMES = [
 @pytest.mark.parametrize(("frames", "reported"), FRAMES)
 def test_an_allocation_is_the_flight_software_s_when_its_innermost_code_is_not_test_equipment(
     frames: list[str], reported: list[str]
-):
+) -> None:
     """The trace's classifier reports this repository's and F´'s frames, and drops the test equipment's.
 
     The permanent proof that the checks below can fail on a flight allocation: a `new` in this
@@ -102,7 +102,7 @@ class TestTheDeploymentAllocatesNothingAfterItsFirstStep:
 
     def test_each_step_after_the_first_with_a_command_up_and_its_response_and_telemetry_down(
         self, flight_allocations: Callable[[Callable[[], object]], list[str]]
-    ):
+    ) -> None:
         """Each step after the first, with a command up and its response and telemetry down, allocates nothing.
 
         Args:
@@ -122,7 +122,7 @@ def test_boot_allocations_are_attributed_to_the_flight_software(
     prm: str,
     parameter_ids: list[int],
     flight_allocations: Callable[[Callable[[], object]], list[str]],
-):
+) -> None:
     """Boot allocates F´'s queues, and the trace names F´'s frames for them.
 
     The control on the test above: there, no allocation means a step allocated nothing, not that

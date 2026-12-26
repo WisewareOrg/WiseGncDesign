@@ -14,7 +14,7 @@ from typing import Any
 import numpy as np
 import pytest
 
-from conftest import FIRST, AdapterAndStation
+from conftest import FIRST, AdapterAndStation, WiredCopy
 from fsw.codegen.deployment import fpp_files
 from fsw.codegen.fpp_model import read
 from fsw.mock.actuator.actuator import Actuator
@@ -22,6 +22,9 @@ from ground.fprime_station import FprimeStation
 
 NS = 1_000_000_000
 """ns per s."""
+
+MAX_ROUNDS = 1000
+"""The rounds a pump of the pins runs before it raises a queue that did not drain, `FprimePins.cpp`'s `MAX_ROUNDS`."""
 
 
 def _health(writes: list[tuple[str, int, Any]], rate_groups: list[str]) -> list[tuple[str, int, Any]]:
@@ -64,7 +67,7 @@ def test_each_frame_s_rate_group_writes_are_downlinked_within_its_step(
     configuration: str,
     bus: list[tuple[int, bytes]],
     wire: Callable[..., Callable[..., int]],
-):
+) -> None:
     """After each step, its frame's rate group writes are down, each tagged with that frame's time.
 
     The first frame is at 1.500007 s, so its writes are tagged with that time in ns, microseconds
@@ -100,7 +103,7 @@ def test_each_rate_group_runs_once_every_divider_ticks(
     tmp_path: Path,
     bus: list[tuple[int, bytes]],
     wire: Callable[..., Callable[..., int]],
-):
+) -> None:
     """Each rate group's `CycleCount` advances by one once every divider ticks, its own divider.
 
     A rate group `<stem>RateGroup` runs at the constant `<stem>Divider` of the configuration's
@@ -137,6 +140,88 @@ def test_each_rate_group_runs_once_every_divider_ticks(
         assert np.diff(counts).tolist() == [1] * (len(counts) - 1), group
 
 
+def test_nine_commands_sent_between_two_steps_are_each_answered_by_the_next_step(wired_copy: WiredCopy) -> None:
+    """The most commands the operating limits allow between two steps, 9, are each answered `OK` by the step.
+
+    The limit is `fsw/README.md`'s: fewer than 10 commands to one copy between two of its steps.
+
+    Args:
+        wired_copy: the test's booted copy wired to the bus, with its station.
+    """
+    for context in range(1, 10):
+        wired_copy.station.uplink("cmdDisp.CMD_NO_OP", {}, context)
+
+    wired_copy.step(FIRST)
+
+    assert wired_copy.station.responses() == [(context, "OK", None) for context in range(1, 10)]
+
+
+def test_ten_commands_sent_between_two_steps_end_the_run_naming_the_dispatcher_s_full_queue(
+    wired_copy: WiredCopy,
+) -> None:
+    """The 10th command fills the dispatcher's queue to its depth, 10, and the step raises, naming the queue.
+
+    Past the operating limits (`fsw/README.md`: fewer than 10 commands between two steps), the
+    pins end the run before an 11th command would be dropped by F´.
+
+    Args:
+        wired_copy: the test's booted copy wired to the bus, with its station.
+    """
+    for context in range(1, 11):
+        wired_copy.station.uplink("cmdDisp.CMD_NO_OP", {}, context)
+
+    with pytest.raises(RuntimeError, match=r"queue \S*cmdDisp reached its depth 10: "):
+        wired_copy.step(FIRST)
+
+
+class TestTheDrainLimitOnMockReposting:
+    """A step's pump runs at most `MAX_ROUNDS` rounds, then raises the queue that did not drain, naming it.
+
+    `MockReposting`'s reposter mock, commanded a chain length, starts a chain of that many messages on its own queue
+    on each even tick, one dispatched per round. A chain of `MAX_ROUNDS` empties the queue in the last round; one
+    longer leaves its last message.
+    """
+
+    @pytest.fixture(autouse=True)
+    def _booted(self, mock_adapter: Callable[[str], AdapterAndStation]) -> None:
+        """Holds the booted `MockReposting` and its station.
+
+        Args:
+            mock_adapter: boots a test mock configuration's adapter.
+        """
+        self.adapter, self.station = mock_adapter("MockReposting")
+
+    def arm(self, length: int) -> None:
+        """Commands each later chain's length, and steps the tick that answers it, which runs no chain.
+
+        Args:
+            length: the messages in a chain.
+        """
+        self.station.uplink(
+            "reposter.chain", self.station.dictionary.arguments("reposter.chain", {"length": length}), 1
+        )
+        self.adapter.tick(NS, {})
+        assert self.station.responses() == [(1, "OK", None)], "the chain command is answered OK by its step"
+
+    def test_a_chain_of_max_rounds_messages_drains_within_the_step(self) -> None:
+        """A chain of `MAX_ROUNDS` messages drains in the step's last round, and the step returns.
+
+        A raise fails the test with the pins' own message, so the step's return is the assertion.
+        """
+        self.arm(MAX_ROUNDS)
+
+        self.adapter.tick(2 * NS, {})
+
+    def test_a_chain_one_longer_ends_the_step_naming_the_queue_that_did_not_drain(self) -> None:
+        """A chain of `MAX_ROUNDS` + 1 leaves a message after the last round, and the step raises, naming the queue."""
+        self.arm(MAX_ROUNDS + 1)
+
+        with pytest.raises(
+            RuntimeError, match=rf"queue \S*reposter did not drain: messages left 1, rounds {MAX_ROUNDS}$"
+        ):
+            self.adapter.tick(2 * NS, {})
+
+
 class TestOneStepOnMockActuation:
     """One step of `MockActuation`, whose actuator mock writes a channel nearly a packet wide."""
 
@@ -149,7 +234,7 @@ class TestOneStepOnMockActuation:
         """
         self.adapter, self.station = mock_actuation_adapter
 
-    def test_a_frame_of_several_packets_comes_down_whole(self):
+    def test_a_frame_of_several_packets_comes_down_whole(self) -> None:
         """One mark's frame spans several packets, and its write comes down once, at the step's time."""
         self.station.uplink("actuator.mark", {}, 1)
 
@@ -158,11 +243,13 @@ class TestOneStepOnMockActuation:
         wide = self.station.decode([downlink], ["actuator.wide"])["actuator.wide"]
 
         assert _telemetry_packets(self.station, downlink) >= 2, "the frame fills several telemetry packets"
-        assert wide.values.tolist() == [Actuator(None).mark().wide.tolist()], "the mark's wide value comes down once"
+        assert wide.values.tolist() == [np.asarray(Actuator(None).mark().wide).tolist()], (
+            "the mark's wide value comes down once"
+        )
         assert wide.times.tolist() == [NS], "it carries the step's time"
 
     @pytest.mark.parametrize("value", [-(2**15), 2**15 - 1], ids=["least", "greatest"])
-    def test_the_f_prime_build_reads_an_i16_argument_at_its_least_and_greatest_as_sent(self, value: int):
+    def test_the_f_prime_build_reads_an_i16_argument_at_its_least_and_greatest_as_sent(self, value: int) -> None:
         """The mock actuator's echo writes the I16 it was sent, unchanged, in the frame that ran it.
 
         Args:

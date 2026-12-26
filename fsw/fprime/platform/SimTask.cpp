@@ -14,6 +14,7 @@ void SimTask::suspend(SuspensionType) {}
 
 void SimTask::resume() {}
 
+// NOLINTNEXTLINE(readability-identifier-naming) -- overrides F´'s Os::TaskInterface, which names it so
 Os::TaskInterface::Status SimTask::_delay(const Fw::TimeInterval&) {
     return Status::OP_OK;
 }
@@ -35,8 +36,8 @@ Os::TaskInterface::Status SimTask::start(const Arguments&) {
 namespace Os {
 
 //! Makes SimTask the deployment's Os::Task, chosen at link time.
-TaskInterface* TaskInterface::getDelegate(TaskHandleStorage& aligned_new_memory) {
-    return Os::Delegate::makeDelegate<TaskInterface, Sim::SimTask>(aligned_new_memory);
+TaskInterface* TaskInterface::getDelegate(TaskHandleStorage& alignedNewMemory) {
+    return Os::Delegate::makeDelegate<TaskInterface, Sim::SimTask>(alignedNewMemory);
 }
 
 }  // namespace Os

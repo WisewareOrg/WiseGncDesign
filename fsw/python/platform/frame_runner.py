@@ -60,7 +60,7 @@ def _cdh_in(read: Callable[[], Any], convert: Callable[[Any], Any]) -> Callable[
     """
     last = converted = None
 
-    def read_converted() -> Any:
+    def read_converted() -> object:
         """Reads the payload.
 
         Returns:

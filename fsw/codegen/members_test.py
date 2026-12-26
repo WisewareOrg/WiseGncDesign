@@ -80,7 +80,7 @@ def _model(tmp_path: Path, drivers: int = 1) -> Model:
 
 def test_each_rate_group_s_members_are_in_their_port_order_under_the_driver_s_order(
     tmp_path: Path,
-):
+) -> None:
     """`fast` is on `CycleOut[0]`, so it comes first; its members run `c`, then `a`.
 
     Args:
@@ -109,7 +109,9 @@ def test_each_rate_group_s_members_are_in_their_port_order_under_the_driver_s_or
     ],
     ids=["two", "none"],
 )
-def test_a_sub_topology_without_exactly_one_driver_is_refused_naming_them(tmp_path: Path, drivers: int, match: str):
+def test_a_sub_topology_without_exactly_one_driver_is_refused_naming_them(
+    tmp_path: Path, drivers: int, match: str
+) -> None:
     """Two drivers or none leave no one order of rate groups; the drivers there are named.
 
     Args:

@@ -192,9 +192,9 @@ def _step(
     q: np.ndarray,
     r: np.ndarray,
     v: np.ndarray,
-    omega_P: np.ndarray,
-    accel_P: np.ndarray,
-    dcm_BP: np.ndarray,
+    omega_P: np.ndarray,  # noqa: N803 -- P-frame suffix of SYS/SRS notation
+    accel_P: np.ndarray,  # noqa: N803 -- P-frame suffix of SYS/SRS notation
+    dcm_BP: np.ndarray,  # noqa: N803 -- [BP] DCM notation of SYS/SRS
     dt: float,
     mu: float,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -269,7 +269,7 @@ class ImuDeadReckoner:
         self._dcm_BP = np.ascontiguousarray(np.asarray(parameters.dcm_PB, dtype=float).T)
         self.navState = "idle"
 
-    def initNavState(
+    def initNavState(  # noqa: N802 -- the F´ command `nav.initNavState`, dispatched by name
         self, epoch: float, attitude: np.ndarray, position: np.ndarray, velocity: np.ndarray
     ) -> Gnc.ImuDeadReckonerTelemetry:
         """Takes the state as of `epoch`; the next step propagates from there.

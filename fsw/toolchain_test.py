@@ -2,7 +2,7 @@
 
 The compiler guard in `fsw/fprime/CMakeLists.txt` refuses in the two ways it can; configuring stops at the guard,
 so no build and no pinned compiler is needed. The pin is varied through a scratch `mise.toml`, so those cases hold
-whichever gcc the host has. The python pin must be the floor of `requires-python`.
+whichever gcc the host has. The python pin, `.python-version`, must be the floor of `requires-python`.
 """
 
 import re
@@ -109,7 +109,7 @@ class TestCompilerGuard:
         )
         return Configured(run.returncode, " ".join((run.stdout + run.stderr).split()))
 
-    def test_a_pin_the_compiler_does_not_meet_is_refused(self):
+    def test_a_pin_the_compiler_does_not_meet_is_refused(self) -> None:
         """A compiler whose version differs from the pin stops the configure, saying which gcc is pinned."""
         mise_toml = '[tools]\n"conda:gxx" = "0.0.1"\n'
 
@@ -124,7 +124,7 @@ class TestCompilerGuard:
         )
 
     @pytest.mark.parametrize("foreign_language", ["C", "C++"])
-    def test_a_compiler_of_the_pinned_version_from_another_install_is_refused(self, foreign_language: str):
+    def test_a_compiler_of_the_pinned_version_from_another_install_is_refused(self, foreign_language: str) -> None:
         """A compiler at the pin's version that is not conda-forge's stops the configure, printing its version line.
 
         Args:
@@ -162,7 +162,7 @@ class TestCompilerGuard:
             pytest.param('[tools]\n"conda:gxx" = "latest"\n', id="value-without-a-version"),
         ],
     )
-    def test_a_pin_line_the_guard_cannot_read_is_refused_as_such(self, mise_toml: str):
+    def test_a_pin_line_the_guard_cannot_read_is_refused_as_such(self, mise_toml: str) -> None:
         """A `mise.toml` with no readable pin stops the configure and blames the pin line, not the compiler.
 
         Args:
@@ -179,9 +179,9 @@ class TestCompilerGuard:
         )
 
 
-def test_the_python_pin_is_the_floor_of_requires_python():
-    """`mise.toml` pins the Python that `requires-python` names as its lowest, so CI tests on the floor."""
-    pin = tomllib.loads((REPO / "mise.toml").read_text())["tools"]["python"]
+def test_the_python_pin_is_the_floor_of_requires_python() -> None:
+    """`.python-version` pins the Python that `requires-python` names as its lowest, so CI tests on the floor."""
+    pin = (REPO / ".python-version").read_text().strip()
     requires = tomllib.loads((REPO / "pyproject.toml").read_text())["project"]["requires-python"]
     floor = re.fullmatch(r">=\s*(\d+\.\d+)(?:\.\d+)?", requires)
     assert floor, f"requires-python {requires!r} is not a plain `>=X.Y` floor"
@@ -189,5 +189,5 @@ def test_the_python_pin_is_the_floor_of_requires_python():
     pinned_minor = ".".join(pin.split(".")[:2])
 
     assert pinned_minor == floor.group(1), (
-        f"mise.toml pins python {pin}, but requires-python {requires!r} has its floor at {floor.group(1)}"
+        f".python-version pins python {pin}, but requires-python {requires!r} has its floor at {floor.group(1)}"
     )

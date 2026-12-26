@@ -6,6 +6,8 @@ FPP's own analysis; which configurations the F´ build builds, on a mock contrac
 """
 
 import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -41,7 +43,7 @@ ACTUATORS = [role for role in DECLARED if not role.sensor]
 """Every actuator role."""
 
 
-def test_a_deployment_s_files_are_the_contract_s_then_its_gnc_and_topology(configuration: str, tmp_path: Path):
+def test_a_deployment_s_files_are_the_contract_s_then_its_gnc_and_topology(configuration: str, tmp_path: Path) -> None:
     """`fpp_files` extends `contract_files`, so both builds read one list.
 
     Args:
@@ -57,12 +59,12 @@ def test_a_deployment_s_files_are_the_contract_s_then_its_gnc_and_topology(confi
     )
 
 
-def test_every_gnc_instance_is_in_a_configuration():
+def test_every_gnc_instance_is_in_a_configuration() -> None:
     """Each GNC instance is qualified by a configuration, and each configuration has instances."""
     assert {instance.name.split(".")[0] for instance in gnc_instances()} == set(configurations())
 
 
-def test_a_configuration_s_base_tick_period_is_its_fpp_constant():
+def test_a_configuration_s_base_tick_period_is_its_fpp_constant() -> None:
     """`tickPeriod`, in s, is a constant of the configuration's sub-topology."""
     assert tick_period("MockFrame", contract=MOCK) == 0.5
     assert "MockFrame.Gnc" in configuration_model("MockFrame", contract=MOCK).topologies
@@ -70,7 +72,7 @@ def test_a_configuration_s_base_tick_period_is_its_fpp_constant():
 
 def test_a_configuration_without_a_tick_period_is_refused_naming_the_constant(
     monkeypatch: pytest.MonkeyPatch,
-):
+) -> None:
     """A sub-topology that declares no `tickPeriod` raises, naming the constant it lacks.
 
     Args:
@@ -117,7 +119,9 @@ def _simulation(model: Model, name: str) -> set[tuple[str, str, int, str, str, i
     [DECLARED, SENSORS, ACTUATORS, []],
     ids=["every-role", "sensors-only", "actuators-only", "no-role"],
 )
-def test_a_configuration_s_role_wiring_is_generated_from_the_roles_it_takes(tmp_path: Path, exposed: list[Role]):
+def test_a_configuration_s_role_wiring_is_generated_from_the_roles_it_takes(
+    tmp_path: Path, exposed: list[Role]
+) -> None:
     """The k-th sensor is fed from `busOut[k]`, the k-th actuator feeds `busIn[k]`, through cdh.
 
     FPP's own analysis accepts each rendered deployment, so each end is type-checked; a
@@ -159,7 +163,7 @@ def test_a_configuration_s_role_wiring_is_generated_from_the_roles_it_takes(tmp_
             assert bus_port(name, port(role), contract=contract) == k, role.role
 
 
-def test_a_render_leaves_a_topology_whose_text_is_unchanged_untouched(configuration: str, tmp_path: Path):
+def test_a_render_leaves_a_topology_whose_text_is_unchanged_untouched(configuration: str, tmp_path: Path) -> None:
     """A second render keeps the file, so the F´ build does not autocode it again; a stale one goes.
 
     Args:
@@ -178,7 +182,7 @@ def test_a_render_leaves_a_topology_whose_text_is_unchanged_untouched(configurat
     assert topology.read_text() == text
 
 
-def test_a_cdh_port_no_lab_bus_driver_port_feeds_is_refused_naming_it(configuration: str):
+def test_a_cdh_port_no_lab_bus_driver_port_feeds_is_refused_naming_it(configuration: str) -> None:
     """A port the deployment leaves off LabBusDriver raises, naming it and the configuration.
 
     Args:
@@ -190,7 +194,7 @@ def test_a_cdh_port_no_lab_bus_driver_port_feeds_is_refused_naming_it(configurat
 
 def test_a_cdh_port_two_lab_bus_driver_ports_feed_is_refused_naming_both(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-):
+) -> None:
     """A template that wires a second LabBusDriver port to a role's input raises, naming both.
 
     Args:
@@ -220,7 +224,7 @@ def test_a_cdh_port_two_lab_bus_driver_ports_feed_is_refused_naming_both(
 
 def test_the_f_prime_build_builds_a_configuration_only_when_each_member_has_an_f_prime_component(
     tmp_path: Path,
-):
+) -> None:
     """A member whose component's `.fpp` has no `CMakeLists.txt` beside it keeps it out of F´.
 
     The configuration's two members' components are defined in two directories; it is built only
@@ -250,7 +254,7 @@ def test_the_f_prime_build_builds_a_configuration_only_when_each_member_has_an_f
 
 def test_every_algorithm_s_fpp_is_in_the_contract_with_or_without_an_f_prime_component(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-):
+) -> None:
     """An algorithm is found by its `.fpp` alone, so a Python-only algorithm is in the contract.
 
     Args:
@@ -272,7 +276,7 @@ def test_every_algorithm_s_fpp_is_in_the_contract_with_or_without_an_f_prime_com
 
 def test_the_renderer_renders_and_names_every_f_prime_configuration_of_both_contracts(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
-):
+) -> None:
     """`python -m fsw.codegen.deployment <dir>` prints a line per configuration it renders, alone.
 
     Each line is the configuration, a tab, and its GNC sub-topology's path; the repository's
@@ -291,6 +295,32 @@ def test_the_renderer_renders_and_names_every_f_prime_configuration_of_both_cont
     ]
     assert expected
     assert capsys.readouterr().out.splitlines() == expected
+    for line in expected:
+        name = line.split("\t")[0]
+        assert (tmp_path / name / f"{name}Fsw.fpp").is_file(), name
+
+
+def test_the_renderer_run_as_a_script_prints_and_renders_what_main_does(tmp_path: Path) -> None:
+    """`python -m fsw.codegen.deployment <dir>`, as the F´ build runs it, prints a line per configuration it renders.
+
+    Args:
+        tmp_path: the directory.
+    """
+    run = subprocess.run(
+        [sys.executable, "-m", "fsw.codegen.deployment", str(tmp_path)],
+        cwd=REPOSITORY,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+    expected = [
+        f"{name}\t{contract.gnc / f'{name}.fpp'}"
+        for contract in (CONTRACT, MOCK)
+        for name in fprime_configurations(contract=contract)
+    ]
+    assert expected
+    assert run.stdout.splitlines() == expected
     for line in expected:
         name = line.split("\t")[0]
         assert (tmp_path / name / f"{name}Fsw.fpp").is_file(), name

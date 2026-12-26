@@ -17,12 +17,12 @@ from Basilisk.architecture import sysModel
 
 from ground.radio_edge import RadioEdge
 
-__all__ = ["CommandFailed", "Ground"]
+__all__ = ["CommandFailedError", "Ground"]
 
 _NANOSECONDS_PER_SECOND = 1e9
 
 
-class CommandFailed(Exception):
+class CommandFailedError(Exception):
     """A command the flight software answered with anything but `OK`.
 
     Attributes:
@@ -183,7 +183,7 @@ class Ground(sysModel.SysModel):
                 raise TimeoutError(f"timed out at t = {self.now_s} s waiting until {until}")
             await _Tick(until)
 
-    async def send(self, name: str, *, timeout_s: float = 5.0, **args: Any) -> None:
+    async def send(self, name: str, *, timeout_s: float = 5.0, **args: object) -> None:
         """Uplinks a command, its arguments typed by the dictionary, and waits for its response.
 
         A `TimeoutError` names the command and the time when no response has come by the first tick
@@ -197,7 +197,7 @@ class Ground(sysModel.SysModel):
             **args: the command's arguments by parameter name.
 
         Raises:
-            CommandFailed: the response is not `OK`.
+            CommandFailedError: the response is not `OK`.
         """
         typed = self._edge.dictionary.arguments(name, args)
         self._context += 1
@@ -217,9 +217,9 @@ class Ground(sysModel.SysModel):
         entry["response"], entry["reason"] = self._answers.pop(context)
         entry["response_t_s"] = self.now_s
         if entry["response"] != "OK":
-            raise CommandFailed(name, entry["response"], entry["reason"])
+            raise CommandFailedError(name, entry["response"], entry["reason"])
 
-    def tlm(self, name: str) -> Any:
+    def tlm(self, name: str) -> object:
         """One channel's latest write.
 
         A name the dictionary has no coded channel of raises `KeyError`, as `Dictionary.channel` does,
@@ -250,7 +250,10 @@ class Ground(sysModel.SysModel):
         """
         return self._truth()
 
-    def Reset(self, CurrentSimNanos: int) -> None:
+    def Reset(  # noqa: N802 -- Basilisk's SysModel method name
+        self,
+        CurrentSimNanos: int,  # noqa: N803 -- Basilisk's SysModel argument name
+    ) -> None:
         """Starts the procedure, which runs to its first wait at the first tick.
 
         Args:
@@ -266,7 +269,10 @@ class Ground(sysModel.SysModel):
             self.failure = error
             raise
 
-    def UpdateState(self, CurrentSimNanos: int) -> None:
+    def UpdateState(  # noqa: N802 -- Basilisk's SysModel method name
+        self,
+        CurrentSimNanos: int,  # noqa: N803 -- Basilisk's SysModel argument name
+    ) -> None:
         """Takes the radio edge's responses and telemetry, and runs the procedure to its next wait.
 
         Args:

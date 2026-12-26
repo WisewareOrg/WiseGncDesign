@@ -6,7 +6,7 @@ from fsw.codegen.fpp_model import Model
 from fsw.python.platform.rates import RateGroupDriver, dividers
 
 
-def test_each_rate_group_runs_on_every_divider_th_tick_from_the_first():
+def test_each_rate_group_runs_on_every_divider_th_tick_from_the_first() -> None:
     """The first tick runs every rate group; offsets are 0, as both builds configure them."""
     driver = RateGroupDriver((1, 2, 3))
 
@@ -15,7 +15,7 @@ def test_each_rate_group_runs_on_every_divider_th_tick_from_the_first():
     assert fired == [[0, 1, 2], [0], [0, 1], [0, 2], [0, 1], [0], [0, 1, 2]]
 
 
-def test_a_divider_of_zero_never_runs_its_rate_group_as_in_f_prime():
+def test_a_divider_of_zero_never_runs_its_rate_group_as_in_f_prime() -> None:
     """F´ skips a divisor of 0, and leaves it out of its tick count's rollover."""
     driver = RateGroupDriver((2, 0))
 
@@ -34,14 +34,14 @@ def _constants(constants: dict[str, int | float]) -> Model:
     return Model({}, {}, {}, constants, {}, {}, {})
 
 
-def test_each_rate_group_takes_its_stem_s_divider_in_its_module():
+def test_each_rate_group_takes_its_stem_s_divider_in_its_module() -> None:
     """`<stem>RateGroup` runs at `<stem>Divider`, in the rate groups' order."""
     model = _constants({"Mock.fastDivider": 1, "Mock.slowDivider": 2, "Other.fastDivider": 5})
 
     assert dividers(model, ("Mock.slowRateGroup", "Mock.fastRateGroup")) == (2, 1)
 
 
-def test_a_rate_group_without_its_divider_constant_is_refused_naming_it():
+def test_a_rate_group_without_its_divider_constant_is_refused_naming_it() -> None:
     """A rate group whose module declares no `<stem>Divider` raises, naming the constant."""
     with pytest.raises(KeyError, match=r"Mock\.slowDivider"):
         dividers(_constants({"Mock.fastDivider": 1}), ("Mock.fastRateGroup", "Mock.slowRateGroup"))

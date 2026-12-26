@@ -3,14 +3,15 @@
 How the flight software is built and what its C++ is written to. It joins the two documents
 DO-178C keeps apart, the development plan's environment (§11.2) and the code standards (§11.8), as
 NASA NPR 7150.2 does with SWE-013 and SWE-061. Which standards the C++ follows, and why those, is
-[ADR 0007 rev 1](decisions/0007-write-the-flight-cpp-to-fprime-s-rules-with-jpl-s-and-a-numeric-tier-from-jsf-and-cert.md);
+[ADR 0007 rev 2](decisions/0007-write-the-flight-cpp-to-fprime-s-rules-with-jpl-s-and-a-numeric-tier-from-jsf-and-cert.md);
 this document holds the rules and settings that follow from it, and changes with them.
 
 ## Development environment
 
 - **One toolchain for every host and CI**, pinned in `mise.toml` with checksums in `mise.lock`:
-  Python, uv, just, gcc and g++ from one conda-forge install, and the CodeQL bundle that checks the
-  flight C++ against its code standard. Python packages are pinned in `uv.lock`. The README says how to install them.
+  uv, just, gcc and g++ from one conda-forge install, and the CodeQL bundle that checks the flight
+  C++ against its code standard. Python is the version `.python-version` pins, which uv installs
+  (python.md LANG-3). Python packages are pinned in `uv.lock`. The README says how to install them.
 - **The F´ build refuses any other compiler.** `fsw/fprime/CMakeLists.txt` reads the gcc pin from
   `mise.toml` and stops the configure unless both compilers are conda-forge's gcc at that version.
 - **F´ and Eigen** are fetched by git tag into gitignored folders: F´'s tag is in
@@ -22,7 +23,7 @@ this document holds the rules and settings that follow from it, and changes with
 
 ## Code standards
 
-The flight C++ follows the standards [ADR 0007 rev 1](decisions/0007-write-the-flight-cpp-to-fprime-s-rules-with-jpl-s-and-a-numeric-tier-from-jsf-and-cert.md) chose, in its order of precedence. The rules from
+The flight C++ follows the standards [ADR 0007 rev 2](decisions/0007-write-the-flight-cpp-to-fprime-s-rules-with-jpl-s-and-a-numeric-tier-from-jsf-and-cert.md) chose, in its order of precedence. The rules from
 them it is held to:
 
 1. **F´'s C++ rules, CPP-1 to CPP-37**
@@ -59,16 +60,17 @@ and
 
 | Check | Holds |
 |---|---|
-| F´'s validation set (`-Wall -Wextra -pedantic -Wconversion -Wdouble-promotion -Wshadow -Wold-style-cast`) as errors, over everything compiled | JPL rule 2, no warnings left; AV 180, AV 162 in part |
+| F´'s validation set (`-Wall -Wextra -pedantic -Wconversion -Wdouble-promotion -Wshadow -Wold-style-cast`) as errors, over everything compiled | JPL rule 2, no warnings left; AV 162 in part |
+| wise-ci's `cpp` check, whose measured run builds `just cpp-test` with GCC's `-Wconversion -Wsign-conversion -Warith-conversion` among its warnings, as errors | AV 180: an implicit conversion that may change a value, a change of sign and arithmetic on a narrow type included |
 | `-Wfloat-equal`, `-Wvla`, `-Wduplicated-cond`, `-Wduplicated-branches` and `-Wlogical-op` on every C++ source but F´'s own and its autocoder's `*Ac.cpp` | AV 202; a stack sized at run time, which F´ allows only so its generated ports compile; a condition or branch copied without its edit |
 | `-fno-exceptions` and `-fno-rtti` | CPP-25; AV 208 |
 | F´'s and Eigen's headers are system headers | The stricter warnings stay off F´'s and Eigen's own code |
 | `fsw/fprime/compile_flags_test.py` | Each source is compiled with the flags of its kind, read from the commands ninja runs |
 | `lab/allocation_test.py`, and each algorithm's `fprime_test.py` with the `flight_allocations` fixture | No allocation by the flight software after its first step (CPP-1, JPL rule 5, Power of 10 rule 3) |
-| CodeQL over the F´ build, with the queries `fsw/fprime/code_standard.qls` lists, judged by `fsw/fprime/code_standard.py` in the `code-standard` job ([ADR 0008 rev 1](decisions/0008-check-the-flight-cpp-against-its-standard-with-codeql-fprime-s-queries-and-the-cert-c-pack.md)) | The rules in *Rules CodeQL holds* below, as far as it says |
-| Review | Everything else: among it FLP32-C beyond the reach *Rules CodeQL holds* states; AV 203 for unsigned wrap and floating point; an allocation by `new`, a container or an Eigen dynamic type, or on a path no test flies; the repository's own Eigen and capacity rules |
+| CodeQL over the F´ build, with the queries `fsw/fprime/code_standard.qls` lists, judged by `fsw/fprime/code_standard.py` in the `code-standard` job ([ADR 0008 rev 2](decisions/0008-check-the-flight-cpp-against-its-standard-with-codeql-fprime-s-queries-and-the-cert-c-pack.md)) | The rules in *Rules CodeQL holds* below, as far as it says |
+| Review | Everything else: among it AV 180 for a conversion to `bool`, `++` or `--` on a type narrower than `int`, and a conversion a system header's template makes; FLP32-C beyond the reach *Rules CodeQL holds* states; AV 203 for unsigned wrap and floating point; an allocation by `new`, a container or an Eigen dynamic type, or on a path no test flies; the repository's own Eigen and capacity rules |
 
-**Rules CodeQL holds**, each with the queries that hold it ([ADR 0008 rev 1](decisions/0008-check-the-flight-cpp-against-its-standard-with-codeql-fprime-s-queries-and-the-cert-c-pack.md)):
+**Rules CodeQL holds**, each with the queries that hold it ([ADR 0008 rev 2](decisions/0008-check-the-flight-cpp-against-its-standard-with-codeql-fprime-s-queries-and-the-cert-c-pack.md)):
 
 | Rule | Queries | How far |
 |---|---|---|
@@ -108,7 +110,7 @@ and
 | CPP-30 | `cpp/fprime/magic-numbers` | more than the rule: the query flags every non-trivial literal, where CPP-30 forbids only one that replaces a named constant without a derivation beside it; the code names every such literal as a constant |
 | F´'s own checks, which no JPL or CPP rule numbers | `cpp/fprime/command-response`, `cpp/fprime/compound-statements`, `cpp/fprime/float-loop-control`, `cpp/fprime/for-header-flow-control`, `cpp/fprime/incomplete-code`, `cpp/fprime/internal-port-invoke`, `cpp/fprime/no-blocking-in-isr`, `cpp/fprime/no-blocking-in-sched-handler`, `cpp/fprime/no-file-access-in-critical`, `cpp/fprime/no-float-in-isr`, `cpp/fprime/no-function-decl-in-function`, `cpp/fprime/no-printf`, `cpp/fprime/public-data-member`, `cpp/fprime/switch-case-fallthrough`, `cpp/fprime/switch-default`, `cpp/fprime/unguarded-unsigned-subtraction`, `cpp/fprime/validation-failure-return` | |
 
-Each query id in this document is one the CodeQL run must execute, and every query it executes is named here; a rejected query is named in ADR 0008 rev 1, not here.
+Each query id in this document is one the CodeQL run must execute, and every query it executes is named here; a rejected query is named in ADR 0008 rev 2, not here.
 
 The flags are set in `fsw/fprime/CMakeLists.txt`.
 

@@ -9,6 +9,7 @@ from fprime_gds.common.communication.framing import FpFramerDeframer
 
 from fsw.codegen.dictionary import Dictionary, StringChannel, unqualified
 from ground.procedures import Ground
+from ground.radio_edge import RadioEdge
 
 NS = 1_000_000_000
 """ns per s."""
@@ -17,12 +18,13 @@ Write = tuple[str, int, Any]
 """A telemetry write: `<instance>.<channel>`, its time tag in ns and its value."""
 
 
-def sends(name: str, **args: Any) -> Callable[[Ground], Coroutine[Any, Any, None]]:
+def sends(name: str, *, timeout_s: float = 5.0, **args: object) -> Callable[[Ground], Coroutine[Any, Any, None]]:
     """A procedure that only sends one command.
 
     Args:
         name: `<instance>.<command>`.
-        **args: its arguments by parameter name; `timeout_s` is how long `send` waits.
+        timeout_s: s, how long `send` waits.
+        **args: its arguments by parameter name.
 
     Returns:
         The procedure.
@@ -34,7 +36,7 @@ def sends(name: str, **args: Any) -> Callable[[Ground], Coroutine[Any, Any, None
         Args:
             ground: the ground running it.
         """
-        await ground.send(name, **args)
+        await ground.send(name, timeout_s=timeout_s, **args)
 
     return procedure
 
@@ -75,7 +77,7 @@ class GroundRun:
 
     ground: Ground
 
-    def __init__(self, edge: Any, procedure: Callable[[Ground], Coroutine[Any, Any, None]]) -> None:
+    def __init__(self, edge: RadioEdge, procedure: Callable[[Ground], Coroutine[Any, Any, None]]) -> None:
         """Makes the ground, resets it at t = 0 and runs its first tick.
 
         Args:

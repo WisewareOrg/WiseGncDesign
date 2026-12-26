@@ -1,0 +1,31 @@
+[cpp]
+test = ["just", "cpp-test"]
+compile-commands = ["fsw/fprime/build-fprime-automatic-native/compile_commands.json"]
+flight = [
+  "algorithms/imu_dead_reckoning",
+  "algorithms/wheel_spinner",
+  "fsw/fprime/cdh",
+  "fsw/fprime/platform",
+  "fsw/fprime/rio",
+]
+
+# Pillow comes in through matplotlib, bokeh and Basilisk; 13.0.0, the latest release, is the advisory's last affected.
+[[advisory]]
+advisory = "GHSA-rr9w-vmjp-9cg9"
+package = "pillow"
+reason = "No fixed release; the crash is in ImageMath's integer divide and modulo, which nothing here calls."
+
+[tests]
+# The system tier: the notebooks run end to end, their Monte Carlo and parity runs; run apart and not measured.
+system = [
+  "algorithms/imu_dead_reckoning/notebooks_test.py",
+  "algorithms/wheel_spinner/notebooks_test.py",
+  "missions/missions_test.py",
+]
+# The code-standard gate, which its CI job runs on CodeQL's output; and the two parity notebooks, each a
+# verification procedure comparing the Python and F´ builds, not product: their system test runs them.
+test-code = [
+  "fsw/fprime/code_standard.py",
+  "algorithms/imu_dead_reckoning/parity.py",
+  "algorithms/wheel_spinner/parity.py",
+]

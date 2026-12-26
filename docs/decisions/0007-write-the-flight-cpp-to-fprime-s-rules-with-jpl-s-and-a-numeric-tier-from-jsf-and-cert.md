@@ -2,10 +2,14 @@
 
 **Status:** accepted
 **Decided:** 2026-12-19 (issue 125 Build the F´ flight software to F´'s rules and warnings, with no allocation after the first step)
-**Rev:** 1
+**Rev:** 2
 
 ## Revisions
 
+- **rev 2** — 2026-12-26 — C4's evidence for option C corrected: in C++ GCC's `-Wconversion` leaves a
+  change of sign out, and in both languages arithmetic on a narrow type, so the compiler holds AV 180
+  with `-Wsign-conversion` and `-Warith-conversion` beside it; the scores and the choice are unchanged
+  (issue 255 WiseGncDesign runs every check through the one wise-ci entry).
 - **rev 1** — 2026-12-19 — first written (issue 125 Build the F´ flight software to F´'s rules and warnings, with no allocation after the first step).
 
 ## Context
@@ -175,7 +179,7 @@ most, so the choice stands [I].
 |---|---|---|---|
 | A | 1 | F´ ships an agent review skill that maps each CPP rule to a finding class (SKILL.md section 2), so most CPP rules are review items. A few are checked by tools: CPP-9 (`-Wold-style-cast`), CPP-25 (`-fno-exceptions`, `-fno-rtti`), CPP-6 (`modernize-use-nullptr` in F´'s `.clang-tidy`), and CPP-29 and CPP-32 (F´'s CodeQL queries) | R |
 | B | 2 | CodeQL's `JPL_C` pack covers JPL rules 3 to 31 in part, with 32 F´ refinement queries (`fprime-queries/*.ql`). F´ gates its own CI on it. CodeQL is free for this repository, which is public and MIT-licensed. Rule 2 is held by the compiler | R (configuration, queries); S (CodeQL CLI terms) |
-| C | 2 | B. No free JSF checker exists. Compiler warnings hold AV 180 (`-Wconversion`), AV 162 in part (`-Wsign-compare`) and AV 202 (`-Wfloat-equal`). AV 203 has no static free check; UBSan catches signed overflow at run time | R (development plan); S (no JSF checker) |
+| C | 2 | B. No free JSF checker exists. Compiler warnings hold AV 180 (`-Wconversion`, `-Wsign-conversion` and `-Warith-conversion`), AV 162 in part (`-Wsign-compare`) and AV 202 (`-Wfloat-equal`). AV 180 needs all three in C++: GCC 16.2.0's manual (read 2026-12-25) says `-Wconversion` warns for "implicit conversions that may alter a value", that in C++ a conversion between signed and unsigned is reported only with `-Wsign-conversion`, and that a conversion from arithmetic on a small type back to that type is reported only with `-Warith-conversion`. Not reported by any of them: a conversion to `bool`, `++` or `--` on a type narrower than `int`, and a conversion a system header's template makes. AV 203 has no static free check; UBSan catches signed overflow at run time | R (development plan; GCC manual); S (no JSF checker) |
 | D | 1 | No free JSF checker; the compiler holds a handful of rules | S |
 | E | 3 | CodeQL Coding Standards implements 175 of 179, the other three being compiler-checked. It is ISO 26262-qualified as distributed, validated for C++14 and C++17 on gcc 8.4 and clang 10. Open-source Cppcheck and clang-tidy have no MISRA C++ | R |
 | F | 3 | CodeQL implements 370 of 397 (372 supportable) | R |

@@ -67,3 +67,14 @@ def test_a_flight_judges_the_rungs_the_scenario_links_the_capabilities_own_and_t
         expected: the rungs judged.
     """
     assert requirements_tree.flight_rungs("TST901", claims, only) == expected
+
+
+def test_an_item_marked_inactive_is_not_read(tree: Path) -> None:
+    """`items` lists each active item of a document and leaves a retired one out.
+
+    Args:
+        tree: the tree.
+    """
+    write_item(tree, "srs", "SRS905", active=False, links=[{"SYS901": "stamp"}])
+
+    assert sorted(requirements_tree.items("SRS")) == ["SRS901", "SRS902", "SRS903", "SRS904"]

@@ -1,3 +1,5 @@
-"""Registers the wise-ci check-reqs validator for this document."""
+"""The item validator Doorstop loads."""
 
-from check_reqs.req_sha_item_validator import item_validator  # noqa: F401
+from wise_ci.reqs.req_sha_item_validator import item_validator
+
+__all__ = ["item_validator"]

@@ -27,7 +27,7 @@ def multiply(p: np.ndarray, q: np.ndarray) -> np.ndarray:
 
 
 @njit(cache=True)
-def dcm_NB(q: np.ndarray) -> np.ndarray:
+def dcm_NB(q: np.ndarray) -> np.ndarray:  # noqa: N802 -- [NB] DCM notation of SYS/SRS and Basilisk
     """The DCM [NB] of a unit quaternion, rotating a body-frame vector into the inertial frame.
 
     Args:

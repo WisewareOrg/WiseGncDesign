@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
+import h5py
 import numpy as np
 import pytest
 from scipy.spatial.transform import Rotation
@@ -21,8 +22,6 @@ from algorithms.imu_dead_reckoning.imu_dead_reckoning import (
     parameters,
 )
 from fsw.codegen.fpp_types import Gnc
-from harness.notebook import run_notebook
-from lab import built
 
 _IDENTITY = np.eye(3)
 # The tests' IMU mounting [PB]: the platform frame is the body frame.
@@ -34,8 +33,8 @@ _Q_IDENTITY = np.array([1.0, 0.0, 0.0, 0.0])
 
 
 def _propagate(
-    AngVelPlatform: np.ndarray,
-    AccelPlatform: np.ndarray,
+    ang_vel_platform: np.ndarray,
+    accel_platform: np.ndarray,
     total_t: float,
     n_steps: int,
     q0: np.ndarray = _Q_IDENTITY,
@@ -46,9 +45,9 @@ def _propagate(
     """A dead reckoner, mounted at identity, stepped `n_steps` equal steps to `total_t`.
 
     Args:
-        AngVelPlatform: (3,) rad/s, the gyro reading held across every step, in the IMU
+        ang_vel_platform: (3,) rad/s, the gyro reading held across every step, in the IMU
             platform frame.
-        AccelPlatform: (3,) m/s^2, the accelerometer reading held across every step, in that
+        accel_platform: (3,) m/s^2, the accelerometer reading held across every step, in that
             frame.
         total_t: s, the time it is stepped to from t = 0.
         n_steps: the number of equal steps.
@@ -64,11 +63,11 @@ def _propagate(
     reckoner.initNavState(epoch=0.0, attitude=q0, position=r0, velocity=v0)
     dt = total_t / n_steps
     for i in range(1, n_steps + 1):
-        reckoner.step(t=i * dt, imu=Gnc.ImuReading(AngVelPlatform, AccelPlatform))
+        reckoner.step(t=i * dt, imu=Gnc.ImuReading(ang_vel_platform, accel_platform))
     return reckoner
 
 
-def test_it_boots_idle_and_writes_only_navstate_until_commanded():
+def test_it_boots_idle_and_writes_only_navstate_until_commanded() -> None:
     """Booted, each step writes `navState` idle and nothing else, holding no state."""
     reckoner = ImuDeadReckoner(Gnc.ImuDeadReckonerParameters(mu=0.0, dcm_PB=_IDENTITY))
 
@@ -79,7 +78,7 @@ def test_it_boots_idle_and_writes_only_navstate_until_commanded():
     assert not hasattr(reckoner, "q_BN")
 
 
-def test_the_command_writes_navstate_alone_and_the_next_step_propagates_from_its_epoch():
+def test_the_command_writes_navstate_alone_and_the_next_step_propagates_from_its_epoch() -> None:
     """`initNavState` writes only `navState`; the step after it propagates from the epoch.
 
     At rest with mu = 0, a state at epoch 60 s with velocity v is at r0 + v (61 - 60) at t = 61 s.
@@ -101,7 +100,7 @@ def test_the_command_writes_navstate_alone_and_the_next_step_propagates_from_its
 # Past a rotation of $\pi$ the quaternion's $q_w$ would turn negative; the step keeps $q_w \ge 0$,
 # and the attitude still matches the axis-angle rotation $R(\omega t\,\hat e)$ of a constant rate
 # $\omega$ about $\hat e$, as SciPy computes it.
-def test_a_rotation_past_180_degrees_keeps_w_nonnegative_on_the_axis_angle_attitude():
+def test_a_rotation_past_180_degrees_keeps_w_nonnegative_on_the_axis_angle_attitude() -> None:
     """A rotation past 180 degrees ends with W >= 0, within 1e-5 rad of SciPy's rotation.
 
     A 1 rad/s rate about body x for 1.2 pi s, in 4000 steps.
@@ -119,14 +118,14 @@ def test_a_rotation_past_180_degrees_keeps_w_nonnegative_on_the_axis_angle_attit
 
 # RK4 on $\dot q = \tfrac12 q \otimes (0, \omega)$ drifts $|q|$ off 1 at sixth order in the step's
 # angle, so a coarse step shows whether the step normalizes; a fine one would hide it.
-def test_a_coarse_step_keeps_q_unit():
+def test_a_coarse_step_keeps_q_unit() -> None:
     """Twenty 0.5 s steps at 1 rad/s leave |q| = 1 to 1e-15."""
     state = _propagate(np.array([0.0, 0.6, 0.8]), _ZERO3, total_t=10.0, n_steps=20)
 
     assert abs(np.linalg.norm(state.q_BN) - 1.0) <= 1e-15
 
 
-def test_a_commanded_quaternion_with_w_negative_is_held_with_w_nonnegative():
+def test_a_commanded_quaternion_with_w_negative_is_held_with_w_nonnegative() -> None:
     """Commanded with -q, W < 0, the reckoner holds q."""
     q = Rotation.from_rotvec([0.3, -0.2, 0.1]).as_quat(scalar_first=True)
 
@@ -140,7 +139,7 @@ def test_a_commanded_quaternion_with_w_negative_is_held_with_w_nonnegative():
 # $n = \sqrt{\mu / r_0^3}$ and the position
 #
 # $$r(t) = r_0\,(\cos nt,\ \sin nt,\ 0)$$
-def test_gravity_alone_keeps_a_quarter_circular_orbit_on_the_analytic_position():
+def test_gravity_alone_keeps_a_quarter_circular_orbit_on_the_analytic_position() -> None:
     """Gravity alone keeps a quarter circular orbit on its analytic position.
 
     At 1 s steps over a quarter of a 500 km circular orbit, the position lands within 1 m of the
@@ -169,7 +168,7 @@ def test_gravity_alone_keeps_a_quarter_circular_orbit_on_the_analytic_position()
 # The quaternion kinematics agree with the direction cosine matrix derivative identity
 #
 # $$\dot C_{BN} = -[\omega\times]\,C_{BN}$$
-def test_the_kinematics_match_the_dcm_derivative_for_a_nonaligned_rate():
+def test_the_kinematics_match_the_dcm_derivative_for_a_nonaligned_rate() -> None:
     """The quaternion kinematics match the DCM derivative for a non-aligned rate.
 
     One 1e-5 s step at a 0.3 rad/s rate about z from a rotation of 0.4 rad about x matches
@@ -193,7 +192,7 @@ def test_the_kinematics_match_the_dcm_derivative_for_a_nonaligned_rate():
     )
 
 
-def test_a_platform_rate_turns_the_body_by_the_mounting_s_transpose():
+def test_a_platform_rate_turns_the_body_by_the_mounting_s_transpose() -> None:
     """With the IMU mounted 90 degrees about z, a platform rate about x turns the body about -y.
 
     One 1e-3 s step at 0.3 rad/s matches scipy's rotation by the body rate `dcm_PB.T @ omega_P`,
@@ -214,7 +213,7 @@ def test_a_platform_rate_turns_the_body_by_the_mounting_s_transpose():
 
 
 @pytest.mark.parametrize("dt", [1e-3, 1e-4])
-def test_q_dot_steps_the_attitude_as_scipy_rotates_it(dt: float):
+def test_q_dot_steps_the_attitude_as_scipy_rotates_it(dt: float) -> None:
     """A step q + dq/dt dt agrees with q rotated by omega dt in B, to first order in dt.
 
     Args:
@@ -228,32 +227,84 @@ def test_q_dot_steps_the_attitude_as_scipy_rotates_it(dt: float):
         np.testing.assert_allclose(q + _q_dot(q, omega) * dt, expected, rtol=0, atol=dt**2)
 
 
-def test_a_nan_error_is_a_violation():
-    """A diverged estimate, whose error is NaN, fails the gross check instead of passing it."""
+def _still_run() -> dict[str, np.ndarray]:
+    """A run whose estimate matches truth at every write, from a state commanded at t = 0.
+
+    Returns:
+        The run, as `read_run` returns it.
+    """
     t_s = np.array([1.0, 2.0, 3.0])
     n = len(t_s)
     identity = np.tile([1.0, 0.0, 0.0, 0.0], (n, 1))
-    r_N = np.tile([7.0e6, 0.0, 0.0], (n, 1))
+    r_n = np.tile([7.0e6, 0.0, 0.0], (n, 1))
     commands = [{"name": "nav.initNavState", "args": {"epoch": 0.0}, "response": "OK", "context": 1}]
-    run = {
+    return {
         "t_s": t_s,
         "commands": np.asarray(json.dumps(commands)),
         "truth/q_BN": identity,
         "truth/omega_BN_B": np.zeros((n, 3)),
         "truth/v_N": np.zeros((n, 3)),
-        "truth/r_N": r_N,
+        "truth/r_N": r_n,
         "tlm/nav.bodyEciAttitude": identity.copy(),
         "tlm/nav.bodyEciVel": np.zeros((n, 3)),
-        "tlm/nav.bodyEciPos": r_N.copy(),
+        "tlm/nav.bodyEciPos": r_n.copy(),
         **{f"tlm_t/nav.bodyEci{name}": t_s for name in ("Attitude", "Vel", "Pos")},
         "draw_gyro_bias_P_rad_s": np.zeros(3),
         "draw_accel_bias_P_m_s2": np.zeros(3),
     }
+
+
+def _write_run_file(path: Path, run: dict[str, np.ndarray]) -> None:
+    """Write a run as the simulator lays a run file out: draws and command log as root attributes.
+
+    Args:
+        path: the run file to create.
+        run: the run, as `read_run` returns it.
+    """
+    with h5py.File(path, "w") as f:
+        for name, value in run.items():
+            if name.startswith("draw_") or name == "commands":
+                f.attrs[name] = str(value) if name == "commands" else value
+            else:
+                f[name] = value
+
+
+def test_a_nan_error_is_a_violation() -> None:
+    """A diverged estimate, whose error is NaN, fails the gross check instead of passing it."""
+    run = _still_run()
     run["tlm/nav.bodyEciVel"][2, 0] = np.nan
 
     found = violations(run, **bound_inputs())
 
     assert [message.split()[0] for message in found] == ["velocity"]
+
+
+def test_a_case_s_run_file_that_diverged_fails_the_gross_check_naming_the_metric(tmp_path: Path) -> None:
+    """A case's run file that diverged in velocity fails the gross check on velocity alone.
+
+    Args:
+        tmp_path: where the run file is written.
+    """
+    run = _still_run()
+    run["tlm/nav.bodyEciVel"][2, 0] = np.nan
+    path = tmp_path / "run_0000.h5"
+    _write_run_file(path, run)
+
+    found = gross_check.gross_check(path)
+
+    assert [message.split()[0] for message in found] == ["velocity"]
+
+
+def test_a_case_s_run_file_matching_truth_passes_the_gross_check(tmp_path: Path) -> None:
+    """A case whose estimate matches truth at every write passes: no message.
+
+    Args:
+        tmp_path: where the run file is written.
+    """
+    path = tmp_path / "run_0000.h5"
+    _write_run_file(path, _still_run())
+
+    assert gross_check.gross_check(path) == []
 
 
 def test_the_bound_takes_each_sample_s_noise_from_the_density_and_the_tick() -> None:
@@ -310,15 +361,3 @@ def test_a_case_s_parameters_are_the_scenario_s_mu_and_its_vehicle_s_mounting() 
     assert type(nav) is Gnc.ImuDeadReckonerParameters
     assert nav.mu == scenario.mu_m3_s2["earth"]
     np.testing.assert_array_equal(nav.dcm_PB, vehicle.imu.dcm_PB)
-
-
-def test_the_notebook_runs_end_to_end() -> None:
-    """Every cell of the algorithm notebook runs, the notebook-only cells included."""
-    run_notebook(Path(__file__).with_name("imu_dead_reckoning.py"))
-
-
-def test_the_parity_notebook_runs_end_to_end() -> None:
-    """Every cell of the parity notebook runs, so the two builds agree on a twin per scenario."""
-    if not built("ImuDeadReckoning"):
-        pytest.skip("the F´ build is absent; run `just fsw`")
-    run_notebook(Path(__file__).with_name("parity.py"))

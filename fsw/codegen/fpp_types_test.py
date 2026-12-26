@@ -8,7 +8,7 @@ from collections import namedtuple
 from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Protocol
 
 import numba
 import numpy as np
@@ -24,7 +24,7 @@ from fsw.codegen.deployment import (
 )
 from fsw.codegen.dictionary import Dictionary
 from fsw.codegen.fpp_model import Instance, read
-from fsw.codegen.fpp_types import Gnc, Svc, _build, converter, named, parameters_from
+from fsw.codegen.fpp_types import Gnc, Svc, _build, converter, fields, named, parameters_from
 from fsw.mock import edited
 
 MOCK = """\
@@ -89,6 +89,18 @@ module Mock {
 """
 
 
+class _Reading(Protocol):
+    """The mock's `Reading` tuple, as the compiled function reads it.
+
+    Attributes:
+        rate: its rate.
+        count: its count.
+    """
+
+    rate: np.ndarray
+    count: int
+
+
 def _mock(directory: Path, mock: str = MOCK) -> dict[str, SimpleNamespace]:
     """The mock's types, its component an algorithm's.
 
@@ -117,7 +129,7 @@ def mock(tmp_path_factory: pytest.TempPathFactory) -> SimpleNamespace:
     return _mock(tmp_path_factory.mktemp("mock"))["Mock"]
 
 
-def test_a_struct_s_tuple_has_no_defaults(mock: SimpleNamespace):
+def test_a_struct_s_tuple_has_no_defaults(mock: SimpleNamespace) -> None:
     """A struct's tuple is built from every field.
 
     Args:
@@ -129,7 +141,7 @@ def test_a_struct_s_tuple_has_no_defaults(mock: SimpleNamespace):
 
 def test_telemetry_and_outputs_default_to_none_and_written_telemetry_is_not(
     mock: SimpleNamespace,
-):
+) -> None:
     """Every telemetry field and every output port, one field each, defaults to None.
 
     Args:
@@ -147,13 +159,13 @@ def test_telemetry_and_outputs_default_to_none_and_written_telemetry_is_not(
     assert mock.SpinnerOutputs() == (None, None)
 
 
-def test_only_an_algorithm_s_component_gets_tuples():
+def test_only_an_algorithm_s_component_gets_tuples() -> None:
     """A framework component, which no algorithm file defines, has none."""
     assert not hasattr(Svc, "CommandDispatcherTelemetry")
     assert not hasattr(Gnc, "Vector3")
 
 
-def test_a_tuple_and_its_arrays_pass_into_numba(mock: SimpleNamespace):
+def test_a_tuple_and_its_arrays_pass_into_numba(mock: SimpleNamespace) -> None:
     """A tuple and its arrays are numba arguments.
 
     Args:
@@ -162,7 +174,7 @@ def test_a_tuple_and_its_arrays_pass_into_numba(mock: SimpleNamespace):
     reading = mock.Reading(rate=np.full(3, 2.0), count=4, mode="running")
 
     @numba.njit
-    def total(r: Any) -> float:
+    def total(r: _Reading) -> float:
         """The sum of a reading's rate and its count.
 
         Args:
@@ -176,7 +188,7 @@ def test_a_tuple_and_its_arrays_pass_into_numba(mock: SimpleNamespace):
     assert total(reading) == pytest.approx(10.0)
 
 
-def test_a_parameter_has_a_default_only_when_fpp_gives_one(mock: SimpleNamespace):
+def test_a_parameter_has_a_default_only_when_fpp_gives_one(mock: SimpleNamespace) -> None:
     """Required parameters come first, in FPP's order, then the defaulted ones; missing one raises.
 
     Args:
@@ -194,7 +206,7 @@ def test_a_parameter_has_a_default_only_when_fpp_gives_one(mock: SimpleNamespace
 
 def test_parameters_from_plain_values_makes_each_array_of_its_fpp_shape_and_type(
     mock: SimpleNamespace,
-):
+) -> None:
     """JSON-shaped values become the tuple: lists to fresh arrays, scalars as given, defaults kept.
 
     Args:
@@ -203,14 +215,14 @@ def test_parameters_from_plain_values_makes_each_array_of_its_fpp_shape_and_type
     built = parameters_from(mock.SpinnerParameters, {"mounting": [[1, 2, 3], [4, 5, 6]], "count": 4})
 
     assert type(built) is mock.SpinnerParameters
-    assert built.mounting.shape == (2, 3)
-    assert built.mounting.dtype == np.float64
+    assert np.asarray(built.mounting).shape == (2, 3)
+    assert np.asarray(built.mounting).dtype == np.float64
     np.testing.assert_array_equal(built.mounting, [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]])
     assert built.count == 4
     assert built.gain == 2.0
 
 
-def test_parameters_from_refuses_an_array_of_another_shape_naming_it(mock: SimpleNamespace):
+def test_parameters_from_refuses_an_array_of_another_shape_naming_it(mock: SimpleNamespace) -> None:
     """A value whose shape is not the field's FPP shape fails, naming the field.
 
     Args:
@@ -220,7 +232,7 @@ def test_parameters_from_refuses_an_array_of_another_shape_naming_it(mock: Simpl
         parameters_from(mock.SpinnerParameters, {"mounting": [1.0, 2.0], "count": 4})
 
 
-def test_a_converter_copies_arrays_and_passes_scalars_and_enum_names(mock: SimpleNamespace):
+def test_a_converter_copies_arrays_and_passes_scalars_and_enum_names(mock: SimpleNamespace) -> None:
     """Array fields become fresh arrays of the FPP shape and type; scalars and enum names pass.
 
     An array of arrays keeps its nested shape, and an inline array its element's type.
@@ -245,7 +257,7 @@ def test_a_converter_copies_arrays_and_passes_scalars_and_enum_names(mock: Simpl
     assert shaped.counts.tolist() == [7, 8]
 
 
-def test_an_uncopied_conversion_takes_each_field_s_own_value_by_name(mock: SimpleNamespace):
+def test_an_uncopied_conversion_takes_each_field_s_own_value_by_name(mock: SimpleNamespace) -> None:
     """With `copy` false, each target field is its source namesake's value itself, whatever the order.
 
     `Reordered` takes `Reading`'s fields in another order, and `ModeOnly` its last one alone.
@@ -263,7 +275,7 @@ def test_an_uncopied_conversion_takes_each_field_s_own_value_by_name(mock: Simpl
     assert alone == mock.ModeOnly(mode="running"), alone
 
 
-def test_a_converter_refuses_a_value_of_another_tuple_naming_both(mock: SimpleNamespace):
+def test_a_converter_refuses_a_value_of_another_tuple_naming_both(mock: SimpleNamespace) -> None:
     """A struct's tuple is read by position, so a value not of the source tuple raises.
 
     Args:
@@ -275,7 +287,7 @@ def test_a_converter_refuses_a_value_of_another_tuple_naming_both(mock: SimpleNa
         converter(mock.Reading, mock.Reordered, copy=False)(Reading("running", 4, np.zeros(3)))
 
 
-def test_a_converter_is_planned_once_per_source_and_target():
+def test_a_converter_is_planned_once_per_source_and_target() -> None:
     """The same source and target give the same converter."""
     bus, icd = named("Bus.ImuSensorMsg"), named("Gnc.ImuReading")
 
@@ -292,7 +304,7 @@ def test_a_converter_is_planned_once_per_source_and_target():
 )
 def test_a_converter_is_only_between_structs_tuples_naming_what_is_not_one(
     mock: SimpleNamespace, source: str | type, target: str, match: str
-):
+) -> None:
     """No converter is built between other than structs' tuples, naming what is not one.
 
     The target must be a struct's tuple, which telemetry is not; nor is a Basilisk payload, which
@@ -319,7 +331,9 @@ def test_a_converter_is_only_between_structs_tuples_naming_what_is_not_one(
     ],
     ids=["two arguments", "port array", "serial"],
 )
-def test_an_output_port_that_is_not_one_value_fails_generation_naming_it(tmp_path: Path, port: str, replacement: str):
+def test_an_output_port_that_is_not_one_value_fails_generation_naming_it(
+    tmp_path: Path, port: str, replacement: str
+) -> None:
     """An output port with other than one argument, or an array of ports, has no field.
 
     Args:
@@ -333,7 +347,7 @@ def test_an_output_port_that_is_not_one_value_fails_generation_naming_it(tmp_pat
 
 def test_each_gnc_instance_s_tuples_name_its_dictionary_s_channels_parameters_and_ports(
     configuration: str, algorithm_instances: Callable[[str], tuple[Instance, ...]]
-):
+) -> None:
     """Each algorithm instance's telemetry tuple writes exactly its dictionary's channels.
 
     Its parameters tuple holds the dictionary's parameters, and its outputs tuple its component's
@@ -402,7 +416,7 @@ def _contract(directory: Path, algorithm: str) -> Contract:
 
 def test_a_loaded_contract_s_tuples_resolve_and_the_repository_s_stay_as_they_are(
     tmp_path: Path,
-):
+) -> None:
     """After `load`, the contract's names resolve; the repository's namespaces and exports do not.
 
     Args:
@@ -423,7 +437,7 @@ def test_a_loaded_contract_s_tuples_resolve_and_the_repository_s_stay_as_they_ar
     assert not hasattr(fpp_types, "MockLoaded")
 
 
-def test_a_contract_redefining_a_generated_name_is_refused_naming_it(tmp_path: Path):
+def test_a_contract_redefining_a_generated_name_is_refused_naming_it(tmp_path: Path) -> None:
     """An algorithm component of the repository, defined again otherwise, raises naming it.
 
     Args:
@@ -439,7 +453,7 @@ def test_a_contract_redefining_a_generated_name_is_refused_naming_it(tmp_path: P
 
 def test_a_contract_s_new_name_in_an_existing_module_leaves_that_module_s_namespace_as_it_is(
     tmp_path: Path,
-):
+) -> None:
     """A struct a contract adds to a module the repository's has resolves, and the module does not.
 
     Args:
@@ -454,7 +468,7 @@ def test_a_contract_s_new_name_in_an_existing_module_leaves_that_module_s_namesp
     assert dict(vars(Gnc)) == gnc
 
 
-def test_a_loaded_contract_makes_tuples_only_for_the_names_it_adds(tmp_path: Path):
+def test_a_loaded_contract_makes_tuples_only_for_the_names_it_adds(tmp_path: Path) -> None:
     """A struct already held keeps its tuple: the one new struct is all `load` registers.
 
     Args:
@@ -465,3 +479,47 @@ def test_a_loaded_contract_makes_tuples_only_for_the_names_it_adds(tmp_path: Pat
     fpp_types.load(_contract(tmp_path, "module MockHeld {\n  struct Fresh {\n    value: F64\n  }\n}\n"))
 
     assert set(fpp_types._STRUCTS) - before == {named("MockHeld.Fresh")}
+
+
+def test_fields_refuses_a_target_that_is_not_a_struct_s_tuple_naming_it(mock: SimpleNamespace) -> None:
+    """Planning a conversion into a component's telemetry tuple raises, naming the tuple.
+
+    Args:
+        mock: the mock's namespace.
+    """
+    with pytest.raises(ValueError, match="SpinnerTelemetry is not a struct's tuple"):
+        fields(mock.Reading, mock.SpinnerTelemetry)
+
+
+def test_a_struct_in_a_nested_module_resolves_by_its_qualified_name(tmp_path: Path) -> None:
+    """`named` walks each module of a qualified name, so a struct two modules deep is found.
+
+    Args:
+        tmp_path: where the contract is written.
+    """
+    fpp_types.load(
+        _contract(tmp_path, "module MockNested {\n  module Inner {\n    struct Deep {\n      v: F64\n    }\n  }\n}\n")
+    )
+
+    assert named("MockNested.Inner.Deep")._fields == ("v",)
+
+
+def test_a_later_contract_s_name_in_a_nested_module_an_earlier_one_made_joins_it(tmp_path: Path) -> None:
+    """Both contracts' structs resolve in the nested module they share.
+
+    Args:
+        tmp_path: where the contracts are written.
+    """
+    first, second = tmp_path / "first", tmp_path / "second"
+    first.mkdir()
+    second.mkdir()
+
+    fpp_types.load(
+        _contract(first, "module MockShared {\n  module Inner {\n    struct One {\n      v: F64\n    }\n  }\n}\n")
+    )
+    fpp_types.load(
+        _contract(second, "module MockShared {\n  module Inner {\n    struct Two {\n      w: F64\n    }\n  }\n}\n")
+    )
+
+    assert named("MockShared.Inner.One")._fields == ("v",)
+    assert named("MockShared.Inner.Two")._fields == ("w",)

@@ -26,7 +26,8 @@ from types import ModuleType
 from typing import Any, NamedTuple, Protocol, cast
 
 import pytest
-from wise_dynamics.basilisk import FswHost
+from wise_dynamics.basilisk import FswHost, ImuSpacecraft
+from wise_dynamics.basilisk.scenarios.leo500 import Leo500
 from wise_dynamics.basilisk.vehicles import VEHICLES
 from wise_dynamics.sessions import run_path
 
@@ -272,7 +273,7 @@ class Mission:
             if not requirements_tree.flight_rungs(scenario_id, capabilities, self.rungs):
                 raise ValueError(f"the rungs {self.rungs} leave {scenario_id} nothing to judge")
 
-    def but(self, **changes: Any) -> "Mission":
+    def but(self, **changes: object) -> "Mission":
         """This mission with some fields changed.
 
         Args:
@@ -303,7 +304,6 @@ class _ScenarioDefinition(Protocol):
         Returns:
             The procedure's coroutine, which the ground runs to its end.
         """
-        ...
 
 
 class _ScenarioTest(Protocol):
@@ -369,7 +369,7 @@ def mission_tests(*missions: Mission) -> dict[str, type]:
 
 
 @pytest.fixture(autouse=True)
-def _write_flight_json(self: object, request: pytest.FixtureRequest, sim_test_directory: Path):
+def _write_flight_json(self: object, request: pytest.FixtureRequest, sim_test_directory: Path) -> None:
     """Record the facts of the flight this test flies, where the judge reads them.
 
     Autouse, so it runs before `sim_scenario` and a case that crashes in setup still leaves it.
@@ -463,7 +463,7 @@ def _scenario_test(mission: Mission, scenario_id: str) -> _ScenarioTest:
     @pytest.mark.sim_vehicle(mission.vehicle)
     def test(
         self: object,
-        sim_scenario: Any,
+        sim_scenario: Leo500,
         sim_duration_s: float,
         sim_run_file: Callable[..., Path],
         sim_test_directory: Path,
@@ -502,7 +502,11 @@ def _scenario_test(mission: Mission, scenario_id: str) -> _ScenarioTest:
         _merge_json(sim_test_directory / "flight.json", {"build": fsw.build})
         host = FswHost(fsw, sim_scenario.vehicle)
         ground = Ground(
-            definition, radio, sim_scenario.vehicle.tracking(), sim_scenario.stop_ground, period_s=ground_period_s
+            definition,
+            radio,
+            cast(ImuSpacecraft, sim_scenario.vehicle).tracking(),
+            sim_scenario.stop_ground,
+            period_s=ground_period_s,
         )
         try:
             datasets = sim_scenario.run(host, fsw_fields={}, duration_s=sim_duration_s, ground=ground)
