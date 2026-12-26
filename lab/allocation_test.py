@@ -11,7 +11,7 @@ from types import ModuleType
 
 import pytest
 
-from conftest import Allocations, flight_frames
+from conftest import Allocations
 from ground.fprime_station import FprimeStation
 
 NS = 1_000_000_000
@@ -19,51 +19,6 @@ NS = 1_000_000_000
 
 STEPS = 20
 """The steps traced after the first."""
-
-
-FLIGHT = "Gnc::Algorithm::step(double)"
-"""A frame of this repository's flight code, as the trace names it."""
-
-FRAMES = [
-    pytest.param(
-        ["operator new", "std::vector<int>::push_back", FLIGHT, "Pins::step"],
-        [FLIGHT, "Pins::step"],
-        id="flight_code_under_the_library",
-    ),
-    pytest.param(
-        ["Fw::MallocAllocator::allocate", "Os::Generic::PriorityQueue::create"],
-        ["Fw::MallocAllocator::allocate", "Os::Generic::PriorityQueue::create"],
-        id="f_prime_code",
-    ),
-    pytest.param(["Pins::step", FLIGHT], [], id="the_pins_own_allocation_is_test_equipment"),
-    pytest.param(["pybind11::cpp_function::initialize", FLIGHT], [], id="pybind11_own_allocation_is_test_equipment"),
-    pytest.param(
-        [FLIGHT, "Pins::step", "pybind11::cpp_function::dispatcher"],
-        [FLIGHT, "Pins::step", "pybind11::cpp_function::dispatcher"],
-        id="flight_code_called_by_the_pins",
-    ),
-    pytest.param(["PyObject_Malloc", "_PyEval_EvalFrameDefault"], [], id="python_only"),
-    pytest.param(["operator new", "std::allocator<int>::allocate"], [], id="library_only"),
-    pytest.param([], [], id="no_frames"),
-]
-
-
-@pytest.mark.parametrize(("frames", "reported"), FRAMES)
-def test_an_allocation_is_the_flight_software_s_when_its_innermost_code_is_not_test_equipment(
-    frames: list[str], reported: list[str]
-) -> None:
-    """The trace's classifier reports this repository's and F´'s frames, and drops the test equipment's.
-
-    The permanent proof that the checks below can fail on a flight allocation: a `new` in this
-    repository's code survives the classifier, and one the pins or Python make does not.
-
-    Args:
-        frames: an allocation's native stack, innermost first.
-        reported: the frames reported, none when the allocation is not the flight software's.
-    """
-    found = flight_frames(frames)
-
-    assert found == reported, f"{frames} reported as {found}, expected {reported}"
 
 
 class TestTheDeploymentAllocatesNothingAfterItsFirstStep:

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import ctypes
 import itertools
+import json
 import os
 import subprocess
 from collections.abc import Callable, Iterator, Mapping
@@ -95,6 +96,20 @@ def dictionary(fprime_configuration: str) -> Dictionary:
     from fsw.codegen.dictionary import Dictionary
 
     return Dictionary(_dictionary(fprime_configuration))
+
+
+@pytest.fixture(scope="module")
+def dictionary_constants(dictionary: Dictionary) -> dict[str, int]:
+    """The constants in the configuration's dictionary, by qualified name.
+
+    Args:
+        dictionary: the configuration's dictionary.
+
+    Returns:
+        Each constant's value, by its qualified name.
+    """
+    document = json.loads(dictionary.path.read_text())
+    return {constant["qualifiedName"]: constant["value"] for constant in document["constants"]}
 
 
 @pytest.fixture(scope="session")
