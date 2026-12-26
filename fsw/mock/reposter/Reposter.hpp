@@ -20,11 +20,12 @@ class Reposter final : public ReposterComponentBase {
     //! Sets the length of each later chain.
     void chain_cmdHandler(FwOpcodeType opCode, U32 cmdSeq, U32 length) override;
 
-    //! Posts the chain's next message unless `m_length` have been dispatched.
+    //! Counts the message just dispatched off `m_left`, and posts the chain's next unless it was the last.
     void repostUnlessDone();
 
     U32 m_length = 0;
-    U32 m_dispatched = 0;
+    //! The chain's messages left to dispatch, the one being dispatched included.
+    U32 m_left = 0;
 };
 
 }  // namespace MockGnc

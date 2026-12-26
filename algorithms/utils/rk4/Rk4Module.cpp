@@ -11,7 +11,7 @@
 using Rhs = std::function<Eigen::VectorXd(double, const Eigen::VectorXd&)>;
 
 PYBIND11_MODULE(_rk4, m) {
-    m.def(
+    (void)m.def(
         "step",
         [](const Rhs& fun, double t, const Eigen::VectorXd& y, double h) -> Eigen::VectorXd {
             return Rk4::step(fun, t, y, h);

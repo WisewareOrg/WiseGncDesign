@@ -20,11 +20,11 @@ void resume();
 //! Whether a fresh SimTask's Os::TaskInterface::getHandle gives a handle.
 bool hasHandle();
 
-//! A fresh SimTask's Os::TaskInterface::_delay of the interval, its status as an int.
-int delay(U32 seconds, U32 microseconds);
+//! A fresh SimTask's Os::TaskInterface::_delay of the interval, its status as an I32.
+I32 delay(U32 seconds, U32 microseconds);
 
-//! Os::TaskInterface::OP_OK, as an int.
-int opOk();
+//! Os::TaskInterface::OP_OK, as an I32.
+I32 opOk();
 
 }  // namespace SimTaskPins
 

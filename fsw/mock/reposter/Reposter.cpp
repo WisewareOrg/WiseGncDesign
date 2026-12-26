@@ -5,12 +5,11 @@ namespace MockGnc {
 Reposter::Reposter(const char* compName) : ReposterComponentBase(compName) {}
 
 void Reposter::schedIn_handler(FwIndexType, U32) {
-    this->m_dispatched = 1;
+    this->m_left = this->m_length;
     this->repostUnlessDone();
 }
 
 void Reposter::again_internalInterfaceHandler() {
-    this->m_dispatched++;
     this->repostUnlessDone();
 }
 
@@ -20,7 +19,9 @@ void Reposter::chain_cmdHandler(FwOpcodeType opCode, U32 cmdSeq, U32 length) {
 }
 
 void Reposter::repostUnlessDone() {
-    if (this->m_dispatched < this->m_length) {
+    const U32 left = this->m_left;
+    if (left > 1U) {
+        this->m_left = left - 1U;
         this->again_internalInterfaceInvoke();
     }
 }

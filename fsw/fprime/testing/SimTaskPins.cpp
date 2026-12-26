@@ -42,14 +42,14 @@ bool hasHandle() {
     return task.getHandle() != nullptr;
 }
 
-int delay(U32 seconds, U32 microseconds) {
+I32 delay(U32 seconds, U32 microseconds) {
     Sim::SimTask sim;
     Os::TaskInterface& task = sim;
-    return static_cast<int>(task._delay(Fw::TimeInterval(seconds, microseconds)));
+    return static_cast<I32>(task._delay(Fw::TimeInterval(seconds, microseconds)));
 }
 
-int opOk() {
-    return static_cast<int>(Os::TaskInterface::OP_OK);
+I32 opOk() {
+    return static_cast<I32>(Os::TaskInterface::OP_OK);
 }
 
 }  // namespace SimTaskPins
