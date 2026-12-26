@@ -17,10 +17,12 @@ from Basilisk.architecture.messaging.SCStatesMsgPayload import SCStatesMsgPayloa
 import lab.adapter as adapter_module
 from conftest import AdapterAndStation, MockActuationCase
 from fsw.codegen.deployment import (
+    bus_port,
     configuration_model,
     tick_period,
 )
 from fsw.codegen.roles import taken
+from fsw.mock import MOCK
 from fsw.payloads import Payload, payload_type
 from ground.fprime_station import FprimeStation
 from lab import Adapter, built
@@ -386,3 +388,68 @@ def test_each_tick_returns_each_actuator_command_its_gnc_sent_as_its_message(
         ticks.append(tick)
         assert adapter.tick((k + 1) * NS, {}) == {}
     assert ticks[1] is ticks[0]
+
+
+def test_a_tick_whose_step_wrote_only_another_port_leaves_the_role_s_payload_as_it_stands(
+    mock_actuation: MockActuationCase,
+    mock_actuation_adapter: AdapterAndStation,
+    holds: Callable[[Any, Mapping[str, Any]], None],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A step that reports only the bit of a port after the wheel's does not copy the wheel's buffer.
+
+    Only `step`'s return is mocked: it reports the real mask whenever the step wrote one, and the
+    bit of `busIn[port + 1]` when it wrote nothing. The real step cannot give that bit, because
+    that port has no transmit buffer; a vehicle with two actuator roles would. The test proves
+    the adapter's decision for each output, that one whose bit the mask lacks is not copied.
+
+    Args:
+        mock_actuation: the configuration, its role, the Python build's command and the record.
+        mock_actuation_adapter: the booted adapter, and a station on it.
+        holds: asserts a payload holds values.
+        monkeypatch: replaces the next boot's copy's `step`.
+    """
+    adapter = mock_actuation_adapter.adapter
+    role = mock_actuation.role
+    other = 1 << (bus_port(mock_actuation.configuration, role.output, contract=MOCK) + 1)
+    reported: list[int] = []
+    cycle = adapter_module.power_cycle
+
+    def reporting(configuration: str) -> FswExtension:
+        """A fresh copy whose step reports the other port's bit when it wrote nothing.
+
+        Args:
+            configuration: the configuration.
+
+        Returns:
+            The copy.
+        """
+        fsw = cycle(configuration)
+        step = fsw.step
+
+        def reporting_step(t_ns: int) -> int:
+            """Steps, and reports the real mask, or the other port's bit when there is none.
+
+            Args:
+                t_ns: ns, the step's time.
+
+            Returns:
+                What the adapter is told the step wrote.
+            """
+            reported.append(step(t_ns) or other)
+            return reported[-1]
+
+        monkeypatch.setattr(fsw, "step", reporting_step)
+        return fsw
+
+    monkeypatch.setattr(adapter_module, "power_cycle", reporting)
+    adapter.boot()
+    payload = adapter.tick(NS, {})[role.role]
+    standing = {field: [value + 1.0 for value in getattr(payload, field)] for field in type(payload).__dtype__.names}
+    for field, value in standing.items():
+        setattr(payload, field, value)
+
+    adapter.tick(2 * NS, {})
+
+    assert reported[-1] == other, f"the step reported {reported[-1]:#x}, not the other port's bit {other:#x}"
+    holds(payload, standing)

@@ -523,3 +523,38 @@ def test_a_later_contract_s_name_in_a_nested_module_an_earlier_one_made_joins_it
 
     assert named("MockShared.Inner.One")._fields == ("v",)
     assert named("MockShared.Inner.Two")._fields == ("w",)
+
+
+@pytest.mark.parametrize(
+    ("suffix", "fpp"),
+    [
+        ("Telemetry", "module {module} {{\n  struct {tuple} {{\n    value: F64\n  }}\n}}\n"),
+        (
+            "Parameters",
+            "module {module} {{\n  module {tuple} {{\n    struct Probe {{\n      value: F64\n    }}\n  }}\n}}\n",
+        ),
+    ],
+    ids=["struct-named-as-a-held-tuple", "module-named-as-a-held-tuple"],
+)
+def test_a_later_contract_s_name_a_held_module_already_has_keeps_the_held_value(
+    tmp_path: Path, suffix: str, fpp: str
+) -> None:
+    """A name of a later contract that lands on a held tuple, as a struct or a module, leaves the held tuple.
+
+    Args:
+        tmp_path: where the contract is written.
+        suffix: the held tuple's name after its component's: each row has its own.
+        fpp: the contract's FPP, with the module and the tuple's name to fill in.
+    """
+    name = sorted(algorithm_components())[0]
+    module, component = name.rsplit(".", 1)
+    qualified = f"{name}{suffix}"
+    held = named(qualified)
+
+    fpp_types.load(_contract(tmp_path, fpp.format(module=module, tuple=component + suffix)))
+    resolved = named(qualified)
+
+    assert resolved is held, (
+        f"{qualified} resolves to {resolved!r} (fields {getattr(resolved, '_fields', None)}), "
+        f"not the held tuple's fields {held._fields}"
+    )
