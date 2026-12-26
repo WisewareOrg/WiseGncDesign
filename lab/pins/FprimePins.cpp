@@ -3,6 +3,7 @@
 #include <stdexcept>
 #include <utility>
 
+#include "Fw/Types/Assert.hpp"
 #include "Os/Os.hpp"
 #include "config/FppConstantsAc.hpp"
 #include "fsw/fprime/platform/Cooperative.hpp"
@@ -58,8 +59,11 @@ void checkBufferFree(FwIndexType port, bool taken, const char* direction) {
 }
 
 //! Runs the active components round by round, draining GroundLink after each, until no queue they drain holds a
-//! message, and raises a queue that reached its depth or did not drain, naming it.
+//! message, and raises a queue that reached its depth or did not drain, naming it. GroundLink is empty when it
+//! starts: a frame is sent only from ComQueue's queued messages, which run only inside a round.
 void pumpOrRaise() {
+    const FwSizeType held = WiseFsw::groundLink.downlinked().size;
+    FW_ASSERT(held == 0, static_cast<FwAssertArgType>(held));
     const Os::Queue* stuck = g_cooperative.pumpRound();
     drain();
     for (FwSignedSizeType round = 1; stuck != nullptr && round < MAX_ROUNDS; round++) {
