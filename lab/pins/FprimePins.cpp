@@ -66,7 +66,7 @@ void pumpOrRaise() {
     FW_ASSERT(held == 0, static_cast<FwAssertArgType>(held));
     const Os::Queue* stuck = g_cooperative.pumpRound();
     drain();
-    for (FwSignedSizeType round = 1; stuck != nullptr && round < MAX_ROUNDS; round++) {
+    for (FwSignedSizeType round = 1; stuck != nullptr && round < MAX_ROUNDS - 1; round++) {
         stuck = g_cooperative.pumpRound();
         drain();
     }

@@ -233,7 +233,7 @@ class Ground(sysModel.SysModel):
             The value, as the run file records it, or `None` before the channel is written.
         """
         channel = self._edge.dictionary.channel(name)
-        searched, value = self._latest.get(channel.name, (0, None))
+        searched, value = 0, None
         fresh = self._downlinks[searched:]
         if fresh:
             decoded = self._edge.decode(fresh, [channel.name])
@@ -248,7 +248,9 @@ class Ground(sysModel.SysModel):
         Returns:
             The state as the vehicle's tracking reads it.
         """
-        return self._truth()
+        if not hasattr(self, "_seed_truth"):
+            self._seed_truth = self._truth()
+        return self._seed_truth
 
     def Reset(  # noqa: N802 -- Basilisk's SysModel method name
         self,
@@ -284,8 +286,8 @@ class Ground(sysModel.SysModel):
         self._now_ns = CurrentSimNanos
         try:
             self._answers.update((context, (response, reason)) for context, response, reason in self._edge.responses())
-            self._downlinks.append(self._edge.telemetry())
             if self._coroutine is not None:
+                self._downlinks.append(self._edge.telemetry())
                 try:
                     self._waiting = self._coroutine.send(None)
                 except StopIteration:

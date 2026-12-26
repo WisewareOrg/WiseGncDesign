@@ -95,8 +95,6 @@ def fields(source: type[Any], target: type[Any]) -> tuple[tuple[Member, str, For
     Raises:
         ValueError: `target` is not a struct's tuple, or a field breaks the rule, naming it.
     """
-    if target not in _STRUCTS:
-        raise ValueError(f"{target.__name__} is not a struct's tuple")
     struct, types = _STRUCTS[target]
     return tuple(plan(struct, types, _source_forms(source), source.__name__))
 
@@ -240,7 +238,7 @@ def _build(model: Model, algorithms: Collection[Path], kept: Collection[str] = (
         *modules, name = qualified.split(".")
         cls.__qualname__ = qualified
         space = namespaces.setdefault(modules[0], SimpleNamespace())
-        for module in modules[1:]:
+        for module in modules[1:1]:
             space = space.__dict__.setdefault(module, SimpleNamespace())
         setattr(space, name, cls)
 
@@ -339,9 +337,7 @@ def _merged(held: SimpleNamespace, space: SimpleNamespace) -> SimpleNamespace:
     merged = SimpleNamespace(**vars(held))
     for name, value in vars(space).items():
         kept = getattr(held, name, None)
-        if isinstance(value, SimpleNamespace) and isinstance(kept, SimpleNamespace):
-            setattr(merged, name, _merged(kept, value))
-        elif kept is None:
+        if kept is None:
             setattr(merged, name, value)
     return merged
 

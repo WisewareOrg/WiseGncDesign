@@ -52,8 +52,7 @@ class GroundLink:
             t_ns: ns, the tick's time, which tags the writes.
         """
         logged = telemetry.entry(instance, written, t_ns)
-        if logged is not None:
-            self._log.append(logged)
+        self._log.append(logged)
 
     def uplink(self, name: str, args: Mapping[str, Any], context: int) -> None:
         """Queues a command, which runs at the next tick.

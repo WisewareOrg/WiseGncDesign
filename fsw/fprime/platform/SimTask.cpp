@@ -1,6 +1,7 @@
 #include "fsw/fprime/platform/SimTask.hpp"
 
 #include "Os/Delegate.hpp"
+#include "Fw/Types/Assert.hpp"
 
 namespace Sim {
 
@@ -10,13 +11,17 @@ Os::TaskInterface::Status SimTask::join() {
     return Status::OP_OK;
 }
 
-void SimTask::suspend(SuspensionType) {}
+void SimTask::suspend(SuspensionType) {
+    FW_ASSERT(false);
+}
 
-void SimTask::resume() {}
+void SimTask::resume() {
+    FW_ASSERT(false);
+}
 
 // NOLINTNEXTLINE(readability-identifier-naming) -- overrides F´'s Os::TaskInterface, which names it so
 Os::TaskInterface::Status SimTask::_delay(const Fw::TimeInterval&) {
-    return Status::OP_OK;
+    return Status::DELAY_ERROR;
 }
 
 bool SimTask::isCooperative() {
@@ -24,7 +29,7 @@ bool SimTask::isCooperative() {
 }
 
 Os::TaskHandle* SimTask::getHandle() {
-    return nullptr;
+    return reinterpret_cast<Os::TaskHandle*>(this);
 }
 
 Os::TaskInterface::Status SimTask::start(const Arguments&) {

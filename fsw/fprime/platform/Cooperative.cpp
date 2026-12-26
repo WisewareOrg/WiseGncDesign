@@ -72,7 +72,7 @@ const Os::Queue* Cooperative::pumpRound() {
 const Os::Queue* Cooperative::full() const {
     for (FwSizeType i = 0; i < this->m_queueCount; i++) {
         Os::Queue* const queue = this->m_queues[i];
-        if (queue->getMessageHighWaterMark() >= queue->getDepth()) {
+        if (queue->getMessageHighWaterMark() > queue->getDepth()) {
             return queue;
         }
     }
