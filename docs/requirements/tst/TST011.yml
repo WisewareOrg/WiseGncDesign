@@ -19,9 +19,9 @@ references:
   type: file
 - keyword: def test_send_refuses_a_command_the_dictionary_cannot_type_before_uplink
   path: ground/procedures_test.py
-  sha: f8060de4e5f49739cf4f0c97a01749ff108265892360550aa2032556ad3ff578
+  sha: 902573b42985fa16616b480c9a776274ef72e77febb44acf1370f2b55c66733a
   type: file
-reviewed: 8BMEhkRLO2YlsAnIrjuc122F-S-9wrMpNaqIlNVuWB4=
+reviewed: 5kxtoXMZAHPM7QdMAn479K2Czt94TUTvZ1pER8QQl2w=
 status: accepted
 text: |
   - **Given:** the ground, holding the flight software's command definitions.
