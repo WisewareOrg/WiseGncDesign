@@ -35,18 +35,21 @@ std::string g_prmDirectory;
 void drain() {
     Cdh::GroundLink& link = WiseFsw::groundLink;
     const Fw::ConstByteArray bytes = link.downlinked();
-    g_downlink.insert(g_downlink.end(), bytes.bytes, bytes.bytes + bytes.size);
+    (void)g_downlink.insert(g_downlink.end(), bytes.bytes, bytes.bytes + bytes.size);
     link.clearDownlink();
 }
 
-//! Refuses a buffer on a port LabBusDriver lacks, on one that has one, or after the first step; the
-//! range is checked before the driver is asked about the port.
-void checkBufferPort(FwIndexType port, bool (Bus::LabBusDriver::*has)(FwIndexType) const, const char* direction) {
+//! Refuses a port LabBusDriver lacks; the driver is asked about a port only after this.
+void checkPortInRange(FwIndexType port) {
     if (port < 0 || port >= Bus::LabBusDriver::PORTS) {
         throw std::out_of_range("port " + std::to_string(port) + " is past LabBusDriver's " +
                                 std::to_string(Bus::LabBusDriver::PORTS) + " ports");
     }
-    if ((WiseFsw::labBusDriver.*has)(port)) {
+}
+
+//! Refuses a buffer on a port that already has one, or after the first step; taken is the driver's answer for the port.
+void checkBufferFree(FwIndexType port, bool taken, const char* direction) {
+    if (taken) {
         throw std::runtime_error("port " + std::to_string(port) + " already has a " + direction + " buffer");
     }
     if (g_stepped) {
@@ -57,6 +60,8 @@ void checkBufferPort(FwIndexType port, bool (Bus::LabBusDriver::*has)(FwIndexTyp
 //! Runs the active components round by round, draining GroundLink after each, until no queue they drain holds a
 //! message, and raises a queue that reached its depth or did not drain, naming it.
 void pumpOrRaise() {
+    static_assert(MAX_ROUNDS >= 1,
+                  "pumpOrRaise runs one round before it counts, and reports MAX_ROUNDS as the rounds it ran");
     const Os::Queue* stuck = g_cooperative.pumpRound();
     drain();
     for (FwSignedSizeType round = 1; stuck != nullptr && round < MAX_ROUNDS; round++) {
@@ -87,6 +92,7 @@ void boot(const std::string& prm_path, const std::vector<FwPrmIdType>& parameter
                                     " is not an absolute path in a directory below the root");
     }
     // F´ resolves every file path in a buffer of FileNameStringSize bytes, its terminator included.
+    static_assert(FileNameStringSize > 0, "longest is FileNameStringSize less its terminator");
     const std::size_t longest = FileNameStringSize - 1;
     if (prm_path.size() > longest) {
         throw std::invalid_argument("the parameter file " + prm_path + " is " + std::to_string(prm_path.size()) +
@@ -123,12 +129,14 @@ void uplink(const U8* bytes, FwSizeType size) {
 }
 
 U8* receiveBuffer(FwIndexType port, FwSizeType size) {
-    checkBufferPort(port, &Bus::LabBusDriver::hasReceiveBuffer, "receive");
+    checkPortInRange(port);
+    checkBufferFree(port, WiseFsw::labBusDriver.hasReceiveBuffer(port), "receive");
     return WiseFsw::labBusDriver.makeReceiveBuffer(port, size);
 }
 
 const U8* transmitBuffer(FwIndexType port, FwSizeType size) {
-    checkBufferPort(port, &Bus::LabBusDriver::hasTransmitBuffer, "transmit");
+    checkPortInRange(port);
+    checkBufferFree(port, WiseFsw::labBusDriver.hasTransmitBuffer(port), "transmit");
     return WiseFsw::labBusDriver.makeTransmitBuffer(port, size);
 }
 

@@ -42,36 +42,39 @@ PYBIND11_MODULE(WISE_FSW_MODULE, m) {
 
     // Python's exit functions run before any C++ global is destroyed. Without the teardown, BufferManager's destructor
     // frees its memory through ComFprime's allocator, a global of another unit whose life may already have ended.
-    py::module_::import("atexit").attr("register")(py::cpp_function(&Pins::powerOff));
+    (void)py::module_::import("atexit").attr("register")(py::cpp_function(&Pins::powerOff));
 
-    m.def("boot", &Pins::boot, py::arg("prm_path"), py::arg("parameter_ids"),
-          "Sets the topology up and boots it at t = 0 s, every component idle: PrmDb loads prm_path, an absolute "
-          "path whose directory is its sandbox. Raises ValueError for a relative path, one in the root directory or "
-          "one longer than F´'s file names hold, and RuntimeError naming each of parameter_ids that is not valid once "
-          "loaded. A copy boots once: a second boot raises RuntimeError.");
+    (void)m.def(
+        "boot", &Pins::boot, py::arg("prm_path"), py::arg("parameter_ids"),
+        "Sets the topology up and boots it at t = 0 s, every component idle: PrmDb loads prm_path, an absolute "
+        "path whose directory is its sandbox. Raises ValueError for a relative path, one in the root directory or "
+        "one longer than F´'s file names hold, and RuntimeError naming each of parameter_ids that is not valid once "
+        "loaded. A copy boots once: a second boot raises RuntimeError.");
 
-    m.def("uplink", &uplink, py::arg("frames"),
-          "Hands bytes to the deployment's radio as the ground's radio sends them: F´ frames, which F´'s uplink "
-          "splits, deframes and routes. A command in them runs at the next step.");
+    (void)m.def("uplink", &uplink, py::arg("frames"),
+                "Hands bytes to the deployment's radio as the ground's radio sends them: F´ frames, which F´'s uplink "
+                "splits, deframes and routes. A command in them runs at the next step.");
 
-    m.def("receive_buffer", &receiveBuffer, py::arg("port"), py::arg("size"),
-          "Makes LabBusDriver.busOut[port]'s receive buffer of size bytes and returns it, writable: each step "
-          "pushes its bytes out on the port. Raises IndexError for a port past the driver's, and RuntimeError for "
-          "a port that already has one or after the first step.");
+    (void)m.def(
+        "receive_buffer", &receiveBuffer, py::arg("port"), py::arg("size"),
+        "Makes LabBusDriver.busOut[port]'s receive buffer of size bytes and returns it, writable: each step "
+        "pushes its bytes out on the port. Raises IndexError for a port past the driver's, and RuntimeError for "
+        "a port that already has one or after the first step.");
 
-    m.def("transmit_buffer", &transmitBuffer, py::arg("port"), py::arg("size"),
-          "Makes LabBusDriver.busIn[port]'s transmit buffer of size bytes and returns it, read-only: it holds the "
-          "bytes the GNC last sent the port. Bytes of another size sent the port trip F´'s assert. Raises as "
-          "receive_buffer does.");
+    (void)m.def(
+        "transmit_buffer", &transmitBuffer, py::arg("port"), py::arg("size"),
+        "Makes LabBusDriver.busIn[port]'s transmit buffer of size bytes and returns it, read-only: it holds the "
+        "bytes the GNC last sent the port. Bytes of another size sent the port trip F´'s assert. Raises as "
+        "receive_buffer does.");
 
-    m.def("step", &Pins::step, py::arg("t_ns"),
-          "Sets the clock to t_ns (ns), runs the queued commands, pushes each receive buffer out on its "
-          "LabBusDriver.busOut port in port order, ticks the rate groups once, then runs the active components "
-          "until the frame's telemetry and events are downlinked. A buffer the connected port does "
-          "not deserialize exactly trips F´'s assert. Returns the transmit buffers the step wrote, bit n for "
-          "LabBusDriver.busIn[n].");
+    (void)m.def("step", &Pins::step, py::arg("t_ns"),
+                "Sets the clock to t_ns (ns), runs the queued commands, pushes each receive buffer out on its "
+                "LabBusDriver.busOut port in port order, ticks the rate groups once, then runs the active components "
+                "until the frame's telemetry and events are downlinked. A buffer the connected port does "
+                "not deserialize exactly trips F´'s assert. Returns the transmit buffers the step wrote, bit n for "
+                "LabBusDriver.busIn[n].");
 
-    m.def("telemetry", &telemetry,
-          "Every byte downlinked since the last call, oldest first: the F´ frames back to back, as the radio "
-          "carries them.");
+    (void)m.def("telemetry", &telemetry,
+                "Every byte downlinked since the last call, oldest first: the F´ frames back to back, as the radio "
+                "carries them.");
 }
