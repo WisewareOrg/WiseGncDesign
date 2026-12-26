@@ -88,31 +88,6 @@ cpp-test:
     # source alike; it runs against the plain build in wise-ci's Python check and in the pytest job.
     LD_PRELOAD="$preload" uv run --no-sync pytest -k "not runs_end_to_end" \
         --deselect fsw/fprime/compile_flags_test.py::test_every_source_of_the_build_is_compiled_with_the_flags_of_its_kind
-    # DIAGNOSTIC, temporary: gcovr's untaken branches per line in the coverage run, with wise-ci's settings.
-    if [[ ${CXXFLAGS-} == *--coverage* ]]; then
-        gcov="$(dirname "$(g++ -print-prog-name=cc1plus)")/../../../../bin/gcov"
-        where='import pathlib, wise_ci.cpp; print(pathlib.Path(wise_ci.cpp.__file__).parent / "gcovr.cfg")'
-        config=$(uv run --no-sync python -c "$where")
-        report=$(mktemp)
-        script=$(mktemp)
-        cat > "$script" <<'PY'
-    import collections, json, sys
-    for f in json.load(open(sys.argv[1]))["files"]:
-        src = open(f["file"]).read().splitlines()
-        per = collections.Counter()
-        for line in f["lines"]:
-            per[line["line_number"]] += sum(1 for b in line.get("branches", []) if b["count"] == 0)
-        print(f"## {f['file']}: {sum(per.values())} untaken")
-        for n in sorted(per):
-            if per[n]:
-                print(f"{n:5d} {per[n]:3d}  {src[n - 1].strip()[:100]}")
-    PY
-        gcovr --config "$config" --gcov-executable "$gcov" --fail-under-line 0 --fail-under-branch 0 \
-            --exclude '(?i)(.*[/._-])?(mocks?|tests?|testing|fixtures?)([/._-]|$)' \
-            --filter '^(algorithms/[^/]+|algorithms/utils/rk4|fsw/fprime/(cdh|platform|rio)|lab/pins)/[^/]+[.](cpp|hpp)$' \
-            --txt-metric branch --txt - --json "$report" || true
-        uv run --no-sync python "$script" "$report" || true
-    fi
     # The later checks import the extensions in an uninstrumented interpreter, which an instrumented build aborts, so the
     # build is redone plain; the instrumented objects' coverage notes stay beside them for gcovr.
     build=fsw/fprime/build-fprime-automatic-native
