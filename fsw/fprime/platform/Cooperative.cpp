@@ -8,6 +8,7 @@ namespace Sim {
 
 void Cooperative::addTask(Os::Task* task) {
     FW_ASSERT(task != nullptr);
+    FW_ASSERT(!this->m_queueRefused);
     FW_ASSERT(this->m_taskCount < CAPACITY);
     this->m_tasks[this->m_taskCount++] = task;
     const Os::TaskString name = task->getName();
@@ -27,9 +28,8 @@ void Cooperative::addTask(Os::Task* task) {
 void Cooperative::removeTask(Os::Task* task) {
     FW_ASSERT(this->m_drainedCount == this->m_taskCount, static_cast<FwAssertArgType>(this->m_drainedCount));
     FW_ASSERT(this->m_taskCount <= CAPACITY, static_cast<FwAssertArgType>(this->m_taskCount));
-    // The loop is bounded by CAPACITY and kept never passes i, so no subscript leaves the arrays whatever the count
-    // holds. The elements are indexed directly: operator[]'s assert may return, and through it -Warray-bounds sees kept
-    // reach CAPACITY.
+    // Bounded by CAPACITY, with kept <= i, so no subscript leaves the arrays whatever the count holds; the elements are
+    // indexed directly, past operator[]'s assert.
     Fw::Array<Os::Task*, CAPACITY>::Elements& tasks = this->m_tasks.getElements();
     Fw::Array<Os::Queue*, CAPACITY>::Elements& drained = this->m_drained.getElements();
     FwSizeType kept = 0;
@@ -44,8 +44,15 @@ void Cooperative::removeTask(Os::Task* task) {
 }
 
 void Cooperative::registerQueue(Os::Queue* queue) {
-    FW_ASSERT(this->m_queueCount < CAPACITY, static_cast<FwAssertArgType>(this->m_queueCount));
-    this->m_queues[this->m_queueCount++] = queue;
+    // Runs from initComponents, where a failing FW_ASSERT returns in Release: a queue past CAPACITY is refused, and
+    // addTask, which runs once the assert's route is connected, asserts on the refusal.
+    const bool room = this->m_queueCount < CAPACITY;
+    FW_ASSERT(room, static_cast<FwAssertArgType>(this->m_queueCount));
+    if (room) {
+        this->m_queues[this->m_queueCount++] = queue;
+    } else {
+        this->m_queueRefused = true;
+    }
 }
 
 const Os::Queue* Cooperative::pending() const {
