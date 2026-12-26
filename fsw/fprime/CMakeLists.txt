@@ -108,7 +108,7 @@ if (NOT DEFINED FPRIME_SUB_BUILD_TARGETS)
         add_subdirectory("${WISE_UTILITY_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/utils/${WISE_UTILITY_NAME}")
         wise_extension_stub("_${WISE_UTILITY_NAME}" "${WISE_UTILITY_DIR}")
     endforeach ()
-    # The test extension `_sim_task`, and the measured run's coverage helper, which `_wise_fsw` does not build.
+    # The test extension `_sim_task`, which `_wise_fsw` does not build.
     add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/testing" "${CMAKE_CURRENT_BINARY_DIR}/testing")
     # The stub of `fsw.codegen.fpp_types`, which a type checker cannot read from the module's imports.
     add_custom_command(

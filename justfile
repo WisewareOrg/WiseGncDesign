@@ -84,17 +84,6 @@ cpp-test:
     env -u CFLAGS -u CXXFLAGS -u LDFLAGS just _environment
     rm -f fsw/fprime/build-fprime-automatic-native/CMakeCache.txt
     just fsw
-    # A test whose child ends by F´'s fatal route, raise(SIGABRT), keeps the child's coverage counts through the helper
-    # fsw/fprime/testing/dump_coverage_on_abort.c, preloaded after the sanitizer runtimes; the loader skips a missing
-    # preload with a warning, so its absence stops the run here rather than reading as unreached code.
-    build=fsw/fprime/build-fprime-automatic-native
-    uv run --no-sync cmake --build "$build" --target wise_dump_coverage_on_abort
-    helper="$PWD/$build/testing/libdump_coverage_on_abort.so"
-    if [[ ! -f $helper ]]; then
-        echo "cpp-test: the coverage helper $helper was not built" >&2
-        exit 1
-    fi
-    preload="${preload:+$preload:}$helper"
     # compile_flags_test reads the build's compile commands, which the measured run's environment flags give every
     # source alike; it runs against the plain build in wise-ci's Python check and in the pytest job.
     LD_PRELOAD="$preload" uv run --no-sync pytest -k "not runs_end_to_end" \
@@ -126,6 +115,7 @@ cpp-test:
     fi
     # The later checks import the extensions in an uninstrumented interpreter, which an instrumented build aborts, so the
     # build is redone plain; the instrumented objects' coverage notes stay beside them for gcovr.
+    build=fsw/fprime/build-fprime-automatic-native
     uv run --no-sync cmake -DCMAKE_C_FLAGS= -DCMAKE_CXX_FLAGS= -DCMAKE_EXE_LINKER_FLAGS= \
         -DCMAKE_SHARED_LINKER_FLAGS= -DCMAKE_MODULE_LINKER_FLAGS= "$build"
     uv run --no-sync cmake --build "$build" --target _wise_fsw
