@@ -1,5 +1,5 @@
 # `_rk4`, the extension rk4_test.py holds Rk4.hpp to its checks through, built beside this file.
-# Fw_Types carries the F´ configuration and platform headers Rk4.hpp's F64 comes from.
+# Fw_Types: the F´ configuration and platform headers that define Rk4.hpp's F64.
 pybind11_add_module(_rk4 "${CMAKE_CURRENT_LIST_DIR}/Rk4Module.cpp")
 target_link_libraries(_rk4 PRIVATE wise_eigen Fw_Types)
 target_include_directories(_rk4 PRIVATE "${FPRIME_PROJECT_ROOT}")

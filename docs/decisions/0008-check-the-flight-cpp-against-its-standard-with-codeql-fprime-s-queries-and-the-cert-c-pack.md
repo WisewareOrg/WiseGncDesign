@@ -6,10 +6,11 @@
 
 ## Revisions
 
-- **rev 2** — 2026-12-26 — the JSF AV 180 query's rejection rests on GCC's `-Wconversion`,
-  `-Wsign-conversion` and `-Warith-conversion`, since in C++ `-Wconversion` alone leaves a change of
-  sign out (ADR 0007 rev 2); the queries chosen are unchanged (issue 255 WiseGncDesign runs every
-  check through the one wise-ci entry).
+- **rev 2** — 2026-12-26 — the JSF AV 180 query's rejection rests on the compiler's conversion
+  warnings ADR 0007 rev 2 C4 names, since in C++ `-Wconversion` alone leaves a change of sign out; and
+  wise-ci's C and C++ CodeQL leg is a second run over the flight C++ with its own queries, among them
+  ones this ADR rejected, so this ADR's choice governs the `code-standard` job's run (issue 255
+  WiseGncDesign runs every check through the one wise-ci entry).
 - **rev 1** — 2026-12-19 — first written (issue 222 Check the flight C++ against its code standard with a static analyzer).
 
 ## Context
@@ -120,7 +121,7 @@ the same database (M):
 | AV 203, floating point | none found | n/a | n/a | stays with review |
 | AV 202 (no float `==`) | JSF AV 202 | n/a | 0 | not added: `-Wfloat-equal` already holds it; a second holder adds nothing |
 | AV 208 (no exceptions) | JSF AV 208 | n/a | 0 | not added: `-fno-exceptions` already holds it |
-| AV 180 (no lossy implicit conversion) | JSF AV 180 | detects `int` to `unsigned` | **215**, all Eigen expression-template conversions to a base class | rejected: noise; GCC's `-Wconversion`, `-Wsign-conversion` and `-Warith-conversion` hold it, the three ADR 0007 rev 2 C4 names |
+| AV 180 (no lossy implicit conversion) | JSF AV 180 | detects `int` to `unsigned` | **215**, all Eigen expression-template conversions to a base class | rejected: noise; the compiler's conversion warnings ADR 0007 rev 2 C4 names hold it |
 | JPL rule 5 (no heap after init) | `JPL_C` heap-memory | flags `malloc`/`calloc` only; **not** `new`, `std::vector`, or `Eigen::MatrixXd` | 0 | holds JPL 5 for a direct `malloc`/`calloc` only |
 
 ### Whether the AV 3 `switch` exception is taken
@@ -165,6 +166,13 @@ and generating databases "for or during automated analysis, CI, or CD" is permit
 - Each query is held as written: a finding, a false positive included, is cleared by changing the
   code, and the suppression mechanism is not run, so no suppression comment can take effect. A query is
   excluded only where F´ replaces it or a rule of higher precedence in ADR 0007 rev 2 contradicts it.
+- wise-ci's `codeql (c-cpp, manual)` leg runs its own queries over the same build
+  ([`codeql-config.yml`](https://github.com/WisewareOrg/wise-ci/blob/e109e4be4ada03aa465c8468f5800b66becd4117/wise_ci/cpp/codeql-config.yml)), among them CERT INT33-C, which flags a divisor
+  `FW_ASSERT` guards, JSF AV 202 and CERT INT30-C. Its open alerts block a merge through the
+  ruleset's code-scanning rule, and a false positive there is dismissed with its reason (the
+  organization's C and C++ standard, the CXX-6 and CXX-7 row; LANG-11), not rewritten. The choice
+  above, and the rule that a finding is cleared by changing the code, govern the `code-standard` job's
+  run.
 - Whether a query detects its rule rests on its authors' tests; a change to a pack or to F´ that stops
   one detecting passes unread.
 - The use is licensed while the repository is public and OSI-licensed on GitHub.com.

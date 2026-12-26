@@ -147,8 +147,7 @@ function(wise_written_options DIRECTORY)
                 set_source_files_properties("${SOURCE}" TARGET_DIRECTORY "${TARGET}"
                     PROPERTIES COMPILE_OPTIONS "${WISE_WRITTEN_OPTIONS}")
             endif ()
-            # Only sources this repository does not track, as CXX-4 judges a warning located in a tracked file: F´'s
-            # clone, a git repository of its own, and the build tree's F´ sources and autocoded `*Ac.cpp`.
+            # Untracked sources only: F´'s clone, and the build tree's F´ sources and autocoded `*Ac.cpp`.
             set(UNTRACKED "${FRAMEWORK}")
             cmake_path(IS_PREFIX CMAKE_BINARY_DIR "${SOURCE}" IN_BUILD)
             if (IN_BUILD AND SOURCE MATCHES "Ac\\.cpp$")

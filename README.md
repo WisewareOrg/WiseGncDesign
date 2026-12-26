@@ -146,15 +146,10 @@ How to take part is the [organization contributing guide](https://github.com/Wis
 shared check through the one entry, `uv run --locked wise-ci` (`just check` runs it locally), pinned by
 commit in `pyproject.toml`; each check's behaviour, and the keys of `wise-ci.toml`, are in
 [wise-ci's README](https://github.com/WisewareOrg/wise-ci/blob/e109e4be4ada03aa465c8468f5800b66becd4117/README.md).
-Its C and C++ check runs `just cpp-test` twice, under the sanitizers in a fresh checkout and with coverage in the tree:
-the F´ build and the unit, integration and contract tests, which writes the type stubs its Python check reads; the
-notebooks' Monte Carlo and parity runs are not part of it. The same command builds its C and C++ CodeQL analysis.
-Both runs build the deployment unoptimised, as CMake's `Debug`, so gcov counts the lines and branches the source has
-rather than what `-O3` made of them; the command then rebuilds it plain as `Release`, the build `just fsw` makes
-everywhere else, which the later checks read and the CodeQL analysis reads beside the `Debug` one. The warnings of
-`-Wall` that need optimisation (`-Warray-bounds`, `-Wmaybe-uninitialized`) fire only in the `Release` build, where F´'s
-validation set makes them errors.
-Its Python check measures every test but those runs, the system tier `wise-ci.toml` states, which it
-runs apart, unmeasured. `.github/workflows/checks.yml` holds what the entry does not run: the suite, the Python path with no
-F´ build, and `code-standard` (CodeQL over the flight C++, judged against
+Its C and C++ check and its C and C++ CodeQL analysis build with `[cpp] test`, `just cpp-test`, whose recipe
+states what it builds and runs; how the check runs it is in
+[wise-ci's C and C++ README](https://github.com/WisewareOrg/wise-ci/blob/e109e4be4ada03aa465c8468f5800b66becd4117/wise_ci/cpp/README.md).
+The system tier, which `[tests] system` names, is left out of both checks' measured runs and run apart, unmeasured,
+by the Python check. `.github/workflows/checks.yml` holds what the entry does not run: the suite, the Python path with
+no F´ build, and `code-standard` (CodeQL over the flight C++, judged against
 [`docs/development-plan.md`](docs/development-plan.md)).

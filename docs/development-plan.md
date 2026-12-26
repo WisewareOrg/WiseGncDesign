@@ -70,6 +70,10 @@ and
 | CodeQL over the F´ build, with the queries `fsw/fprime/code_standard.qls` lists, judged by `fsw/fprime/code_standard.py` in the `code-standard` job ([ADR 0008 rev 2](decisions/0008-check-the-flight-cpp-against-its-standard-with-codeql-fprime-s-queries-and-the-cert-c-pack.md)) | The rules in *Rules CodeQL holds* below, as far as it says |
 | Review | Everything else: among it AV 180 for a conversion to `bool`, `++` or `--` on a type narrower than `int`, and a conversion a system header's template makes; FLP32-C beyond the reach *Rules CodeQL holds* states; AV 203 for unsigned wrap and floating point; an allocation by `new`, a container or an Eigen dynamic type, or on a path no test flies; the repository's own Eigen and capacity rules |
 
+wise-ci's sanitizer and coverage passes read the `Debug` (`-O0`) objects `just cpp-test` builds; the `Release` build
+that flies is tested functionally (the `pytest` job, and wise-ci's Python check on `cpp-test`'s closing rebuild) and is
+not sanitized.
+
 **Rules CodeQL holds**, each with the queries that hold it ([ADR 0008 rev 2](decisions/0008-check-the-flight-cpp-against-its-standard-with-codeql-fprime-s-queries-and-the-cert-c-pack.md)):
 
 | Rule | Queries | How far |
@@ -110,7 +114,11 @@ and
 | CPP-30 | `cpp/fprime/magic-numbers` | more than the rule: the query flags every non-trivial literal, where CPP-30 forbids only one that replaces a named constant without a derivation beside it; the code names every such literal as a constant |
 | F´'s own checks, which no JPL or CPP rule numbers | `cpp/fprime/command-response`, `cpp/fprime/compound-statements`, `cpp/fprime/float-loop-control`, `cpp/fprime/for-header-flow-control`, `cpp/fprime/incomplete-code`, `cpp/fprime/internal-port-invoke`, `cpp/fprime/no-blocking-in-isr`, `cpp/fprime/no-blocking-in-sched-handler`, `cpp/fprime/no-file-access-in-critical`, `cpp/fprime/no-float-in-isr`, `cpp/fprime/no-function-decl-in-function`, `cpp/fprime/no-printf`, `cpp/fprime/public-data-member`, `cpp/fprime/switch-case-fallthrough`, `cpp/fprime/switch-default`, `cpp/fprime/unguarded-unsigned-subtraction`, `cpp/fprime/validation-failure-return` | |
 
-Each query id in this document is one the CodeQL run must execute, and every query it executes is named here; a rejected query is named in ADR 0008 rev 2, not here.
+Each query id in this document is one the `code-standard` job's CodeQL run must execute, and every query that run
+executes is named here; a query it rejects is named in ADR 0008 rev 2, not here. wise-ci's `codeql (c-cpp, manual)`
+leg is a second CodeQL run over the same build, with wise-ci's own queries
+([`codeql-config.yml`](https://github.com/WisewareOrg/wise-ci/blob/e109e4be4ada03aa465c8468f5800b66becd4117/wise_ci/cpp/codeql-config.yml)); ADR 0008 rev 2 states how its
+alerts are held.
 
 The flags are set in `fsw/fprime/CMakeLists.txt`.
 
