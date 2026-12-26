@@ -26,16 +26,11 @@ void Cooperative::addTask(Os::Task* task) {
 
 void Cooperative::removeTask(Os::Task* task) {
     FW_ASSERT(this->m_drainedCount == this->m_taskCount, static_cast<FwAssertArgType>(this->m_drainedCount));
-    FW_ASSERT(this->m_taskCount <= CAPACITY, static_cast<FwAssertArgType>(this->m_taskCount));
-    // Indexed unchecked: the assertion above bounds i and kept never passes i, where operator[]'s assert, which can
-    // return, makes the optimised build's -Warray-bounds see a subscript of CAPACITY.
-    Fw::Array<Os::Task*, CAPACITY>::Elements& tasks = this->m_tasks.getElements();
-    Fw::Array<Os::Queue*, CAPACITY>::Elements& drained = this->m_drained.getElements();
     FwSizeType kept = 0;
     for (FwSizeType i = 0; i < this->m_taskCount; i++) {
-        if (tasks[i] != task) {
-            drained[kept] = drained[i];
-            tasks[kept++] = tasks[i];
+        if (this->m_tasks[i] != task) {
+            this->m_drained[kept] = this->m_drained[i];
+            this->m_tasks[kept++] = this->m_tasks[i];
         }
     }
     this->m_taskCount = kept;

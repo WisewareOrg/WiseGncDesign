@@ -64,11 +64,11 @@ void checkBufferFree(FwIndexType port, bool taken, const char* direction) {
 void pumpOrRaise() {
     const FwSizeType held = WiseFsw::groundLink.downlinked().size;
     FW_ASSERT(held == 0, static_cast<FwAssertArgType>(held));
-    const Os::Queue* stuck = g_cooperative.pumpRound();
     drain();
+    const Os::Queue* stuck = g_cooperative.pumpRound();
     for (FwSignedSizeType round = 1; stuck != nullptr && round < MAX_ROUNDS; round++) {
-        stuck = g_cooperative.pumpRound();
         drain();
+        stuck = g_cooperative.pumpRound();
     }
     const Os::Queue* full = g_cooperative.full();
     if (full != nullptr) {
