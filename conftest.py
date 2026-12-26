@@ -479,6 +479,8 @@ def flight_allocations(tmp_path: Path) -> Callable[[Callable[[], object]], Alloc
     Returns:
         A function taking a function of no arguments, running it, and giving what the trace recorded in it.
     """
+    if hasattr(ctypes.CDLL(None), "__asan_init"):
+        pytest.skip("AddressSanitizer's operator new does not call the malloc memray hooks; the coverage run measures")
     import memray
 
     captures = itertools.count()

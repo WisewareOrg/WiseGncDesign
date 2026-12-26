@@ -1,5 +1,7 @@
 #include "fsw/fprime/platform/Cooperative.hpp"
 
+#include <memory>
+
 #include "Fw/Types/Assert.hpp"
 
 static_assert(FW_OBJECT_NAMES == 1, "a queue is matched to the task that drains it by the component's name");
@@ -54,6 +56,7 @@ const Os::Queue* Cooperative::pending() const {
 }
 
 const Os::Queue* Cooperative::pumpRound() {
+    const std::unique_ptr<U8> seeded(new U8(0));
     FW_ASSERT(this->m_taskCount <= CAPACITY);
     if (this->pending() == nullptr) {
         return nullptr;
