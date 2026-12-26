@@ -27,6 +27,7 @@ from fsw.payloads import Payload, payload_type
 from ground.fprime_station import FprimeStation
 from lab import Adapter, built
 from lab.bus_emulator import serialize
+from lab.power_cycle import power_cycle
 
 if TYPE_CHECKING:
     from lab.fsw_extension import FswExtension
@@ -390,66 +391,96 @@ def test_each_tick_returns_each_actuator_command_its_gnc_sent_as_its_message(
     assert ticks[1] is ticks[0]
 
 
-def test_a_tick_whose_step_wrote_only_another_port_leaves_the_role_s_payload_as_it_stands(
-    mock_actuation: MockActuationCase,
-    mock_actuation_adapter: AdapterAndStation,
-    holds: Callable[[Any, Mapping[str, Any]], None],
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """A step that reports only the bit of a port after the wheel's does not copy the wheel's buffer.
+class _StepReportingAnotherPort:
+    """A booted copy whose step reports another port's bit on a step that wrote nothing.
 
-    Only `step`'s return is mocked: it reports the real mask whenever the step wrote one, and the
-    bit of `busIn[port + 1]` when it wrote nothing. The real step cannot give that bit, because
-    that port has no transmit buffer; a vehicle with two actuator roles would. The test proves
-    the adapter's decision for each output, that one whose bit the mask lacks is not copied.
+    The real step cannot report that bit, because that port has no transmit buffer. A vehicle with a second
+    actuator role would report a mask without the role's bit, and the adapter treats the two alike. Every other
+    call reaches the copy that `lab.power_cycle.power_cycle` gives.
 
-    Args:
-        mock_actuation: the configuration, its role, the Python build's command and the record.
-        mock_actuation_adapter: the booted adapter, and a station on it.
-        holds: asserts a payload holds values.
-        monkeypatch: replaces the next boot's copy's `step`.
+    Attributes:
+        reported: what each step reported, in order.
     """
-    adapter = mock_actuation_adapter.adapter
-    role = mock_actuation.role
-    other = 1 << (bus_port(mock_actuation.configuration, role.output, contract=MOCK) + 1)
-    reported: list[int] = []
-    cycle = adapter_module.power_cycle
 
-    def reporting(configuration: str) -> FswExtension:
-        """A fresh copy whose step reports the other port's bit when it wrote nothing.
+    reported: list[int]
+
+    def __init__(self, bit: int) -> None:
+        """Reports `bit` on each step that wrote nothing.
+
+        Args:
+            bit: the other port's bit.
+        """
+        self._bit = bit
+        self.reported = []
+
+    def power_cycle(self, configuration: str) -> _StepReportingAnotherPort:
+        """Powers on a fresh copy, as `lab.power_cycle.power_cycle` does, and steps it through this mock.
 
         Args:
             configuration: the configuration.
 
         Returns:
-            The copy.
+            This mock, on the copy.
         """
-        fsw = cycle(configuration)
-        step = fsw.step
+        self._fsw = power_cycle(configuration)
+        return self
 
-        def reporting_step(t_ns: int) -> int:
-            """Steps, and reports the real mask, or the other port's bit when there is none.
+    def __getattr__(self, name: str) -> object:
+        """The copy's own attribute, for every call but `step`.
 
-            Args:
-                t_ns: ns, the step's time.
+        Args:
+            name: the attribute.
 
-            Returns:
-                What the adapter is told the step wrote.
-            """
-            reported.append(step(t_ns) or other)
-            return reported[-1]
+        Returns:
+            The copy's attribute.
+        """
+        return getattr(self._fsw, name)
 
-        monkeypatch.setattr(fsw, "step", reporting_step)
-        return fsw
+    def step(self, t_ns: int) -> int:
+        """Steps the copy, and reports the mask it wrote, or the other port's bit when it wrote none.
 
-    monkeypatch.setattr(adapter_module, "power_cycle", reporting)
+        Args:
+            t_ns: ns, the step's time.
+
+        Returns:
+            What the adapter is told the step wrote.
+        """
+        self.reported.append(self._fsw.step(t_ns) or self._bit)
+        return self.reported[-1]
+
+
+def test_a_tick_whose_step_wrote_only_another_port_neither_returns_nor_reads_the_role_s_command(
+    mock_actuation: MockActuationCase,
+    mock_actuation_adapter: AdapterAndStation,
+    holds: Callable[[Any, Mapping[str, Any]], None],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A step that reports only the bit of the port after the wheel's returns no command and copies nothing.
+
+    The step is mocked to report that bit when it wrote nothing (see `_StepReportingAnotherPort`). The real
+    step wrote the wheel at tick 1, and the test then changes the payload, so a copy at tick 2 would show.
+
+    Args:
+        mock_actuation: the configuration, its role, the Python build's command and the record.
+        mock_actuation_adapter: the booted adapter, and a station on it.
+        holds: asserts a payload holds values.
+        monkeypatch: points the adapter's next boot at the mock.
+    """
+    adapter = mock_actuation_adapter.adapter
+    role = mock_actuation.role
+    port = bus_port(mock_actuation.configuration, role.output, contract=MOCK)
+    copy = _StepReportingAnotherPort(1 << (port + 1))
+    monkeypatch.setattr(adapter_module, "power_cycle", copy.power_cycle)
     adapter.boot()
     payload = adapter.tick(NS, {})[role.role]
+    assert copy.reported == [1 << port], (
+        f"the boot's copy reported {copy.reported}, not the wheel's bit {1 << port:#x} once: its step is not the mock"
+    )
     standing = {field: [value + 1.0 for value in getattr(payload, field)] for field in type(payload).__dtype__.names}
     for field, value in standing.items():
         setattr(payload, field, value)
 
-    adapter.tick(2 * NS, {})
+    commands = adapter.tick(2 * NS, {})
 
-    assert reported[-1] == other, f"the step reported {reported[-1]:#x}, not the other port's bit {other:#x}"
+    assert commands == {}, f"a step that wrote only port {port + 1} returned commands for {sorted(commands)}"
     holds(payload, standing)

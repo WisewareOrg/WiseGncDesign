@@ -38,11 +38,14 @@ class TestATaskWithNoThread:
         ],
         ids=["suspend-intentional", "suspend-unintentional", "resume"],
     )
-    def test_a_suspend_or_resume_returns(self, sim_task: ModuleType, control: Callable[[ModuleType], object]) -> None:
-        """A suspend of either kind, and a resume, return: a task with no thread has nothing to act on.
+    def test_a_suspend_or_resume_returns_without_asserting(
+        self, sim_task: ModuleType, control: Callable[[ModuleType], object]
+    ) -> None:
+        """A suspend of either kind, and a resume, return without an F´ assert: no thread, nothing to act on.
 
-        The return is the whole observable, so there is no assert: a SimTask that asserts on the call ends the run,
-        and one that blocks hangs it, and neither passes.
+        F´'s Posix task asserts on both calls. Here an assert reaches the module's hook, which aborts the worker, and
+        pytest-xdist reports this row as failed ("worker crashed"). A return is the whole observable, so there is no
+        assert. A call that blocks hangs the run.
 
         Args:
             sim_task: the extension.
