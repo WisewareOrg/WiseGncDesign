@@ -470,7 +470,6 @@ def test_a_tick_whose_step_wrote_only_another_port_neither_returns_nor_reads_the
     role = mock_actuation.role
     port = bus_port(mock_actuation.configuration, role.output, contract=MOCK)
     copy = _StepReportingAnotherPort(1 << (port + 1))
-    monkeypatch.setattr(adapter_module, "power_cycle", copy.power_cycle)
     adapter.boot()
     payload = adapter.tick(NS, {})[role.role]
     assert copy.reported == [1 << port], (
