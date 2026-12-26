@@ -701,8 +701,8 @@ def test_reading_a_channel_again_within_one_tick_gives_its_value_without_decodin
     edge.writes.append(("mock.gain", NS, 0.5))
     run.tick(1)
 
-    assert seen == [(None, None), (0.5, 0.5)]
-    assert decoded == [0, 0]
+    assert seen == [(None, None), (0.5, 0.5)], f"the two reads at each tick gave {seen}, not the same value twice"
+    assert decoded == [0, 0], f"the second read decoded {decoded} drains at each tick, not none"
 
 
 def test_the_ground_s_truth_is_what_its_tracking_gives_at_the_time_it_is_asked(edge: StubEdge) -> None:
@@ -730,10 +730,8 @@ def test_the_ground_s_truth_is_what_its_tracking_gives_at_the_time_it_is_asked(e
     state["r"] = np.ones(3)
     ground.UpdateState(NS)
 
-    assert [{name: value.tolist() for name, value in truth.items()} for truth in seen] == [
-        {"r": [0.0, 0.0, 0.0]},
-        {"r": [1.0, 1.0, 1.0]},
-    ]
+    read = [{name: value.tolist() for name, value in truth.items()} for truth in seen]
+    assert read == [{"r": [0.0, 0.0, 0.0]}, {"r": [1.0, 1.0, 1.0]}], f"truth read {read}, not the state at each call"
 
 
 def test_a_tick_after_the_procedure_returned_still_takes_the_downlink(edge: StubEdge) -> None:
@@ -758,8 +756,8 @@ def test_a_tick_after_the_procedure_returned_still_takes_the_downlink(edge: Stub
 
     assert edge.writes == [], "the tick took the downlink"
     values, _ = run.ground.telemetry_datasets()["tlm/mock.gain"]
-    assert run.ground.failure is None
-    assert values.tolist() == [0.5]
+    assert run.ground.failure is None, f"a tick after the return failed the run: {run.ground.failure!r}"
+    assert values.tolist() == [0.5], f"the run file holds {values.tolist()}, not the later tick's 0.5"
 
 
 class TestEventRecording:

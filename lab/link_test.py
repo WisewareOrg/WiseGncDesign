@@ -15,7 +15,7 @@ import numpy as np
 import pytest
 
 from conftest import FIRST, AdapterAndStation, WiredCopy
-from fsw.codegen.deployment import fpp_files
+from fsw.codegen.deployment import configuration_model, fpp_files
 from fsw.codegen.fpp_model import read
 from fsw.mock.actuator.actuator import Actuator
 from ground.fprime_station import FprimeStation
@@ -24,7 +24,8 @@ NS = 1_000_000_000
 """ns per s."""
 
 MAX_ROUNDS = 1000
-"""The rounds a pump of the pins runs before it raises a queue that did not drain, `FprimePins.cpp`'s `MAX_ROUNDS`."""
+"""The rounds a pump of the pins runs before it raises a queue that did not drain: `FprimePins.cpp`'s `MAX_ROUNDS`,
+written here on purpose, so a change to the pins' bound fails the drain-limit tests until they are changed with it."""
 
 
 def _health(writes: list[tuple[str, int, Any]], rate_groups: list[str]) -> list[tuple[str, int, Any]]:
@@ -140,37 +141,55 @@ def test_each_rate_group_runs_once_every_divider_ticks(
         assert np.diff(counts).tolist() == [1] * (len(counts) - 1), group
 
 
-def test_nine_commands_sent_between_two_steps_are_each_answered_by_the_next_step(wired_copy: WiredCopy) -> None:
-    """The most commands the operating limits allow between two steps, 9, are each answered `OK` by the step.
+def _dispatcher_depth(configuration: str) -> int:
+    """The depth of the command dispatcher's queue, `CdhCoreConfig.QueueSizes.cmdDisp`.
 
-    The limit is `fsw/README.md`'s: fewer than 10 commands to one copy between two of its steps.
+    Args:
+        configuration: the configuration.
+
+    Returns:
+        The depth, in messages.
+    """
+    return int(configuration_model(configuration).constants["CdhCoreConfig.QueueSizes.cmdDisp"])
+
+
+def test_the_most_commands_the_limits_allow_between_two_steps_are_each_answered_by_the_next_step(
+    wired_copy: WiredCopy,
+) -> None:
+    """One fewer command than the dispatcher's queue depth, sent between two steps, is each answered `OK` by the step.
+
+    That is `fsw/README.md`'s operating limit: fewer commands to one copy between two of its steps than
+    `CdhCoreConfig::QueueSizes::cmdDisp`.
 
     Args:
         wired_copy: the test's booted copy wired to the bus, with its station.
     """
-    for context in range(1, 10):
+    contexts = range(1, _dispatcher_depth(wired_copy.configuration))
+    for context in contexts:
         wired_copy.station.uplink("cmdDisp.CMD_NO_OP", {}, context)
 
     wired_copy.step(FIRST)
 
-    assert wired_copy.station.responses() == [(context, "OK", None) for context in range(1, 10)]
+    responses = wired_copy.station.responses()
+    expected = [(context, "OK", None) for context in contexts]
+    assert responses == expected, f"{len(contexts)} commands drew {responses}, not {len(contexts)} OKs"
 
 
-def test_ten_commands_sent_between_two_steps_end_the_run_naming_the_dispatcher_s_full_queue(
+def test_as_many_commands_as_the_dispatcher_s_queue_depth_end_the_run_naming_the_full_queue(
     wired_copy: WiredCopy,
 ) -> None:
-    """The 10th command fills the dispatcher's queue to its depth, 10, and the step raises, naming the queue.
+    """Commands to the dispatcher's queue depth, sent between two steps, fill it, and the step raises, naming the queue.
 
-    Past the operating limits (`fsw/README.md`: fewer than 10 commands between two steps), the
-    pins end the run before an 11th command would be dropped by F´.
+    Past `fsw/README.md`'s operating limits, the pins end the run before one more command would be dropped by F´.
 
     Args:
         wired_copy: the test's booted copy wired to the bus, with its station.
     """
-    for context in range(1, 11):
+    depth = _dispatcher_depth(wired_copy.configuration)
+    for context in range(1, depth + 1):
         wired_copy.station.uplink("cmdDisp.CMD_NO_OP", {}, context)
 
-    with pytest.raises(RuntimeError, match=r"queue \S*cmdDisp reached its depth 10: "):
+    with pytest.raises(RuntimeError, match=rf"queue \S*cmdDisp reached its depth {depth}: "):
         wired_copy.step(FIRST)
 
 

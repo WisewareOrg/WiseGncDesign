@@ -501,7 +501,8 @@ def test_a_struct_in_a_nested_module_resolves_by_its_qualified_name(tmp_path: Pa
         _contract(tmp_path, "module MockNested {\n  module Inner {\n    struct Deep {\n      v: F64\n    }\n  }\n}\n")
     )
 
-    assert named("MockNested.Inner.Deep")._fields == ("v",)
+    fields = named("MockNested.Inner.Deep")._fields
+    assert fields == ("v",), f"MockNested.Inner.Deep resolves to a tuple of fields {fields}, not ('v',)"
 
 
 def test_a_later_contract_s_name_in_a_nested_module_an_earlier_one_made_joins_it(tmp_path: Path) -> None:
@@ -521,8 +522,9 @@ def test_a_later_contract_s_name_in_a_nested_module_an_earlier_one_made_joins_it
         _contract(second, "module MockShared {\n  module Inner {\n    struct Two {\n      w: F64\n    }\n  }\n}\n")
     )
 
-    assert named("MockShared.Inner.One")._fields == ("v",)
-    assert named("MockShared.Inner.Two")._fields == ("w",)
+    one, two = named("MockShared.Inner.One")._fields, named("MockShared.Inner.Two")._fields
+    assert one == ("v",), f"the earlier contract's MockShared.Inner.One has fields {one}, not ('v',)"
+    assert two == ("w",), f"the later contract's MockShared.Inner.Two has fields {two}, not ('w',)"
 
 
 @pytest.mark.parametrize(
