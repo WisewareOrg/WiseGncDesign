@@ -304,6 +304,7 @@ class _ScenarioDefinition(Protocol):
         Returns:
             The procedure's coroutine, which the ground runs to its end.
         """
+        ...
 
 
 class _ScenarioTest(Protocol):
