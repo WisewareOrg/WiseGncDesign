@@ -145,10 +145,10 @@ How to take part is the [organization contributing guide](https://github.com/Wis
 `just --list` shows every recipe with its description. `.github/workflows/wise-ci.yml` runs every
 shared check through the one entry, `uv run --locked wise-ci` (`just check` runs it locally), pinned by
 commit in `pyproject.toml`; each check's behaviour, and the keys of `wise-ci.toml`, are in
-[wise-ci's README](https://github.com/WisewareOrg/wise-ci/blob/8cab4fe9ce68ed162eed4daf009f42ab63b1695b/README.md).
-Its C and C++ check runs `just cpp-test` under the sanitizers and coverage: the F´ build and the unit, integration and
-contract tests, which writes the type stubs its Python check reads; the notebooks' Monte Carlo and parity runs are
-not part of it. Its Python check measures every test but those runs, the system tier `wise-ci.toml` states, which it
+[wise-ci's README](https://github.com/WisewareOrg/wise-ci/blob/e109e4be4ada03aa465c8468f5800b66becd4117/README.md).
+Its C and C++ check runs `just cpp-test` twice, under the sanitizers in a fresh checkout and with coverage in the tree:
+the F´ build and the unit, integration and contract tests, which writes the type stubs its Python check reads; the
+notebooks' Monte Carlo and parity runs are not part of it. The same command builds its C and C++ CodeQL analysis. Its Python check measures every test but those runs, the system tier `wise-ci.toml` states, which it
 runs apart, unmeasured. `.github/workflows/checks.yml` holds what the entry does not run: the suite, the Python path with no
 F´ build, and `code-standard` (CodeQL over the flight C++, judged against
 [`docs/development-plan.md`](docs/development-plan.md)).
