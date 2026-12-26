@@ -68,7 +68,7 @@ jobs:
           add_shims_to_path: false
       # The Python path with no F´ build: the groups, the kernel and the F´ clone at the pinned tag,
       # which a Python build's dictionary is generated against; the F´ build's tests skip.
-      - run: uv sync --locked --group sim --group notebooks --group fprime
+      - run: uv sync --locked
       - run: uv run --no-sync python -m ipykernel install --sys-prefix --name wise-gnc-design --display-name "WiseGncDesign"
       - run: git clone --quiet --depth 1 --branch "$(just --evaluate fprime_tag)" https://github.com/nasa/fprime fsw/fprime/lib/fprime
       - run: uv run --no-sync pytest

@@ -32,6 +32,8 @@ notebooks = ["ipykernel>=6.29", "ipython>=9.0", "jupyter-client", "jupyterlab>=4
 fprime = ["fprime-toolchain", "pybind11>=2.13", "pybind11-stubgen==3.0.0"]
 
 [tool.uv]
+# Every group, so a plain `uv run --locked` sees the sim, notebook and F´ groups the checks import.
+default-groups = "all"
 # bsk caps Pillow at 12.2.0, below its security fixes. Basilisk never imports Pillow; matplotlib
 # and bokeh, which do, accept 13. Drop the override once a Basilisk release lifts the cap.
 override-dependencies = ["pillow>=13"]
@@ -73,11 +75,5 @@ addopts = [
 ]
 
 [tool.ruff]
-line-length = 120
-src = [".", "analysis"]
-
-[tool.ruff.lint]
-select = ["E", "F", "W", "I", "UP", "B", "SIM", "D", "D417"]
-
-[tool.ruff.lint.pydocstyle]
-convention = "google"
+# The rules wise-ci's `python` check runs, read from the pinned distribution `uv sync` installs.
+extend = ".venv/lib/python3.12/site-packages/wise_ci/python/ruff.toml"

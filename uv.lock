@@ -4434,6 +4434,7 @@ notebook = [
 name = "wise-gnc-design"
 version = "0.1.0"
 source = { editable = "." }
+default-groups = "all"
 dependencies = [
     { name = "bsk", extra = ["all"] },
     { name = "h5py" },

@@ -15,7 +15,7 @@ _environment:
         rm -rf "$clone"
         git clone --quiet --depth 1 --branch "{{fprime_tag}}" https://github.com/nasa/fprime "$clone"
     fi
-    uv sync --locked --group sim --group notebooks --group fprime
+    uv sync --locked
     uv run --no-sync python -m ipykernel install --sys-prefix --name wise-gnc-design --display-name "WiseGncDesign"
 
 # Build each configuration's F´ deployment into lab: its Python extension and its dictionary, and the type stubs ty reads; `build_type` is CMake's.
@@ -29,7 +29,7 @@ fsw build_type="Release":
     if [ ! -f "$build/CMakeCache.txt" ]; then
         (cd fsw/fprime && uv run --no-sync fprime-util generate --force -DCMAKE_BUILD_TYPE={{build_type}} -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DPython_EXECUTABLE="$(uv run --no-sync python -c 'import sys; print(sys.executable)')")
     elif ! grep -qxE 'CMAKE_BUILD_TYPE:[A-Z]+={{build_type}}' "$build/CMakeCache.txt"; then
-        # In place: `generate --force` purges the tree, and with it the coverage notes gcovr reads.
+        # In place: `generate --force` would purge the tree and the coverage notes gcovr reads.
         uv run --no-sync cmake -DCMAKE_BUILD_TYPE={{build_type}} "$build"
     fi
     # F´ reruns its version command only when its outputs are missing, so remove them to restamp.
@@ -72,28 +72,26 @@ fly notebook *args: fsw
 check:
     uv run --locked wise-ci
 
-# The tests wise-ci's C and C++ check builds unoptimised and measures under the sanitizers and coverage: the F´ build and the unit, integration and contract tests, never the notebooks' Monte Carlo and parity runs.
+# wise-ci's `[cpp] test`: the F´ build as `Debug`, the tests but the `[tests] system` files, then the plain `Release` build.
 cpp-test:
     #!/usr/bin/env bash
     set -euo pipefail
-    # The sanitizer runtimes are preloaded for the tests, where the instrumented extension loads into an uninstrumented
-    # interpreter; the sync and the build run without them.
+    # The sanitizer runtimes reach the tests and the build's stub steps (WISE_PRELOAD), not the sync or the compiler.
     preload="${LD_PRELOAD-}"
     unset LD_PRELOAD
-    # The build's stub steps import the extension they stub, so they take the preload from here.
     export WISE_PRELOAD="$preload"
-    # The packages the sync builds from source, crcmod's and WiseDynamics' extensions, take no sanitizer flags, which
-    # would make every later uninstrumented interpreter that imports them abort; the F´ build takes them.
+    # The sync's source builds (crcmod, WiseDynamics) take no sanitizer flags: an uninstrumented interpreter aborts on them.
     env -u CFLAGS -u CXXFLAGS -u LDFLAGS just _environment
     rm -f fsw/fprime/build-fprime-automatic-native/CMakeCache.txt
-    # Unoptimised, so gcov counts the lines and branches the source has, not what -O3 made of them.
+    # -O0: gcov counts the source's own lines and branches.
     just fsw Debug
-    # compile_flags_test reads the build's compile commands, which the measured run's environment flags give every
-    # source alike; it runs against the plain build in wise-ci's Python check and in the pytest job.
-    LD_PRELOAD="$preload" uv run --no-sync pytest -k "not runs_end_to_end" \
+    listed="$(uv run --no-sync python -c 'import tomllib; print(*tomllib.load(open("wise-ci.toml", "rb"))["tests"]["system"], sep="\n")')"
+    mapfile -t system <<<"$listed"
+    # compile_flags_test reads compile commands the environment's flags make alike; it runs against the plain build.
+    LD_PRELOAD="$preload" uv run --no-sync pytest "${system[@]/#/--ignore=}" \
         --deselect fsw/fprime/compile_flags_test.py::test_every_source_of_the_build_is_compiled_with_the_flags_of_its_kind
-    # The later checks import the extensions in an uninstrumented interpreter, which an instrumented build aborts, so the
-    # build is redone plain, as `just fsw` builds it; the instrumented objects' coverage notes stay beside them for gcovr.
+    # An instrumented extension aborts in an uninstrumented interpreter, so the later checks get the plain build; the
+    # instrumented objects' coverage notes stay beside them for gcovr.
     build=fsw/fprime/build-fprime-automatic-native
     uv run --no-sync cmake -DCMAKE_C_FLAGS= -DCMAKE_CXX_FLAGS= -DCMAKE_EXE_LINKER_FLAGS= \
         -DCMAKE_SHARED_LINKER_FLAGS= -DCMAKE_MODULE_LINKER_FLAGS= "$build"
