@@ -148,7 +148,8 @@ commit in `pyproject.toml`; each check's behaviour, and the keys of `wise-ci.tom
 [wise-ci's README](https://github.com/WisewareOrg/wise-ci/blob/e109e4be4ada03aa465c8468f5800b66becd4117/README.md).
 Its C and C++ check runs `just cpp-test` twice, under the sanitizers in a fresh checkout and with coverage in the tree:
 the F´ build and the unit, integration and contract tests, which writes the type stubs its Python check reads; the
-notebooks' Monte Carlo and parity runs are not part of it. The same command builds its C and C++ CodeQL analysis. Its Python check measures every test but those runs, the system tier `wise-ci.toml` states, which it
+notebooks' Monte Carlo and parity runs are not part of it. The same command builds its C and C++ CodeQL analysis.
+Its Python check measures every test but those runs, the system tier `wise-ci.toml` states, which it
 runs apart, unmeasured. `.github/workflows/checks.yml` holds what the entry does not run: the suite, the Python path with no
 F´ build, and `code-standard` (CodeQL over the flight C++, judged against
 [`docs/development-plan.md`](docs/development-plan.md)).

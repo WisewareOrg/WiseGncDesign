@@ -2,15 +2,19 @@
 
 **Status:** accepted
 **Decided:** 2026-12-19 (issue 222 Check the flight C++ against its code standard with a static analyzer)
-**Rev:** 1
+**Rev:** 2
 
 ## Revisions
 
+- **rev 2** — 2026-12-26 — the JSF AV 180 query's rejection rests on GCC's `-Wconversion`,
+  `-Wsign-conversion` and `-Warith-conversion`, since in C++ `-Wconversion` alone leaves a change of
+  sign out (ADR 0007 rev 2); the queries chosen are unchanged (issue 255 WiseGncDesign runs every
+  check through the one wise-ci entry).
 - **rev 1** — 2026-12-19 — first written (issue 222 Check the flight C++ against its code standard with a static analyzer).
 
 ## Context
 
-[ADR 0007 rev 1](0007-write-the-flight-cpp-to-fprime-s-rules-with-jpl-s-and-a-numeric-tier-from-jsf-and-cert.md)
+[ADR 0007 rev 2](0007-write-the-flight-cpp-to-fprime-s-rules-with-jpl-s-and-a-numeric-tier-from-jsf-and-cert.md)
 chose the standards the flight C++ is written to, and the development plan held several of their rules
 by review alone: AV 3 (cyclomatic complexity), INT33-C (division by zero) and FLP32-C (maths-function
 domain and pole errors), with an allocation on a path no test flies. One reviewer cannot hold those by
@@ -30,13 +34,13 @@ plan's *Rules CodeQL holds* table says for each:
 - **AV 162**, by its JSF AV 162 query.
 - **AV 203 for signed integers**, by the CERT C pack's signed-integer-overflow query (INT32-C).
 - **INT33-C**, by F´'s division-guard query, not the CERT pack's: F´'s accepts a divisor guarded by
-  `FW_ASSERT`, the CERT query flags it, and ADR 0007 rev 1 ranks F´'s rules first.
+  `FW_ASSERT`, the CERT query flags it, and ADR 0007 rev 2 ranks F´'s rules first.
 - **FLP32-C**, by the CERT pack's unchecked-range-domain-pole-errors query, as far as it reaches. No
   custom query is written.
 - **JPL C levels 1 to 4 and F´'s own checks**, by CodeQL's `JPL_C` queries and all of F´'s own queries,
   with F´'s refinements in place of the stock queries they refine.
 
-Every other rule of ADR 0007 rev 1 stays with review, as the review-held table below lists. The
+Every other rule of ADR 0007 rev 2 stays with review, as the review-held table below lists. The
 per-query list is the development plan's *Rules CodeQL holds* table, which this ADR cites and does not
 repeat. Each query in the suite is held as written, so a finding, a false positive included, is
 cleared by changing the code; a false positive costs a rewrite (K2). The suppression mechanism is not
@@ -44,7 +48,7 @@ run, so no suppression comment can take effect.
 
 ## Alternatives considered
 
-"Today's" flight C++ is the tree at commit ab11eff. Evidence marks, as ADR 0007 rev 1 uses them,
+"Today's" flight C++ is the tree at commit ab11eff. Evidence marks, as ADR 0007 rev 2 uses them,
 with one added: **M**, measured in a scratch run; **R**,
 the source's own text was read; **S**, read through a summary; **I**, inferred. K1 and K2 were
 measured on small probe functions written for the study and not kept in the repository. Confinement
@@ -58,10 +62,10 @@ to the flight C++ is not a criterion: every candidate's output can be filtered b
 | K2 | Quiet on valid variants of the same rule | precision: a false positive costs a rewrite |
 | K3 | Quiet, or few findings, on today's flight C++ | cost of adoption: every finding is fixed |
 | K4 | Can fail CI, through an exit code or an output that can be checked | the need: CI fails on a broken rule |
-| K5 | Free for this repository | ADR 0007 rev 1 C4 |
+| K5 | Free for this repository | ADR 0007 rev 2 C4 |
 | K6 | Pinned exactly and bumped by Renovate | the plan's *Development environment*: one toolchain, Renovate-managed |
 | K7 | Things added (tools, configs, builds) | standing preference: fewer things |
-| K8 | Used on flight code elsewhere | ADR 0007 rev 1 C4 evidence |
+| K8 | Used on flight code elsewhere | ADR 0007 rev 2 C4 evidence |
 
 ### Which analyzer holds AV 3, INT33-C and FLP32-C
 
@@ -83,7 +87,7 @@ and valid variants of each. K1 to K3 are scored in the rule columns, K4 to K8 in
 **Chosen: CodeQL alone.** AV 3 by CodeQL's JSF AV 3 query (JSF's own numbering). INT33-C by F´'s
 division-guard query, not by the CERT pack's: both detect an unknown divisor and pass an `if` guard
 (M), but the CERT query flags a divisor guarded by `FW_ASSERT(b != 0)` and F´'s accepts it (M), and
-ADR 0007 rev 1 ranks F´'s rules first, so the CERT query would push the code off F´'s own idiom to
+ADR 0007 rev 2 ranks F´'s rules first, so the CERT query would push the code off F´'s own idiom to
 satisfy a duplicate. FLP32-C by the CERT pack's query (CERT C 2016, the plan's edition; R: pack
 metadata), as far as the stock query reaches. Whether each query detects its rule rests on its
 authors' tests: GitHub's for `cpp-queries` and the coding-standards packs, F´'s `fprime-queries-tests`
@@ -116,7 +120,7 @@ the same database (M):
 | AV 203, floating point | none found | n/a | n/a | stays with review |
 | AV 202 (no float `==`) | JSF AV 202 | n/a | 0 | not added: `-Wfloat-equal` already holds it; a second holder adds nothing |
 | AV 208 (no exceptions) | JSF AV 208 | n/a | 0 | not added: `-fno-exceptions` already holds it |
-| AV 180 (no lossy implicit conversion) | JSF AV 180 | detects `int` to `unsigned` | **215**, all Eigen expression-template conversions to a base class | rejected: noise; `-Wconversion` holds it |
+| AV 180 (no lossy implicit conversion) | JSF AV 180 | detects `int` to `unsigned` | **215**, all Eigen expression-template conversions to a base class | rejected: noise; GCC's `-Wconversion`, `-Wsign-conversion` and `-Warith-conversion` hold it, the three ADR 0007 rev 2 C4 names |
 | JPL rule 5 (no heap after init) | `JPL_C` heap-memory | flags `malloc`/`calloc` only; **not** `new`, `std::vector`, or `Eigen::MatrixXd` | 0 | holds JPL 5 for a direct `malloc`/`calloc` only |
 
 ### Whether the AV 3 `switch` exception is taken
@@ -160,7 +164,7 @@ and generating databases "for or during automated analysis, CI, or CD" is permit
   argument before the call, which the query accepts (M).
 - Each query is held as written: a finding, a false positive included, is cleared by changing the
   code, and the suppression mechanism is not run, so no suppression comment can take effect. A query is
-  excluded only where F´ replaces it or a rule of higher precedence in ADR 0007 rev 1 contradicts it.
+  excluded only where F´ replaces it or a rule of higher precedence in ADR 0007 rev 2 contradicts it.
 - Whether a query detects its rule rests on its authors' tests; a change to a pack or to F´ that stops
   one detecting passes unread.
 - The use is licensed while the repository is public and OSI-licensed on GitHub.com.
