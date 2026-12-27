@@ -75,5 +75,6 @@ addopts = [
 ]
 
 [tool.ruff]
-# The rules wise-ci's `python` check runs, read from the pinned distribution `uv sync` installs.
+# The rules wise-ci's `python` check runs, read from the pinned distribution `uv sync` installs; the path's
+# `python3.12` is `.python-version`'s minor version and moves with it.
 extend = ".venv/lib/python3.12/site-packages/wise_ci/python/ruff.toml"

@@ -28,8 +28,8 @@ void Cooperative::addTask(Os::Task* task) {
 void Cooperative::removeTask(Os::Task* task) {
     FW_ASSERT(this->m_drainedCount == this->m_taskCount, static_cast<FwAssertArgType>(this->m_drainedCount));
     FW_ASSERT(this->m_taskCount <= CAPACITY, static_cast<FwAssertArgType>(this->m_taskCount));
-    // Bounded by CAPACITY, with kept <= i, so no subscript leaves the arrays whatever the count holds; the elements are
-    // indexed directly, past operator[]'s assert.
+    // Bounded by CAPACITY, with kept <= i, so no subscript leaves the arrays whatever the count holds.
+    // Indexed directly: operator[]'s assert may return, so through it Release's -Warray-bounds sees kept at CAPACITY.
     Fw::Array<Os::Task*, CAPACITY>::Elements& tasks = this->m_tasks.getElements();
     Fw::Array<Os::Queue*, CAPACITY>::Elements& drained = this->m_drained.getElements();
     FwSizeType kept = 0;
