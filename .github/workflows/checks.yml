@@ -23,7 +23,7 @@ jobs:
           persist-credentials: false
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          version: 2026.12.14
+          version: 2026.12.20
           add_shims_to_path: false
       # Syncs every group, registers the kernel and builds the F´ deployment the tests fly.
       - run: just _sync
@@ -64,7 +64,7 @@ jobs:
           persist-credentials: false
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          version: 2026.12.14
+          version: 2026.12.20
           add_shims_to_path: false
       # The Python path with no F´ build: the groups, the kernel and the F´ clone at the pinned tag,
       # which a Python build's dictionary is generated against; the F´ build's tests skip.
@@ -86,7 +86,7 @@ jobs:
           persist-credentials: false
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          version: 2026.12.14
+          version: 2026.12.20
           add_shims_to_path: false
       # The sync, F´ configure and build traced into a CodeQL database: every compile they run.
       - run: codeql database create codeql-database --language=cpp --threads=0 --command="just _sync"
