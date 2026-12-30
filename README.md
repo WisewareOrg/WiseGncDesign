@@ -145,10 +145,10 @@ How to take part is the [organization contributing guide](https://github.com/Wis
 `just --list` shows every recipe with its description. `.github/workflows/wise-ci.yml` runs every
 shared check through the one entry, `uv run --locked wise-ci` (`just check` runs it locally), pinned by
 commit in `pyproject.toml`; each check's behaviour, and the keys of `wise-ci.toml`, are in
-[wise-ci's README](https://github.com/WisewareOrg/wise-ci/blob/e109e4be4ada03aa465c8468f5800b66becd4117/README.md).
+[wise-ci's README](https://github.com/WisewareOrg/wise-ci/blob/6920b0aa4d204307aa4463e596ac2e9474867756/README.md).
 Its C and C++ check and its C and C++ CodeQL analysis build with `[cpp] test`, `just cpp-test`, whose recipe
 states what it builds and runs; how the check runs it is in
-[wise-ci's C and C++ README](https://github.com/WisewareOrg/wise-ci/blob/e109e4be4ada03aa465c8468f5800b66becd4117/wise_ci/cpp/README.md).
+[wise-ci's C and C++ README](https://github.com/WisewareOrg/wise-ci/blob/6920b0aa4d204307aa4463e596ac2e9474867756/wise_ci/cpp/README.md).
 The system tier, which `[tests] system` names, is left out of both checks' measured runs and run apart, unmeasured,
 by the Python check. `.github/workflows/checks.yml` holds what the entry does not run: the suite, the Python path with
 no F´ build, and `code-standard` (CodeQL over the flight C++, judged against

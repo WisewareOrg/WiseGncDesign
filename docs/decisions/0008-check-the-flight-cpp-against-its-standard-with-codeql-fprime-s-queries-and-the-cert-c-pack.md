@@ -167,7 +167,7 @@ and generating databases "for or during automated analysis, CI, or CD" is permit
   code, and the suppression mechanism is not run, so no suppression comment can take effect. A query is
   excluded only where F´ replaces it or a rule of higher precedence in ADR 0007 rev 2 contradicts it.
 - wise-ci's `codeql (c-cpp, manual)` leg runs its own queries over the same build
-  ([`codeql-config.yml`](https://github.com/WisewareOrg/wise-ci/blob/e109e4be4ada03aa465c8468f5800b66becd4117/wise_ci/cpp/codeql-config.yml)), among them CERT INT33-C, which flags a divisor
+  ([`codeql-config.yml`](https://github.com/WisewareOrg/wise-ci/blob/6920b0aa4d204307aa4463e596ac2e9474867756/wise_ci/cpp/codeql-config.yml)), among them CERT INT33-C, which flags a divisor
   `FW_ASSERT` guards, JSF AV 202 and CERT INT30-C. Its open alerts block a merge through the
   ruleset's code-scanning rule, and a false positive there is dismissed with its reason (the
   organization's C and C++ standard, the CXX-6 and CXX-7 row; LANG-11), not rewritten. The choice

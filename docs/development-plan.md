@@ -117,7 +117,7 @@ not sanitized.
 Each query id in this document is one the `code-standard` job's CodeQL run must execute, and every query that run
 executes is named here; a query it rejects is named in ADR 0008 rev 2, not here. wise-ci's `codeql (c-cpp, manual)`
 leg is a second CodeQL run over the same build, with wise-ci's own queries
-([`codeql-config.yml`](https://github.com/WisewareOrg/wise-ci/blob/e109e4be4ada03aa465c8468f5800b66becd4117/wise_ci/cpp/codeql-config.yml)); ADR 0008 rev 2 states how its
+([`codeql-config.yml`](https://github.com/WisewareOrg/wise-ci/blob/6920b0aa4d204307aa4463e596ac2e9474867756/wise_ci/cpp/codeql-config.yml)); ADR 0008 rev 2 states how its
 alerts are held.
 
 The flags are set in `fsw/fprime/CMakeLists.txt`.
