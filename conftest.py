@@ -9,11 +9,14 @@ read, and the F´ build is loaded, only by the fixtures that need them.
 
 from __future__ import annotations
 
+import ctypes
 import itertools
+import json
+import os
 import subprocess
 from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple, cast
 
 import numpy as np
 import pytest
@@ -25,9 +28,12 @@ from fsw.mock import edited
 
 if TYPE_CHECKING:
     from fsw.codegen.dictionary import Dictionary, EventRecord
-    from fsw.codegen.fpp_model import Model
+    from fsw.codegen.fpp_model import Model, Struct
+    from fsw.codegen.fpp_tuple import FppTuple
     from fsw.codegen.roles import Role
+    from fsw.payloads import Payload
     from ground.fprime_station import FprimeStation
+    from ground.radio_edge import RadioEdge
     from lab import Adapter
     from lab.fsw_extension import FswExtension
 
@@ -37,6 +43,16 @@ _MOCK = Path(fsw.mock.__file__).with_name("Mock.fpp")
 
 _INSTANCE = Instance("Mock.mock", "Mock.Mock", 0x1000)
 """The mock's instance."""
+
+
+def pytest_configure() -> None:
+    """Under `coverage run`, which sets `COVERAGE_RUN`, run the numba functions as Python, so they are measured.
+
+    Coverage cannot trace numba's machine code; `NUMBA_DISABLE_JIT` is numba's switch for that, read when numba is
+    first imported, which is after this hook. An unmeasured run compiles them.
+    """
+    if os.environ.get("COVERAGE_RUN"):
+        os.environ["NUMBA_DISABLE_JIT"] = "1"
 
 
 @pytest.fixture(scope="session", params=configurations())
@@ -80,6 +96,20 @@ def dictionary(fprime_configuration: str) -> Dictionary:
     from fsw.codegen.dictionary import Dictionary
 
     return Dictionary(_dictionary(fprime_configuration))
+
+
+@pytest.fixture(scope="module")
+def dictionary_constants(dictionary: Dictionary) -> dict[str, int]:
+    """The constants in the configuration's dictionary, by qualified name.
+
+    Args:
+        dictionary: the configuration's dictionary.
+
+    Returns:
+        Each constant's value, by its qualified name.
+    """
+    document = json.loads(dictionary.path.read_text())
+    return {constant["qualifiedName"]: constant["value"] for constant in document["constants"]}
 
 
 @pytest.fixture(scope="session")
@@ -295,6 +325,23 @@ def _copy(configuration: str) -> FswExtension:
     return power_cycle(configuration)
 
 
+def _booted_copy(configuration: str, parameters: Mapping[str, Any], case: Path) -> FswExtension:
+    """A fresh copy of a configuration booted on parameters; skips without its build.
+
+    Args:
+        configuration: the configuration.
+        parameters: tuples to fly, by the instance's qualified name, over every algorithm's zero.
+        case: the directory the case's files are written in.
+
+    Returns:
+        The booted copy.
+    """
+    fsw = _copy(configuration)
+    record = _write_record({**_zero_parameters(configuration), **parameters}, case)
+    fsw.boot(_dat(record, configuration), _parameter_ids(configuration))
+    return fsw
+
+
 def _parameter_ids(configuration: str) -> list[int]:
     """Every parameter's ID in a configuration's dictionary, which `boot` holds valid.
 
@@ -334,10 +381,7 @@ def boot(tmp_path_factory: pytest.TempPathFactory) -> Callable[..., Booted]:
         Returns:
             The booted copy and its station.
         """
-        fsw = _copy(configuration)
-        case = tmp_path_factory.mktemp("case")
-        record = _write_record({**_zero_parameters(configuration), **parameters}, case)
-        fsw.boot(_dat(record, configuration), _parameter_ids(configuration))
+        fsw = _booted_copy(configuration, parameters, tmp_path_factory.mktemp("case"))
         return Booted(fsw, FprimeStation(fsw, Dictionary(_dictionary(configuration))))
 
     return boot_on
@@ -358,7 +402,7 @@ def pinned_tag() -> str:
 
 
 @pytest.fixture
-def decoded() -> Callable[[Any], list[tuple[str, int, Any]]]:
+def decoded() -> Callable[[RadioEdge], list[tuple[str, int, Any]]]:
     """A drain of an edge's telemetry, each downlinked value as the edge decodes it.
 
     Returns:
@@ -367,7 +411,7 @@ def decoded() -> Callable[[Any], list[tuple[str, int, Any]]]:
         ns, value)`, oldest first by time tag.
     """
 
-    def drain(edge: Any) -> list[tuple[str, int, Any]]:
+    def drain(edge: RadioEdge) -> list[tuple[str, int, Any]]:
         """Drains the edge's telemetry, each value decoded.
 
         Args:
@@ -393,8 +437,39 @@ _TEST_EQUIPMENT_FRAMES = ("Pins::", "pybind11")
 """The pins' and pybind11's frames: test equipment, which may allocate."""
 
 
+def _function_name(frame: str) -> str:
+    """A frame's function from its qualified name on.
+
+    The demangler opens a template specialisation's name with its return type
+    (`void std::vector<...>::_M_range_insert<...>(...)`) and a thunk's with `... thunk to `; the qualified name
+    starts after the last space outside brackets before its parameter list or an `operator`.
+
+    Args:
+        frame: a frame's function, as memray names it.
+
+    Returns:
+        The function's qualified name, its parameters and qualifiers.
+    """
+    depth = 0
+    start = 0
+    for at, char in enumerate(frame):
+        if frame.startswith("operator", at) and (at == 0 or frame[at - 1] in ": "):
+            break
+        if char == "(" and depth == 0 and at > 0 and frame[at - 1] != " ":
+            break
+        if char in "<([":
+            depth += 1
+        elif char in ">)]":
+            depth -= 1
+        elif char == " " and depth == 0:
+            start = at + 1
+    return frame[start:]
+
+
 def flight_frames(frames: list[str]) -> list[str]:
     """An allocation's C++ frames when the flight software made it, innermost first; else none.
+
+    A frame's owner is read from its function's qualified name, after any return type the demangler puts first.
 
     Args:
         frames: the allocation's native stack, innermost first, each frame its function.
@@ -403,45 +478,120 @@ def flight_frames(frames: list[str]) -> list[str]:
         Its C++ frames past the libraries', when the first is not test equipment. Python's own
         allocations have no C++ frame.
     """
-    code = [f for f in frames if "::" in f and not f.startswith(_LIBRARY_FRAMES)]
-    return [] if not code or code[0].startswith(_TEST_EQUIPMENT_FRAMES) else code
+    code = [(f, name) for f in frames if "::" in (name := _function_name(f)) and not name.startswith(_LIBRARY_FRAMES)]
+    return [] if not code or code[0][1].startswith(_TEST_EQUIPMENT_FRAMES) else [f for f, _ in code]
+
+
+class Allocations(NamedTuple):
+    """What memray recorded while a function ran.
+
+    Attributes:
+        flight: each allocation the flight software made, as `<count> by <frame> < <caller> ...`, its innermost
+            frames.
+        by_operator_new: the allocations whose innermost frame is `operator new`, whoever made them.
+    """
+
+    flight: list[str]
+    by_operator_new: int
+
+
+def _read_allocations(capture: Path) -> Allocations:
+    """The allocations a memray capture holds, classified.
+
+    Args:
+        capture: the capture file.
+
+    Returns:
+        The flight software's allocations in it, and the count of all allocations by `operator new`.
+    """
+    import memray
+
+    found = []
+    by_operator_new = 0
+    with memray.FileReader(capture) as reader:
+        for record in reader.get_allocation_records():
+            if memray.AllocatorType(record.allocator).name in ("FREE", "MUNMAP", "PYMALLOC_FREE"):
+                continue
+            names = [frame[0] for frame in record.native_stack_trace()]
+            if names and names[0].startswith("operator new"):
+                by_operator_new += record.n_allocations
+            if frames := flight_frames(names):
+                found.append(f"{record.n_allocations} by " + " < ".join(frames[:4]))
+    return Allocations(found, by_operator_new)
+
+
+@pytest.fixture(scope="session")
+def allocation_trace(tmp_path_factory: pytest.TempPathFactory) -> None:
+    """Fails every allocation test of the run when the trace cannot see allocations, so none passes on no allocation.
+
+    Boots one fresh copy of the first built F´ configuration on zero parameters under memray. Boot allocates F´'s
+    queues through `malloc` and the pins' and pybind11's strings and vectors through `new`, so a trace that reads no
+    native F´ frame or sees no `new` has no verdict to give. What it answers depends on the build and the run, not on
+    the configuration.
+
+    Skipped under AddressSanitizer, whose `operator new` takes memory from its own allocator and not from the
+    `malloc` memray hooks, so the trace would see no `new`; the coverage run measures the same build without it.
+
+    Args:
+        tmp_path_factory: makes the probe's case directory and trace.
+    """
+    from lab.power_cycle import built
+
+    if hasattr(ctypes.CDLL(None), "__asan_init"):
+        pytest.skip("AddressSanitizer's operator new does not call the malloc memray hooks; the coverage run measures")
+    import memray
+
+    configuration = next((c for c in fprime_configurations() if built(c)), None)
+    if configuration is None:
+        pytest.skip("no F´ build is present; run `just fsw`")
+    directory = tmp_path_factory.mktemp("probe")
+    capture = directory / "allocations.bin"
+    with memray.Tracker(capture, native_traces=True):
+        _booted_copy(configuration, {}, directory)
+    allocations = _read_allocations(capture)
+
+    missing = []
+    if not any(" by Fw::" in a or " by Os::" in a for a in allocations.flight):
+        missing.append(
+            f"no F´ frame among boot's {len(allocations.flight)} flight allocations, so the trace reads no native frame"
+        )
+    if allocations.by_operator_new == 0:
+        missing.append("no allocation by operator new, though the pins and pybind11 build strings and vectors there")
+    if missing:
+        pytest.fail(
+            f"the trace cannot see allocations in {configuration}'s boot: {'; '.join(missing)}:"
+            f" no allocation verdict in this run"
+        )
 
 
 @pytest.fixture
-def flight_allocations(tmp_path: Path) -> Callable[[Callable[[], object]], list[str]]:
-    """Each allocation the flight software makes while a function runs, traced by memray.
+def flight_allocations(tmp_path: Path, allocation_trace: None) -> Callable[[Callable[[], object]], Allocations]:
+    """The allocations made while a function runs, traced by memray.
 
     Args:
         tmp_path: where each trace is written.
+        allocation_trace: holds that the trace sees allocations in this run, else skips or fails.
 
     Returns:
-        A function taking a function of no arguments, running it, and giving each allocation the
-        flight software made in it as `<count> by <frame> < <caller> ...`, its innermost frames.
+        A function taking a function of no arguments, running it, and giving what the trace recorded in it.
     """
     import memray
 
     captures = itertools.count()
 
-    def traced(run: Callable[[], object]) -> list[str]:
+    def traced(run: Callable[[], object]) -> Allocations:
         """Runs the function with native stacks traced.
 
         Args:
             run: the function.
 
         Returns:
-            The flight software's allocations in it.
+            The flight software's allocations in it, and the count of all allocations by `operator new`.
         """
         capture = tmp_path / f"allocations_{next(captures)}.bin"
         with memray.Tracker(capture, native_traces=True):
             run()
-        found = []
-        with memray.FileReader(capture) as reader:
-            for record in reader.get_allocation_records():
-                if memray.AllocatorType(record.allocator).name in ("FREE", "MUNMAP", "PYMALLOC_FREE"):
-                    continue
-                if frames := flight_frames([frame[0] for frame in record.native_stack_trace()]):
-                    found.append(f"{record.n_allocations} by " + " < ".join(frames[:4]))
-        return found
+        return _read_allocations(capture)
 
     return traced
 
@@ -456,7 +606,7 @@ def holds() -> Callable[[Any, Mapping[str, Any]], None]:
         shape is the expected values', and its elements equal them.
     """
 
-    def check(value: Any, values: Mapping[str, Any]) -> None:
+    def check(value: FppTuple | Payload, values: Mapping[str, Any]) -> None:
         """Checks each field of the value against the expected values of its name.
 
         Args:
@@ -464,7 +614,8 @@ def holds() -> Callable[[Any, Mapping[str, Any]], None]:
             values: the expected values, by field name, ignoring case; names the value lacks are
                 not read.
         """
-        names = value._fields if hasattr(value, "_fields") else type(value).__dtype__.names
+        fields = getattr(value, "_fields", None)
+        names = fields if fields is not None else cast("type[Payload]", type(value)).__dtype__.names
         expected = {name.lower(): v for name, v in values.items()}
         for name in names:
             got, want = getattr(value, name), expected[name.lower()]
@@ -475,7 +626,7 @@ def holds() -> Callable[[Any, Mapping[str, Any]], None]:
 
 
 @pytest.fixture
-def python_command() -> Callable[[Role, Any], Any]:
+def python_command() -> Callable[[Role, object], Payload]:
     """The Python build's command for an actuator role.
 
     Returns:
@@ -485,7 +636,7 @@ def python_command() -> Callable[[Role, Any], Any]:
     from fsw.python.cdh import outputs
     from fsw.python.rio.messages import writer
 
-    def command(role: Role, icd_value: Any) -> Any:
+    def command(role: Role, icd_value: object) -> Payload:
         """The role's command, as the Python build makes it.
 
         Args:
@@ -518,7 +669,7 @@ class MockActuationCase(NamedTuple):
 
 
 @pytest.fixture
-def mock_actuation(tmp_path: Path, python_command: Callable[[Role, Any], Any]) -> MockActuationCase:
+def mock_actuation(tmp_path: Path, python_command: Callable[[Role, object], Payload]) -> MockActuationCase:
     """`MockActuation`, whose one test mock sends a fixed command each step; skips unbuilt.
 
     Args:
@@ -558,22 +709,53 @@ class AdapterAndStation(NamedTuple):
 
 
 @pytest.fixture
-def mock_actuation_adapter(mock_actuation: MockActuationCase) -> AdapterAndStation:
-    """`MockActuation`'s adapter on the case's record, booted, and a station on it.
+def mock_adapter(tmp_path_factory: pytest.TempPathFactory) -> Callable[[str], AdapterAndStation]:
+    """Boots a configuration of the test mocks' contract, `fsw.mock.MOCK`, through its adapter; skips unbuilt.
+
+    Args:
+        tmp_path_factory: makes each call's case directory.
+
+    Returns:
+        A function taking the configuration and giving its adapter, booted on a record of every parameter zero, and
+        a station on it. Each call boots a copy and a case directory of its own.
+    """
+    from fsw.mock import MOCK
+    from ground.fprime_station import FprimeStation
+    from lab import Adapter, built
+
+    def boot_mock(configuration: str) -> AdapterAndStation:
+        """Boots the configuration's adapter.
+
+        Args:
+            configuration: the configuration.
+
+        Returns:
+            The adapter and the station.
+        """
+        if not built(configuration):
+            pytest.skip(f"the F´ build of {configuration} is absent; run `just fsw`")
+        record = _write_record(_zero_parameters(configuration), tmp_path_factory.mktemp("case"))
+        adapter = Adapter(configuration, record, contract=MOCK)
+        adapter.boot()
+        return AdapterAndStation(adapter, FprimeStation(adapter, adapter.dictionary))
+
+    return boot_mock
+
+
+@pytest.fixture
+def mock_actuation_adapter(
+    mock_actuation: MockActuationCase, mock_adapter: Callable[[str], AdapterAndStation]
+) -> AdapterAndStation:
+    """`MockActuation`'s adapter, booted, and a station on it.
 
     Args:
         mock_actuation: the configuration, its role, the Python build's command and the record.
+        mock_adapter: boots a test mock configuration's adapter.
 
     Returns:
         The adapter and the station.
     """
-    from fsw.mock import MOCK
-    from ground.fprime_station import FprimeStation
-    from lab import Adapter
-
-    adapter = Adapter(mock_actuation.configuration, mock_actuation.record, contract=MOCK)
-    adapter.boot()
-    return AdapterAndStation(adapter, FprimeStation(adapter, adapter.dictionary))
+    return mock_adapter(mock_actuation.configuration)
 
 
 class BusMessage(NamedTuple):
@@ -585,12 +767,12 @@ class BusMessage(NamedTuple):
         values: each member's values by its FPP name, in the struct's order.
     """
 
-    struct: Any
-    payload: Any
+    struct: Struct
+    payload: Payload
     values: dict[str, list[Any]]
 
 
-def _bus_message(name: str, struct: Any, counter: Iterator[int]) -> BusMessage:
+def _bus_message(name: str, struct: Struct, counter: Iterator[int]) -> BusMessage:
     """A message of a bus struct, each element of each member the next of 0.5, 1.5, 2.5, ...
 
     Args:
@@ -608,6 +790,7 @@ def _bus_message(name: str, struct: Any, counter: Iterator[int]) -> BusMessage:
     fields = {field.lower(): field for field in type(payload).__dtype__.names}
     values = {}
     for member in struct.members:
+        assert member.size is not None, f"{name}.{member.name} is not an array"
         elements = [next(counter) + 0.5 for _ in range(member.size)]
         values[member.name] = np.array(elements, DTYPES[member.type]).tolist()
         setattr(payload, fields[member.name.lower()], values[member.name])
@@ -627,12 +810,13 @@ def _role_messages(configuration: str) -> dict[str, BusMessage]:
         Each role's message, by the role's name.
     """
     from fsw.codegen.deployment import configuration_model, contract_model
+    from fsw.codegen.fpp_model import struct_named
     from fsw.codegen.roles import taken
 
     types = contract_model().types
     counter = itertools.count()
     return {
-        role.role: _bus_message(role.bus, types[role.bus], counter)
+        role.role: _bus_message(role.bus, struct_named(types, role.bus), counter)
         for role in taken(configuration_model(configuration), configuration)
         if role.sensor
     }
@@ -848,7 +1032,7 @@ def case_parameters(fprime_configuration: str) -> dict[str, Any]:
     return _zero_parameters(fprime_configuration)
 
 
-def _parameters(model: Model, component: str, elements: Callable[[int], list[float]]) -> Any:
+def _parameters(model: Model, component: str, elements: Callable[[int], list[float]]) -> FppTuple:
     """A component's parameters tuple, each parameter of its FPP shape and type.
 
     Args:

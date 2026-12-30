@@ -1,6 +1,8 @@
 """Hatch metadata hook: the framework's own pins for the tools the build and the ground run."""
 
+import time
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.request import urlopen
 
 from hatchling.metadata.plugin.interface import MetadataHookInterface
@@ -9,6 +11,35 @@ from packaging.utils import canonicalize_name
 
 TOOLS = ("cmake", "ninja", "fprime-tools", "fprime-fpp", "fprime-gds")
 """The tools whose version the F´ framework release fixes."""
+
+ATTEMPTS = 5
+"""How many times the file is fetched before the build fails, waiting 1, 2, 4 and 8 s between."""
+
+
+def fetch(tag: str) -> str:
+    """The F´ `requirements.txt` at `tag`, refetched after a transient failure.
+
+    Args:
+        tag: The F´ release tag.
+
+    Returns:
+        The file's text.
+
+    Raises:
+        ValueError: The fetch failed with a client error, or with a transient one `ATTEMPTS` times.
+    """
+    url = f"https://raw.githubusercontent.com/nasa/fprime/{tag}/requirements.txt"
+    attempt = 1
+    while True:
+        try:
+            with urlopen(url, timeout=30) as response:
+                return response.read().decode()
+        except OSError as error:
+            transient = not isinstance(error, HTTPError) or error.code == 429 or error.code >= 500
+            if not transient or attempt == ATTEMPTS:
+                raise ValueError(f"cannot fetch {url} (attempt {attempt} of {ATTEMPTS}): {error}") from error
+        time.sleep(2 ** (attempt - 1))
+        attempt += 1
 
 
 def toolchain(requirements: str) -> list[str]:
@@ -50,13 +81,7 @@ class ToolchainHook(MetadataHookInterface):
             metadata: The project metadata hatchling is building; `dependencies` is set on it.
 
         Raises:
-            ValueError: The file cannot be fetched, or `toolchain` refuses it.
+            ValueError: `fetch` or `toolchain` refuses.
         """
         tag = (Path(self.root) / "fprime-tag").read_text().strip()
-        url = f"https://raw.githubusercontent.com/nasa/fprime/{tag}/requirements.txt"
-        try:
-            with urlopen(url, timeout=30) as response:
-                requirements = response.read().decode()
-        except OSError as error:
-            raise ValueError(f"cannot fetch {url}: {error}") from error
-        metadata["dependencies"] = toolchain(requirements)
+        metadata["dependencies"] = toolchain(fetch(tag))

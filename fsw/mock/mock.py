@@ -3,7 +3,10 @@
 from typing import Any
 
 import numpy as np
+from wise_dynamics.basilisk import Vehicle
+from wise_dynamics.basilisk.scenarios.leo500 import Leo500
 
+from fsw.codegen.fpp_tuple import FppTuple
 from fsw.codegen.fpp_types import named
 
 
@@ -13,7 +16,7 @@ class Mock:
     Once commanded to fail, its next step raises.
     """
 
-    def __init__(self, parameters: Any) -> None:
+    def __init__(self, parameters: object) -> None:
         """Starts not failing.
 
         Args:
@@ -25,7 +28,9 @@ class Mock:
         """Makes the next step raise."""
         self._failing = True
 
-    def initNavState(self, epoch: float, attitude: Any, position: Any, velocity: Any) -> None:
+    def initNavState(  # noqa: N802 -- the F´ command `nav.initNavState`, dispatched by name
+        self, epoch: float, attitude: np.ndarray, position: np.ndarray, velocity: np.ndarray
+    ) -> None:
         """Takes the commanded state and does nothing with it.
 
         Args:
@@ -56,7 +61,7 @@ class Mock:
         )
 
 
-def parameters(scenario: Any, vehicle: Any) -> Any:
+def parameters(scenario: Leo500, vehicle: Vehicle) -> FppTuple:
     """The mock's parameters for one case: its gain is the scenario's Earth `mu`.
 
     Args:

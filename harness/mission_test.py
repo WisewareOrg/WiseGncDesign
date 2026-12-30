@@ -291,19 +291,25 @@ def tree(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return tmp_path
 
 
-def mission(gnc: str = "MockFlight", scenarios: tuple[str, ...] = ("TST901",), **fields: Any) -> Mission:
+def mission(
+    gnc: str = "MockFlight",
+    scenarios: tuple[str, ...] = ("TST901",),
+    *,
+    rungs: tuple[str, ...] | None = None,
+    contract: Contract = MOCK,
+) -> Mission:
     """A mission flying a test mock configuration on the Python build.
 
     Args:
         gnc: the test mock's configuration.
         scenarios: the TST IDs.
-        **fields: the mission's other fields; `contract` defaults to `MOCK`.
+        rungs: the SRS items to judge, or `None` for every rung each flight reaches.
+        contract: the contract holding the configuration.
 
     Returns:
         The mission.
     """
-    fields.setdefault("contract", MOCK)
-    return Mission(VEHICLE, gnc, "python", scenarios, **fields)
+    return Mission(VEHICLE, gnc, "python", scenarios, rungs=rungs, contract=contract)
 
 
 @pytest.mark.parametrize(
@@ -568,7 +574,7 @@ def _contents(path: Path) -> dict[str, Any]:
 
 def test_a_case_flown_after_another_writes_the_run_file_it_writes_alone(
     fprime_configuration: str, rate_groups: list[str], pytester: pytest.Pytester
-):
+) -> None:
     """Case 1 flown alone and after case 0 in one process gives the same run file, every row.
 
     Each configuration's F´ build flies the first scenario that judges a rung under its claims.

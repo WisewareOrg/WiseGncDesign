@@ -10,7 +10,7 @@ import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 import numpy as np
 import pytest
@@ -22,7 +22,7 @@ from ground import parameters
 from lab import dictionary_path
 
 
-def _entry(tuple_: Any) -> dict[str, Any]:
+def _entry(tuple_: NamedTuple) -> dict[str, Any]:
     """A parameters tuple as the record holds it: each field by name, an array as nested lists.
 
     Args:
@@ -49,7 +49,7 @@ def _configuration_s(algorithm_parameters: dict[str, Any], instances: tuple[Inst
 
 def test_the_record_holds_every_field_under_the_instance_it_is_keyed_by(
     tmp_path: Path, algorithm_parameters: dict[str, Any]
-):
+) -> None:
     """Each tuple is written under its key, a qualified instance, each value as JSON numbers.
 
     Args:
@@ -72,7 +72,7 @@ def test_f_prime_s_tool_makes_the_dat_beside_the_record_and_decodes_it_back(
     dictionary: Dictionary,
     algorithm_instances: Callable[[str], tuple[Instance, ...]],
     algorithm_parameters: dict[str, Any],
-):
+) -> None:
     """The `.dat` decodes, with `-o` so the record is never overwritten, to the record's values.
 
     Making it prints nothing, so a campaign's output carries no line per case.
@@ -109,7 +109,7 @@ def test_dats_made_against_one_dictionary_parse_it_once_and_each_decodes_to_its_
     algorithm_instances: Callable[[str], tuple[Instance, ...]],
     algorithm_parameters: dict[str, Any],
     case_parameters: dict[str, Any],
-):
+) -> None:
     """A dictionary is read once however many cases are made against it, and no case reads another's values.
 
     The two records differ in every value, so a `.dat` served from another case's parse decodes to
@@ -128,7 +128,7 @@ def test_dats_made_against_one_dictionary_parse_it_once_and_each_decodes_to_its_
     parses = []
     construct_dicts = PrmJsonLoader.construct_dicts
 
-    def counting(self: PrmJsonLoader, *args: Any) -> Any:
+    def counting(self: PrmJsonLoader, *args: object) -> object:
         """F´'s parse of a dictionary, recorded and passed through.
 
         Args:
@@ -164,7 +164,7 @@ def test_a_dictionary_whose_content_changes_is_parsed_again(
     dictionary: Dictionary,
     algorithm_instances: Callable[[str], tuple[Instance, ...]],
     algorithm_parameters: dict[str, Any],
-):
+) -> None:
     """A `.dat` made after a dictionary lost a parameter the record names is refused, never served from the old parse.
 
     Args:

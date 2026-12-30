@@ -3,12 +3,16 @@
 Each test reads a mock model of two roles, so none needs the F´ framework clone.
 """
 
+import subprocess
+import sys
 from collections.abc import Callable
+from pathlib import Path
 
 import pytest
 
 from fsw.codegen.bus_converter import render
-from fsw.codegen.fpp_model import Model
+from fsw.codegen.deployment import REPOSITORY, contract_files
+from fsw.codegen.fpp_model import Model, read
 
 
 def test_two_roles_emit_two_handlers_and_two_conversions(
@@ -126,3 +130,47 @@ def test_a_field_outside_the_domain_is_refused_by_name(
     model = converter_mock(*edits)
     with pytest.raises(ValueError, match=match):
         render(model)
+
+
+def test_an_actuator_role_s_bus_port_buffer_and_serializer_are_declared_in_cdh(
+    converter_mock: Callable[..., Model],
+) -> None:
+    """An actuator role's output port type gets a buffer and a serializer `using`; a sensor role's none.
+
+    FPP 3.4.0 names a connected port's serializer unqualified, so `Cdh` declares both. The mock's
+    sensor roles alone declare none.
+
+    Args:
+        converter_mock: reads the mock, edited.
+    """
+    sensors_only = render(converter_mock())["BusConverter.hpp"]
+    actuator = render(
+        converter_mock(
+            (
+                "    output port bOut: Gnc.BIcd\n",
+                "    output port bOut: Gnc.BIcd\n    sync input port cIn: Gnc.BIcd\n    output port cOut: Bus.B\n",
+            )
+        )
+    )["BusConverter.hpp"]
+
+    assert "PortBuffer" not in sensors_only
+    assert "using Bus::BPortBuffer;" in actuator
+    assert "using Bus::BPortSerializer;" in actuator
+    assert actuator.count("using Bus::B") == 2
+
+
+def test_the_generator_run_as_a_script_writes_the_contract_s_four_files_into_the_directory(tmp_path: Path) -> None:
+    """`python -m fsw.codegen.bus_converter <dir>`, as the F´ build runs it, writes `render`'s files into `<dir>`.
+
+    Args:
+        tmp_path: the directory, which the script creates.
+    """
+    out = tmp_path / "generated" / "bus"
+
+    subprocess.run(
+        [sys.executable, "-m", "fsw.codegen.bus_converter", str(out)], cwd=REPOSITORY, check=True, capture_output=True
+    )
+
+    expected = render(read(contract_files()))
+    assert sorted(path.name for path in out.iterdir()) == sorted(expected)
+    assert {name: (out / name).read_text() for name in expected} == expected

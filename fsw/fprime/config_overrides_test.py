@@ -39,7 +39,7 @@ def _without_the_constant(lines: list[str]) -> list[str]:
     return lines[:first] + lines[declared[0] + 1 :]
 
 
-def test_the_override_differs_from_the_pinned_file_only_in_its_one_constant():
+def test_the_override_differs_from_the_pinned_file_only_in_its_one_constant() -> None:
     """Every line but the constant's, and the `#` comments directly above it, is F´'s at the pinned tag."""
     if not CLONE.exists():
         pytest.skip("the F´ clone is absent; run `just _sync`")

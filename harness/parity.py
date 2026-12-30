@@ -85,7 +85,7 @@ def _magnitude(values: np.ndarray) -> float:
     return float(np.max(np.abs(values), where=np.isfinite(values), initial=0.0))
 
 
-def _differ(python: Any, fprime: Any, scale: float) -> str | None:
+def _differ(python: object, fprime: object, scale: float) -> str | None:
     """How a value of the F´ build differs from the Python build's, by the module's rules.
 
     Args:

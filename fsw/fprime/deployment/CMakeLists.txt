@@ -57,7 +57,8 @@ endforeach ()
 if (NOT DEFINED FPRIME_SUB_BUILD_TARGETS AND DEFINED WISE_STUB_CONFIGURATION)
     add_custom_command(
         OUTPUT "${FPRIME_PROJECT_ROOT}/lab/fsw_extension.pyi"
-        COMMAND "${Python_EXECUTABLE}" -m fsw.codegen.fsw_extension "lab._wise_fsw_${WISE_STUB_CONFIGURATION}"
+        COMMAND "${CMAKE_COMMAND}" -E env "LD_PRELOAD=$ENV{WISE_PRELOAD}"
+            "${Python_EXECUTABLE}" -m fsw.codegen.fsw_extension "lab._wise_fsw_${WISE_STUB_CONFIGURATION}"
         WORKING_DIRECTORY "${FPRIME_PROJECT_ROOT}"
         DEPENDS "$<TARGET_FILE:_wise_fsw_${WISE_STUB_CONFIGURATION}>" ${WISE_RENDER_INPUTS}
         COMMENT "Stubbing the FswExtension protocol")

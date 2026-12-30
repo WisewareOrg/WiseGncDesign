@@ -15,8 +15,12 @@ class ImuDeadReckoner final : public ImuDeadReckonerComponentBase {
   private:
     void schedIn_handler(FwIndexType portNum, U32 context) override;
     void imuIn_handler(FwIndexType portNum, const Gnc::ImuReading& reading) override;
-    void initNavState_cmdHandler(FwOpcodeType opCode, U32 cmdSeq, F64 epoch, const Gnc::Quaternion& attitude,
-                                 const Gnc::Vector3& position, const Gnc::Vector3& velocity) override;
+    void initNavState_cmdHandler(FwOpcodeType opCode,
+                                 U32 cmdSeq,
+                                 F64 epoch,
+                                 const Gnc::Quaternion& attitude,
+                                 const Gnc::Vector3& position,
+                                 const Gnc::Vector3& velocity) override;
 
     //! The clock's time, in s.
     F64 now();
@@ -30,8 +34,8 @@ class ImuDeadReckoner final : public ImuDeadReckonerComponentBase {
     Eigen::Quaterniond m_q = Eigen::Quaterniond::Identity();
     Eigen::Vector3d m_r = Eigen::Vector3d::Zero();
     Eigen::Vector3d m_v = Eigen::Vector3d::Zero();
-    Eigen::Vector3d m_omega_P = Eigen::Vector3d::Zero();
-    Eigen::Vector3d m_accel_P = Eigen::Vector3d::Zero();
+    Eigen::Vector3d m_omegaP = Eigen::Vector3d::Zero();
+    Eigen::Vector3d m_accelP = Eigen::Vector3d::Zero();
 };
 
 }  // namespace Gnc

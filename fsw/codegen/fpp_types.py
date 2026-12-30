@@ -26,15 +26,17 @@ from collections import namedtuple
 from collections.abc import Callable, Collection, Mapping
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 
 from fsw.codegen.deployment import CONTRACT, Contract, contract_files
 from fsw.codegen.fields import Form, form, plan
 from fsw.codegen.fpp_model import Component, Member, Model, Struct, Types, read
+from fsw.codegen.fpp_tuple import FppTuple, FppValue
 
 __all__ = ["converter", "fields", "load", "named", "parameters_from"]
+
 
 _STRUCTS: dict[type, tuple[Struct, Types]] = {}
 """Each struct's tuple, to its struct and the model's types, for `converter`."""
@@ -115,7 +117,7 @@ def _struct_converter(source: type[Any], target: type[Any], *, copy: bool) -> Ca
     pick = operator.itemgetter(*indices) if len(indices) > 1 else lambda value: (value[indices[0]],)
     steps = [functools.partial(np.array, dtype=element) if shape else _same for _, _, (shape, element) in planned]
 
-    def convert(value: Any) -> Any:
+    def convert(value: FppTuple) -> FppTuple:
         """The `target` tuple of a `source` tuple.
 
         Args:
@@ -129,9 +131,10 @@ def _struct_converter(source: type[Any], target: type[Any], *, copy: bool) -> Ca
         """
         if type(value) is not source:
             raise TypeError(f"the value is a {type(value).__name__}, not the struct's tuple {_STRUCTS[source][0].name}")
+        fields = cast("tuple[FppValue, ...]", value)
         if not copy:
-            return target._make(pick(value))
-        return target._make([to(field) for to, field in zip(steps, pick(value), strict=True)])
+            return target._make(pick(fields))
+        return target._make([to(field) for to, field in zip(steps, pick(fields), strict=True)])
 
     return convert
 
@@ -152,7 +155,7 @@ def named(name: str) -> type[Any]:
     return getattr(space, base)
 
 
-def parameters_from(tuple_type: type[Any], values: Mapping[str, Any]) -> Any:
+def parameters_from(tuple_type: type[Any], values: Mapping[str, Any]) -> FppTuple:
     """A component's parameters tuple from plain values, such as a JSON object's.
 
     An array field becomes a fresh array of its FPP shape and type; a scalar or an enum name passes
@@ -180,7 +183,7 @@ def parameters_from(tuple_type: type[Any], values: Mapping[str, Any]) -> Any:
     return tuple_type(**converted)
 
 
-def _same(value: Any) -> Any:
+def _same(value: object) -> object:
     """A scalar or an enum name, which a converter passes as it is.
 
     Args:

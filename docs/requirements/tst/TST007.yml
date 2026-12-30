@@ -11,9 +11,9 @@ ref: ''
 references:
 - keyword: def test_a_packet_that_is_not_exactly_one_whole_event_is_refused_naming_it
   path: ground/fprime_station_test.py
-  sha: 549ec8879fc96c668e304b11f9c2bb3b4526fb658fae34be46fd8e6e0206f16a
+  sha: e2f42d883a5c106e00efb413602bff39ac2f227337207fa63be6b98ac7bd9f38
   type: file
-reviewed: z0h0pozNK-XTwPiCP1pjJAW7T7cxGOWhGDgyXMlpAQ0=
+reviewed: rzMnflcY-MBA6eIIomDiebNgEhrRjvFkEiTakoDVvBk=
 status: accepted
 text: |
   - **Given:** a downlink holding a decodable event followed by a downlinked event the ground cannot decode whole.

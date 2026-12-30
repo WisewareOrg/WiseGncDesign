@@ -24,7 +24,7 @@ ROLES = [role for role in roles(contract_model()) if role.sensor]
 
 def test_each_configuration_pairs_each_sensor_role_to_the_struct_its_gnc_port_takes(
     configuration: str,
-):
+) -> None:
     """Each sensor role taken is paired from its bus struct to the type its GNC port takes.
 
     Args:
@@ -47,7 +47,7 @@ def test_each_configuration_pairs_each_sensor_role_to_the_struct_its_gnc_port_ta
 
 def test_each_role_s_bus_struct_is_converted_to_its_icd_struct_at_its_gnc_port(
     bus_messages: dict[str, Any], holds: Callable[[Any, Mapping[str, Any]], None]
-):
+) -> None:
     """Each role's bus struct reaches its port as an ICD struct holding the bus struct's arrays.
 
     The ICD struct takes each field from the bus member of its name, ignoring case, by

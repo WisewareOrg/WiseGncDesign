@@ -4,10 +4,12 @@ Each configuration's sensor bytes go in; the test mock `MockActuation`'s actuato
 as commands. Skipped without every deployment `just fsw` builds.
 """
 
+from __future__ import annotations
+
 import re
 from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
 from Basilisk.architecture.messaging.SCStatesMsgPayload import SCStatesMsgPayload
@@ -15,14 +17,20 @@ from Basilisk.architecture.messaging.SCStatesMsgPayload import SCStatesMsgPayloa
 import lab.adapter as adapter_module
 from conftest import AdapterAndStation, MockActuationCase
 from fsw.codegen.deployment import (
+    bus_port,
     configuration_model,
     tick_period,
 )
 from fsw.codegen.roles import taken
-from fsw.payloads import payload_type
+from fsw.mock import MOCK
+from fsw.payloads import Payload, payload_type
 from ground.fprime_station import FprimeStation
 from lab import Adapter, built
 from lab.bus_emulator import serialize
+from lab.power_cycle import power_cycle
+
+if TYPE_CHECKING:
+    from lab.fsw_extension import FswExtension
 
 NS = 1_000_000_000
 """ns per s."""
@@ -46,7 +54,7 @@ def adapter(fprime_configuration: str, prm_record: Path) -> Adapter:
     return adapter
 
 
-def _clone(payload: Any) -> Any:
+def _clone(payload: Payload) -> Payload:
     """A fresh payload of the same class holding the same values.
 
     Args:
@@ -78,7 +86,7 @@ def _assert_commands_of_its_actuators(configuration: str, commands: Mapping[str,
 
 def test_the_adapter_ticks_at_its_configuration_s_base_tick_and_commands_only_its_actuators(
     configuration: str, messages_by_role: dict[str, Any], adapter: Adapter
-):
+) -> None:
     """Booted, each tick returns commands of the configuration's actuator roles alone, if any.
 
     A configuration taking no actuator role commands nothing.
@@ -99,7 +107,7 @@ def test_each_tick_writes_each_role_s_message_as_it_stands_into_its_receive_buff
     messages_by_role: dict[str, Any],
     bus_by_role: dict[str, tuple[int, bytes]],
     monkeypatch: pytest.MonkeyPatch,
-):
+) -> None:
     """At each tick's step, the receive buffers hold that tick's messages, as the emulator writes them.
 
     The buffers are read when the copy steps, so a copy made after the step shows. The same
@@ -119,7 +127,7 @@ def test_each_tick_writes_each_role_s_message_as_it_stands_into_its_receive_buff
     stepped: list[dict[int, bytes]] = []
     cycle = adapter_module.power_cycle
 
-    def recorded(configuration: str) -> Any:
+    def recorded(configuration: str) -> FswExtension:
         """A fresh copy whose receive buffers are recorded by port, and read at each step.
 
         Args:
@@ -184,7 +192,7 @@ def test_each_tick_writes_each_role_s_message_as_it_stands_into_its_receive_buff
 
 def test_a_role_s_message_of_another_class_is_refused_naming_both(
     configuration: str, messages_by_role: dict[str, Any], adapter: Adapter
-):
+) -> None:
     """A tick whose role's message is not the class its bus struct mirrors names both classes.
 
     Args:
@@ -203,7 +211,9 @@ def test_a_role_s_message_of_another_class_is_refused_naming_both(
         adapter.tick(NS, {**messages_by_role, role: SCStatesMsgPayload()})
 
 
-def test_each_boot_power_cycles_a_fresh_copy(configuration: str, messages_by_role: dict[str, Any], adapter: Adapter):
+def test_each_boot_power_cycles_a_fresh_copy(
+    configuration: str, messages_by_role: dict[str, Any], adapter: Adapter
+) -> None:
     """A second boot powers on another copy, where one copy refuses a second boot.
 
     Args:
@@ -220,7 +230,7 @@ def test_each_boot_power_cycles_a_fresh_copy(configuration: str, messages_by_rol
 
 def test_a_tick_missing_a_role_the_cdh_converts_is_refused_naming_it(
     configuration: str, messages_by_role: dict[str, Any], adapter: Adapter
-):
+) -> None:
     """A tick without a converted role's message names the role and the messages it was given.
 
     Args:
@@ -241,7 +251,7 @@ def test_a_tick_missing_a_role_the_cdh_converts_is_refused_naming_it(
 
 def test_a_tick_that_is_not_a_whole_microsecond_is_refused_naming_its_time(
     messages_by_role: dict[str, Any], adapter: Adapter
-):
+) -> None:
     """A tick at a whole microsecond steps; one 500 ns past it raises, naming its time.
 
     Args:
@@ -255,7 +265,7 @@ def test_a_tick_that_is_not_a_whole_microsecond_is_refused_naming_its_time(
         adapter.tick(whole + 500, messages_by_role)
 
 
-def test_the_build_names_the_pinned_framework_tag_and_the_project_version(adapter: Adapter, pinned_tag: str):
+def test_the_build_names_the_pinned_framework_tag_and_the_project_version(adapter: Adapter, pinned_tag: str) -> None:
     """`build` is the adapter, the F´ tag the justfile pins and the dictionary's project version.
 
     Args:
@@ -284,7 +294,7 @@ class TestTheAdapterWithAStation:
         self.messages = messages_by_role
         self.station = FprimeStation(adapter, adapter.dictionary)
 
-    def test_a_command_goes_up_to_the_current_copy_and_its_response_comes_back(self):
+    def test_a_command_goes_up_to_the_current_copy_and_its_response_comes_back(self) -> None:
         """Through the station on the adapter, a command runs at the next tick, answered by context."""
         self.station.uplink("prmDb.PRM_SAVE_FILE", {}, 4)
         assert self.station.responses() == [], "no response comes before the tick"
@@ -293,7 +303,7 @@ class TestTheAdapterWithAStation:
         assert self.station.responses() == [(4, "OK", None)], "the command is answered OK by its context"
         assert self.station.period_s == self.adapter.period_s, "the station holds the adapter's period"
 
-    def test_the_first_frame_downlinks_boot_s_framework_version(self, pinned_tag: str):
+    def test_the_first_frame_downlinks_boot_s_framework_version(self, pinned_tag: str) -> None:
         """After one tick, the first frame carries the framework version F´ wrote at boot, tagged 0.
 
         Args:
@@ -307,7 +317,9 @@ class TestTheAdapterWithAStation:
         assert times.tolist() == [0], "the version is tagged with boot's time"
         assert values.tolist() == [pinned_tag], "the version is the pinned F´ tag"
 
-    def test_the_telemetry_is_the_downlink_of_the_ticks_drained_since_the_last_call(self, rate_groups: list[str]):
+    def test_the_telemetry_is_the_downlink_of_the_ticks_drained_since_the_last_call(
+        self, rate_groups: list[str]
+    ) -> None:
         """Two ticks' downlink comes down together, each GNC value tagged with its tick, then none.
 
         The channels read are the rate groups' cycle counts, which the GNC writes every tick, and the
@@ -332,7 +344,7 @@ class TestTheAdapterWithAStation:
         }, "each cycle count comes down once per drained tick, tagged with its tick"
         assert drained == {}, "a drain empties the downlink"
 
-    def test_a_boot_drops_the_downlink_an_earlier_copy_left_undrained(self):
+    def test_a_boot_drops_the_downlink_an_earlier_copy_left_undrained(self) -> None:
         """A power cycle keeps no frame of the copy before it.
 
         The first tick's frames are drained, which shows a tick downlinks; the second tick's are left
@@ -353,7 +365,7 @@ def test_each_tick_returns_each_actuator_command_its_gnc_sent_as_its_message(
     mock_actuation: MockActuationCase,
     mock_actuation_adapter: AdapterAndStation,
     holds: Callable[[Any, Mapping[str, Any]], None],
-):
+) -> None:
     """MockActuation's adapter returns, each tick, the role's payload the Python build makes.
 
     The test mock sends its command every other tick; the adapter reads the bytes back into the
@@ -377,3 +389,98 @@ def test_each_tick_returns_each_actuator_command_its_gnc_sent_as_its_message(
         ticks.append(tick)
         assert adapter.tick((k + 1) * NS, {}) == {}
     assert ticks[1] is ticks[0]
+
+
+class _StepReportingAnotherPort:
+    """A booted copy whose step reports another port's bit on a step that wrote nothing.
+
+    The real step cannot report that bit, because that port has no transmit buffer. A vehicle with a second
+    actuator role would report a mask without the role's bit, and the adapter treats the two alike. Every other
+    call reaches the copy that `lab.power_cycle.power_cycle` gives.
+
+    Attributes:
+        reported: what each step reported, in order.
+    """
+
+    reported: list[int]
+
+    def __init__(self, bit: int) -> None:
+        """Reports `bit` on each step that wrote nothing.
+
+        Args:
+            bit: the other port's bit.
+        """
+        self._bit = bit
+        self.reported = []
+
+    def power_cycle(self, configuration: str) -> _StepReportingAnotherPort:
+        """Powers on a fresh copy, as `lab.power_cycle.power_cycle` does, and steps it through this mock.
+
+        Args:
+            configuration: the configuration.
+
+        Returns:
+            This mock, on the copy.
+        """
+        self._fsw = power_cycle(configuration)
+        return self
+
+    def __getattr__(self, name: str) -> object:
+        """The copy's own attribute, for every call but `step`.
+
+        Args:
+            name: the attribute.
+
+        Returns:
+            The copy's attribute.
+        """
+        return getattr(self._fsw, name)
+
+    def step(self, t_ns: int) -> int:
+        """Steps the copy, and reports the mask it wrote, or the other port's bit when it wrote none.
+
+        Args:
+            t_ns: ns, the step's time.
+
+        Returns:
+            What the adapter is told the step wrote.
+        """
+        self.reported.append(self._fsw.step(t_ns) or self._bit)
+        return self.reported[-1]
+
+
+def test_a_tick_whose_step_wrote_only_another_port_neither_returns_nor_reads_the_role_s_command(
+    mock_actuation: MockActuationCase,
+    mock_actuation_adapter: AdapterAndStation,
+    holds: Callable[[Any, Mapping[str, Any]], None],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A step that reports only the bit of the port after the wheel's returns no command and copies nothing.
+
+    The step is mocked to report that bit when it wrote nothing (see `_StepReportingAnotherPort`). The real
+    step wrote the wheel at tick 1, and the test then changes the payload, so a copy at tick 2 would show.
+
+    Args:
+        mock_actuation: the configuration, its role, the Python build's command and the record.
+        mock_actuation_adapter: the booted adapter, and a station on it.
+        holds: asserts a payload holds values.
+        monkeypatch: points the adapter's next boot at the mock.
+    """
+    adapter = mock_actuation_adapter.adapter
+    role = mock_actuation.role
+    port = bus_port(mock_actuation.configuration, role.output, contract=MOCK)
+    copy = _StepReportingAnotherPort(1 << (port + 1))
+    monkeypatch.setattr(adapter_module, "power_cycle", copy.power_cycle)
+    adapter.boot()
+    payload = adapter.tick(NS, {})[role.role]
+    assert copy.reported == [1 << port], (
+        f"the boot's copy reported {copy.reported}, not the wheel's bit {1 << port:#x} once: its step is not the mock"
+    )
+    standing = {field: [value + 1.0 for value in getattr(payload, field)] for field in type(payload).__dtype__.names}
+    for field, value in standing.items():
+        setattr(payload, field, value)
+
+    commands = adapter.tick(2 * NS, {})
+
+    assert commands == {}, f"a step that wrote only port {port + 1} returned commands for {sorted(commands)}"
+    holds(payload, standing)

@@ -15,6 +15,7 @@ from typing import Any
 
 import numpy as np
 
+from conftest import IcdMessage
 from fsw.codegen.deployment import contract_model
 from fsw.codegen.fields import form, plan
 from fsw.codegen.fpp_model import struct_named
@@ -76,7 +77,7 @@ def _roles(sensor: bool) -> list[Role]:
     return found
 
 
-def _icd_bytes(message: Any) -> bytes:
+def _icd_bytes(message: IcdMessage) -> bytes:
     """A GNC struct's value serialized as F´ does, by numpy rather than F´.
 
     Args:

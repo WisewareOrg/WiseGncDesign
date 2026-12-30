@@ -29,8 +29,8 @@ State derivative(F64, const State& x, const Vector3d& omega, const Vector3d& acc
     const Vector3d r = x.segment<3>(4);
     const Quaterniond qdot = rotation * Quaterniond(0.0, omega.x(), omega.y(), omega.z());
     const F64 rNorm = r.norm();
-    constexpr F64 HALF = 0.5;
-    return (State() << HALF * wxyz(qdot), x.tail<3>(),
+    constexpr F64 half = 0.5;
+    return (State() << half * wxyz(qdot), x.tail<3>(),
             rotation.toRotationMatrix() * accel - mu * r / (rNorm * rNorm * rNorm))
         .finished();
 }
@@ -52,13 +52,17 @@ Eigen::Matrix3d matrix(const Gnc::Matrix3& m) {
 ImuDeadReckoner::ImuDeadReckoner(const char* compName) : ImuDeadReckonerComponentBase(compName) {}
 
 F64 ImuDeadReckoner::now() {
-    constexpr F64 MICROSECONDS_TO_SECONDS = 1e-6;
+    constexpr F64 microsecondsToSeconds = 1e-6;
     const Fw::Time time = this->getTime();
-    return static_cast<F64>(time.getSeconds()) + static_cast<F64>(time.getUSeconds()) * MICROSECONDS_TO_SECONDS;
+    return static_cast<F64>(time.getSeconds()) + static_cast<F64>(time.getUSeconds()) * microsecondsToSeconds;
 }
 
-void ImuDeadReckoner::initNavState_cmdHandler(FwOpcodeType opCode, U32 cmdSeq, F64 epoch,
-                                              const Gnc::Quaternion& attitude, const Gnc::Vector3& position,
+// NOLINTNEXTLINE(readability-identifier-naming) -- the name F´'s autocoder generates for this port or command handler
+void ImuDeadReckoner::initNavState_cmdHandler(FwOpcodeType opCode,
+                                              U32 cmdSeq,
+                                              F64 epoch,
+                                              const Gnc::Quaternion& attitude,
+                                              const Gnc::Vector3& position,
                                               const Gnc::Vector3& velocity) {
     this->m_t = epoch;
     const F64 sign = attitude[0] < 0.0 ? -1.0 : 1.0;
@@ -72,11 +76,13 @@ void ImuDeadReckoner::initNavState_cmdHandler(FwOpcodeType opCode, U32 cmdSeq, F
     this->cmdResponse_out(opCode, cmdSeq, Fw::CmdResponse::OK);
 }
 
+// NOLINTNEXTLINE(readability-identifier-naming) -- the name F´'s autocoder generates for this port or command handler
 void ImuDeadReckoner::imuIn_handler(FwIndexType, const Gnc::ImuReading& reading) {
-    this->m_omega_P = vector(reading.get_angVelPlatform());
-    this->m_accel_P = vector(reading.get_accelPlatform());
+    this->m_omegaP = vector(reading.get_angVelPlatform());
+    this->m_accelP = vector(reading.get_accelPlatform());
 }
 
+// NOLINTNEXTLINE(readability-identifier-naming) -- the name F´'s autocoder generates for this port or command handler
 void ImuDeadReckoner::schedIn_handler(FwIndexType, U32) {
     const F64 t = this->now();
     if (this->m_navState == NavState::idle) {
@@ -86,12 +92,12 @@ void ImuDeadReckoner::schedIn_handler(FwIndexType, U32) {
     Fw::ParamValid valid;
     const F64 mu = this->paramGet_mu(valid);
     FW_ASSERT(valid == Fw::ParamValid::VALID, valid.e);
-    const Eigen::Matrix3d dcm_BP = matrix(this->paramGet_dcm_PB(valid)).transpose();
+    const Eigen::Matrix3d dcmBp = matrix(this->paramGet_dcm_PB(valid)).transpose();
     FW_ASSERT(valid == Fw::ParamValid::VALID, valid.e);
 
     const F64 dt = t - this->m_t;
-    const Vector3d omega = dcm_BP * this->m_omega_P;
-    const Vector3d accel = dcm_BP * this->m_accel_P;
+    const Vector3d omega = dcmBp * this->m_omegaP;
+    const Vector3d accel = dcmBp * this->m_accelP;
     State x = (State() << wxyz(this->m_q), this->m_r, this->m_v).finished();
     const auto rates = [&omega, &accel, mu](F64 stageTime, const State& stage) {
         return derivative(stageTime, stage, omega, accel, mu);

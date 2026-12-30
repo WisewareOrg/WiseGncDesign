@@ -6,7 +6,7 @@ The parameters are every algorithm component's, generated from the contract.
 import json
 import re
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 import numpy as np
 import pytest
@@ -41,7 +41,7 @@ def _record(directory: Path, entries: dict) -> Path:
     return path
 
 
-def _values(tuple_: Any) -> dict[str, Any]:
+def _values(tuple_: NamedTuple) -> dict[str, Any]:
     """A parameters tuple's fields as plain values, an array as nested lists.
 
     Args:
@@ -53,7 +53,9 @@ def _values(tuple_: Any) -> dict[str, Any]:
     return {name: np.asarray(value).tolist() for name, value in tuple_._asdict().items()}
 
 
-def test_each_instance_s_parameters_come_back_as_its_tuple(tmp_path: Path, algorithm_parameters: dict[str, Any]):
+def test_each_instance_s_parameters_come_back_as_its_tuple(
+    tmp_path: Path, algorithm_parameters: dict[str, Any]
+) -> None:
     """Keyed by the qualified instance, as the ground writes it, an array as a fresh array.
 
     Args:
@@ -78,7 +80,7 @@ def test_each_instance_s_parameters_come_back_as_its_tuple(tmp_path: Path, algor
 @pytest.mark.parametrize("change", ["drop", "add"])
 def test_a_parameter_the_record_lacks_or_the_component_lacks_raises_naming_it(
     tmp_path: Path, algorithm_parameters: dict[str, Any], change: str
-):
+) -> None:
     """A record without one of an instance's parameters, or naming one the tuple lacks, fails.
 
     The first fails as the F´ build's boot does, the second as F´'s tool does.
@@ -104,7 +106,7 @@ def test_a_parameter_the_record_lacks_or_the_component_lacks_raises_naming_it(
             parameters.read(record, type(tuple_), _instance(component))
 
 
-def test_a_record_without_the_instance_raises_naming_it(tmp_path: Path, algorithm_parameters: dict[str, Any]):
+def test_a_record_without_the_instance_raises_naming_it(tmp_path: Path, algorithm_parameters: dict[str, Any]) -> None:
     """An entry under another qualified name is not the instance's.
 
     Args:

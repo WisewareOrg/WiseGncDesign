@@ -20,6 +20,9 @@ class Actuator final : public ActuatorComponentBase {
     //! Writes its argument to `echoed`, as read.
     void echo_cmdHandler(FwOpcodeType opCode, U32 cmdSeq, I16 value) override;
 
+    //! Counts a step or a mark in `tally`, which stops at U32's largest.
+    void count();
+
     U32 m_tally = 0;
 };
 

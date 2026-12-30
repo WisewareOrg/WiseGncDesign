@@ -15,6 +15,7 @@ void SimTime::tick() {
     this->CycleOut_out(0, t);
 }
 
+// NOLINTNEXTLINE(readability-identifier-naming) -- the name F´'s autocoder generates for this port or command handler
 void SimTime::timeGetPort_handler(FwIndexType, Fw::Time& time) {
     time.set(TimeBase::TB_PROC_TIME, 0, this->m_seconds, this->m_useconds);
 }

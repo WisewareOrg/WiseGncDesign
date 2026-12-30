@@ -3,6 +3,7 @@
 #include <stdexcept>
 #include <utility>
 
+#include "Fw/Types/Assert.hpp"
 #include "Os/Os.hpp"
 #include "config/FppConstantsAc.hpp"
 #include "fsw/fprime/platform/Cooperative.hpp"
@@ -27,22 +28,29 @@ constexpr FwSignedSizeType MAX_ROUNDS = 1000;
 //! What the flight downlinked since Python last took it, copied from GroundLink as it fills.
 std::vector<U8> g_downlink;
 
+//! The parameter file the topology is set up with, and its directory; its teardown takes them too.
+std::string g_prmPath;
+std::string g_prmDirectory;
+
 //! Copies GroundLink's frames out and empties it.
 void drain() {
     Cdh::GroundLink& link = WiseFsw::groundLink;
     const Fw::ConstByteArray bytes = link.downlinked();
-    g_downlink.insert(g_downlink.end(), bytes.bytes, bytes.bytes + bytes.size);
+    (void)g_downlink.insert(g_downlink.end(), bytes.bytes, bytes.bytes + bytes.size);
     link.clearDownlink();
 }
 
-//! Refuses a buffer on a port LabBusDriver lacks, on one that has one, or after the first step; the
-//! range is checked before the driver is asked about the port.
-void checkBufferPort(FwIndexType port, bool (Bus::LabBusDriver::*has)(FwIndexType) const, const char* direction) {
+//! Refuses a port LabBusDriver lacks; the driver is asked about a port only after this.
+void checkPortInRange(FwIndexType port) {
     if (port < 0 || port >= Bus::LabBusDriver::PORTS) {
         throw std::out_of_range("port " + std::to_string(port) + " is past LabBusDriver's " +
                                 std::to_string(Bus::LabBusDriver::PORTS) + " ports");
     }
-    if ((WiseFsw::labBusDriver.*has)(port)) {
+}
+
+//! Refuses a buffer on a port that already has one, or after the first step; taken is the driver's answer for the port.
+void checkBufferFree(FwIndexType port, bool taken, const char* direction) {
+    if (taken) {
         throw std::runtime_error("port " + std::to_string(port) + " already has a " + direction + " buffer");
     }
     if (g_stepped) {
@@ -51,8 +59,11 @@ void checkBufferPort(FwIndexType port, bool (Bus::LabBusDriver::*has)(FwIndexTyp
 }
 
 //! Runs the active components round by round, draining GroundLink after each, until no queue they drain holds a
-//! message, and raises a queue that reached its depth or did not drain, naming it.
+//! message, and raises a queue that reached its depth or did not drain, naming it. GroundLink is empty when it
+//! starts: a frame is sent only from ComQueue's queued messages, which run only inside a round.
 void pumpOrRaise() {
+    const FwSizeType held = WiseFsw::groundLink.downlinked().size;
+    FW_ASSERT(held == 0, static_cast<FwAssertArgType>(held));
     const Os::Queue* stuck = g_cooperative.pumpRound();
     drain();
     for (FwSignedSizeType round = 1; stuck != nullptr && round < MAX_ROUNDS; round++) {
@@ -62,8 +73,7 @@ void pumpOrRaise() {
     const Os::Queue* full = g_cooperative.full();
     if (full != nullptr) {
         throw std::runtime_error("queue " + std::string(full->getName().toChar()) + " reached its depth " +
-                                 std::to_string(full->getDepth()) +
-                                 ": a message past it is dropped or asserts");
+                                 std::to_string(full->getDepth()) + ": a message past it is dropped or asserts");
     }
     if (stuck != nullptr) {
         throw std::runtime_error("queue " + std::string(stuck->getName().toChar()) + " did not drain: messages left " +
@@ -94,7 +104,9 @@ void boot(const std::string& prm_path, const std::vector<FwPrmIdType>& parameter
     Os::init();
     Os::Task::registerTaskRegistry(&g_cooperative);
     Os::Queue::setRegistry(&g_cooperative);
-    WiseFsw::setupTopology(WiseFsw::TopologyState{prm_path.c_str(), directory.c_str()});
+    g_prmPath = prm_path;
+    g_prmDirectory = directory;
+    WiseFsw::setupTopology(WiseFsw::TopologyState{g_prmPath.c_str(), g_prmDirectory.c_str()});
     std::string invalid;
     for (const FwPrmIdType id : parameter_ids) {
         Fw::ParamBuffer value;
@@ -107,17 +119,25 @@ void boot(const std::string& prm_path, const std::vector<FwPrmIdType>& parameter
     }
 }
 
+void powerOff() {
+    if (g_booted) {
+        WiseFsw::teardown(WiseFsw::TopologyState{g_prmPath.c_str(), g_prmDirectory.c_str()});
+    }
+}
+
 void uplink(const U8* bytes, FwSizeType size) {
     WiseFsw::groundLink.uplink(bytes, size);
 }
 
 U8* receiveBuffer(FwIndexType port, FwSizeType size) {
-    checkBufferPort(port, &Bus::LabBusDriver::hasReceiveBuffer, "receive");
+    checkPortInRange(port);
+    checkBufferFree(port, WiseFsw::labBusDriver.hasReceiveBuffer(port), "receive");
     return WiseFsw::labBusDriver.makeReceiveBuffer(port, size);
 }
 
 const U8* transmitBuffer(FwIndexType port, FwSizeType size) {
-    checkBufferPort(port, &Bus::LabBusDriver::hasTransmitBuffer, "transmit");
+    checkPortInRange(port);
+    checkBufferFree(port, WiseFsw::labBusDriver.hasTransmitBuffer(port), "transmit");
     return WiseFsw::labBusDriver.makeTransmitBuffer(port, size);
 }
 

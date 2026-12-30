@@ -216,7 +216,7 @@ def gnc(model: Model) -> GncPartition:
 
 def test_members_run_in_rate_group_order_and_an_output_reaches_a_later_member_in_its_frame(
     gnc: GncPartition,
-):
+) -> None:
     """Source runs before sink, as `RateGroupMemberOut` numbers them, and sink gets its value.
 
     Declared and sorted by name, sink would come first; the wiring, not the name, orders them. The
@@ -233,7 +233,7 @@ def test_members_run_in_rate_group_order_and_an_output_reaches_a_later_member_in
     assert telemetry == [("source", SourceTelemetry(count=1)), ("sink", Nothing())]
 
 
-def test_a_step_s_outputs_not_in_its_port_order_are_refused_naming_the_member(model: Model):
+def test_a_step_s_outputs_not_in_its_port_order_are_refused_naming_the_member(model: Model) -> None:
     """Outputs are read by position, so a tuple whose fields are not the ports, in order, raises.
 
     Args:
@@ -271,7 +271,7 @@ def test_a_step_s_outputs_not_in_its_port_order_are_refused_naming_the_member(mo
         gnc.run(1.0, [0])
 
 
-def test_a_rebooted_partition_routes_its_new_algorithms_outputs(gnc: GncPartition):
+def test_a_rebooted_partition_routes_its_new_algorithms_outputs(gnc: GncPartition) -> None:
     """After a second boot, a written input and a routed output reach the algorithms that boot built.
 
     Args:
@@ -290,7 +290,7 @@ def test_a_rebooted_partition_routes_its_new_algorithms_outputs(gnc: GncPartitio
 
 def test_frames_follow_the_fpp_rate_constants_and_return_the_outputs_their_members_wrote(
     gnc: GncPartition, model: Model
-):
+) -> None:
     """Slow's group, `slowDivider` = 2, runs at the first tick and every second one after.
 
     An unwritten output, the echo of an even seed, leaves slow's input at the last echo. A frame
@@ -319,7 +319,7 @@ def test_frames_follow_the_fpp_rate_constants_and_return_the_outputs_their_membe
     assert [t for name, t, _ in LOG if name == "source"] == [1.0, 2.0, 3.0, 4.0, 5.0]
 
 
-def test_a_step_whose_input_was_never_written_raises_naming_the_port(gnc: GncPartition):
+def test_a_step_whose_input_was_never_written_raises_naming_the_port(gnc: GncPartition) -> None:
     """No input has a default: the source's seed was never written.
 
     Args:
@@ -329,7 +329,7 @@ def test_a_step_whose_input_was_never_written_raises_naming_the_port(gnc: GncPar
         gnc.run(1.0, [0])
 
 
-def test_boot_drops_every_input_held(gnc: GncPartition):
+def test_boot_drops_every_input_held(gnc: GncPartition) -> None:
     """A power cycle leaves no input written: the seed written before boot is gone after it.
 
     Args:
@@ -353,7 +353,7 @@ def test_boot_drops_every_input_held(gnc: GncPartition):
 )
 def test_a_class_missing_for_a_component_or_matching_none_is_refused_naming_it(
     model: Model, classes: tuple[type, ...], named: str
-):
+) -> None:
     """Each member's component needs its class, matched by name, and every class a member.
 
     Args:
@@ -433,7 +433,7 @@ def test_a_class_missing_for_a_component_or_matching_none_is_refused_naming_it(
 )
 def test_a_partition_the_frame_cannot_run_is_refused_naming_the_edge(
     tmp_path: Path, edits: tuple[tuple[str, str], ...], match: str
-):
+) -> None:
     """An output feeds one input or one port; a data input is `<name>In`; no edge runs backward.
 
     A connected input's keyword is its name without `In`, so another name has none. An edge into a

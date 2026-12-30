@@ -28,7 +28,7 @@ def dictionary() -> Dictionary:
     return Dictionary.from_sub_topology("MockFrame", contract=MOCK)
 
 
-def test_each_command_answers_with_its_f_prime_response(dictionary: Dictionary):
+def test_each_command_answers_with_its_f_prime_response(dictionary: Dictionary) -> None:
     """Each `Fw.CmdResponse` a command can get, by name, with the handler's telemetry.
 
     A handler that returns answers `OK` with its telemetry's writes, tagged with the time given; one
@@ -55,8 +55,8 @@ def test_each_command_answers_with_its_f_prime_response(dictionary: Dictionary):
         assert commands.dispatch(handlers, name, {}, 7) == ("INVALID_OPCODE", None, [])
 
 
-def test_a_handler_s_other_exception_is_a_bug_and_propagates(dictionary: Dictionary):
-    """Anything but `Refused` from a handler is raised whole.
+def test_a_handler_s_other_exception_is_a_bug_and_propagates(dictionary: Dictionary) -> None:
+    """Anything but `RefusedError` from a handler is raised whole.
 
     Args:
         dictionary: the mock's dictionary.
@@ -79,7 +79,7 @@ def test_a_handler_s_other_exception_is_a_bug_and_propagates(dictionary: Diction
         commands.dispatch(handlers, "source.reset", {}, 7)
 
 
-def test_a_handler_s_value_error_is_a_bug_and_propagates_not_a_refusal(dictionary: Dictionary):
+def test_a_handler_s_value_error_is_a_bug_and_propagates_not_a_refusal(dictionary: Dictionary) -> None:
     """A `ValueError` out of a handler, such as numpy's broadcast mismatch, is raised whole.
 
     Args:
@@ -110,7 +110,7 @@ def test_a_handler_s_value_error_is_a_bug_and_propagates_not_a_refusal(dictionar
 )
 def test_a_command_the_algorithm_lacks_or_declares_otherwise_is_refused_naming_it(
     dictionary: Dictionary, algorithm: object
-):
+) -> None:
     """Every command of the instance must be a method taking FPP's parameters, by name.
 
     Args:

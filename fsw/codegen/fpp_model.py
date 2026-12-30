@@ -10,9 +10,9 @@ module reads `to-json` directly is in ADR 0004 rev 3.
 import json
 import subprocess
 import tempfile
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import Any, Literal, NamedTuple
 
 import fprime_fpp
 
@@ -615,7 +615,7 @@ def _type_name(t: dict[str, Any], nodes: dict[str, _Node]) -> str:
     return nodes[str(body["node"]["astNodeId"])].name
 
 
-def _default(parameter: str, default: Any) -> int | float | bool | str | None:
+def _default(parameter: str, default: Mapping[str, Any] | Literal["None"]) -> int | float | bool | str | None:
     """A parameter's default as a Python value.
 
     Args:

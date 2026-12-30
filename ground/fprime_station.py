@@ -13,7 +13,7 @@ import io
 import json
 from collections import defaultdict, deque
 from collections.abc import Collection, Mapping, Sequence
-from typing import Any, cast
+from typing import Any, Protocol, cast, runtime_checkable
 
 import numpy as np
 from fprime_gds.common.communication.framing import FpFramerDeframer, TcpServerFramerDeframer
@@ -24,7 +24,7 @@ from fprime_gds.common.models.dictionaries import Dictionaries
 
 from fsw.codegen.dictionary import ChannelWrites, Dictionary, EventRecord, unqualified
 
-__all__ = ["FprimeStation"]
+__all__ = ["FprimeStation", "Pins", "TickingPins"]
 
 _TIME_U32_SIZE = 4
 """Bytes of one U32 of an `Fw.TimeValue`, its seconds or its microseconds."""
@@ -36,6 +36,35 @@ _DISPATCHER = "CdhCore.cmdDisp"
 """The command dispatcher's instance, as the dictionary names it."""
 _ENDS: dict[str, str | None] = {"InvalidCommand": "INVALID_OPCODE", "OpCodeCompleted": "OK", "OpCodeError": None}
 """The dispatcher's end events, with the response each gives; `None` for the one that carries its response."""
+
+
+class Pins(Protocol):
+    """The deployment's pins, as the station uses them."""
+
+    def uplink(self, frames: bytes) -> None:
+        """Hands framed command bytes to the deployment's radio.
+
+        Args:
+            frames: the frames.
+        """
+
+    def telemetry(self) -> bytes:
+        """The deployment's downlink since the last call, raw.
+
+        Returns:
+            The bytes.
+        """
+
+
+@runtime_checkable
+class TickingPins(Pins, Protocol):
+    """Pins that also give the period the deployment ticks at, as `lab.Adapter` does.
+
+    Attributes:
+        period_s: s, the period.
+    """
+
+    period_s: float
 
 
 class FprimeStation:
@@ -60,7 +89,7 @@ class FprimeStation:
 
     dictionary: Dictionary
 
-    def __init__(self, fsw: Any, dictionary: Dictionary) -> None:
+    def __init__(self, fsw: Pins, dictionary: Dictionary) -> None:
         """Holds the deployment's pins and reads the packet's types from its dictionary.
 
         Loads the dictionary into fprime-gds's process-wide configuration, which replaces what an
@@ -125,6 +154,7 @@ class FprimeStation:
         Returns:
             The pins' `period_s`.
         """
+        assert isinstance(self._fsw, TickingPins), "the pins give no period"
         return self._fsw.period_s
 
     def encode_command(self, name: str, args: Mapping[str, Any]) -> bytes:

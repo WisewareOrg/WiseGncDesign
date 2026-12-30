@@ -8,7 +8,7 @@ FPP alone and never imports Basilisk.
 import ctypes
 import functools
 from collections.abc import Mapping
-from typing import Any, ClassVar, Protocol, cast
+from typing import Any, ClassVar, Protocol, SupportsInt, cast
 
 import numpy as np
 from Basilisk.architecture import messaging
@@ -28,6 +28,16 @@ class PayloadLayout(Protocol):
     names: tuple[str, ...]
     fields: Mapping[str, tuple[np.dtype, int] | tuple[np.dtype, int, Any]]
     itemsize: int
+
+
+class _SwigProxy(Protocol):
+    """A SWIG proxy of a C struct.
+
+    Attributes:
+        this: the C struct's address.
+    """
+
+    this: SupportsInt
 
 
 class Payload(Protocol):
@@ -67,7 +77,7 @@ def payload_type(bus: str) -> type[Payload]:
     return _payloads()[key]
 
 
-def memory(payload: Any, size: int) -> np.ndarray:
+def memory(payload: object, size: int) -> np.ndarray:
     """A payload's C struct as bytes, a writable view that keeps the payload alive.
 
     Args:
@@ -78,6 +88,6 @@ def memory(payload: Any, size: int) -> np.ndarray:
         The bytes, `uint8`, a view of the ctypes array, which holds the payload as its `owner`, so
         the struct outlives every view.
     """
-    struct = (ctypes.c_char * size).from_address(int(payload.this))
+    struct = (ctypes.c_char * size).from_address(int(cast(_SwigProxy, payload).this))
     cast(Any, struct).owner = payload
     return np.frombuffer(struct, np.uint8)

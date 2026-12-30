@@ -5,6 +5,7 @@ namespace Gnc {
 
 WheelSpinner::WheelSpinner(const char* compName) : WheelSpinnerComponentBase(compName) {}
 
+// NOLINTNEXTLINE(readability-identifier-naming) -- the name F´'s autocoder generates for this port or command handler
 void WheelSpinner::schedIn_handler(FwIndexType, U32) {
     Fw::ParamValid valid;
     const F64 torque = this->paramGet_motorTorque(valid);

@@ -15,7 +15,10 @@ from harness.requirements_tree import limit, rungs
 from harness.runs import at, read_run
 
 
-def velocity_error_m_s(v_truth_N: np.ndarray, v_est_N: np.ndarray) -> np.ndarray:
+def velocity_error_m_s(
+    v_truth_N: np.ndarray,  # noqa: N803 -- frame suffix, Basilisk's notation
+    v_est_N: np.ndarray,  # noqa: N803 -- frame suffix, Basilisk's notation
+) -> np.ndarray:
     """|v_truth - v_est| at each sample.
 
     Args:

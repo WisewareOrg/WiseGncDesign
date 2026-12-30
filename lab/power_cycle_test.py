@@ -27,7 +27,7 @@ def test_two_copies_in_one_process_share_no_state(
     parameter_ids: list[int],
     bus: list[tuple[int, bytes]],
     wire: Callable[..., Callable[..., int]],
-):
+) -> None:
     """A copy left mid-flight, a command queued and its link undrained, reaches no later copy.
 
     The later copy's rate groups count from 1 over its one tick and it answers nothing; the earlier
@@ -79,7 +79,7 @@ def test_two_copies_in_one_process_share_no_state(
     assert [context for context, _, _ in earlier_station.responses()] == [1, 2]
 
 
-def test_a_copy_boots_once(configuration: str, prm: str, parameter_ids: list[int]):
+def test_a_copy_boots_once(configuration: str, prm: str, parameter_ids: list[int]) -> None:
     """A second boot of one copy is refused: a copy is powered on once.
 
     Args:
@@ -94,13 +94,15 @@ def test_a_copy_boots_once(configuration: str, prm: str, parameter_ids: list[int
         copy.boot(prm, parameter_ids)
 
 
-def test_a_configuration_not_built_is_refused_naming_it():
+def test_a_configuration_not_built_is_refused_naming_it() -> None:
     """A configuration with no extension names itself and the recipe that builds it."""
     with pytest.raises(ModuleNotFoundError, match=r"of NoSuchConfiguration is not built; run `just fsw`"):
         source("NoSuchConfiguration")
 
 
-def test_a_rebuilt_extension_is_refused_by_its_own_configuration_alone(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+def test_a_rebuilt_extension_is_refused_by_its_own_configuration_alone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Each configuration's extension is stamped apart: another's rebuild leaves it flying.
 
     The extensions are two stand-in modules in the test's directory, so no F´ build is touched.

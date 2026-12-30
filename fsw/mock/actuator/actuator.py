@@ -4,6 +4,7 @@ from typing import Any
 
 import numpy as np
 
+from fsw.codegen.fpp_tuple import FppTuple
 from fsw.codegen.fpp_types import named
 
 
@@ -15,7 +16,7 @@ class Actuator:
     The command stays inside a wheel's torque limit, so a flight checks the command, not the clamp.
     """
 
-    def __init__(self, parameters: Any) -> None:
+    def __init__(self, parameters: object) -> None:
         """Starts the tally at 0; it has no parameters.
 
         Args:
@@ -23,7 +24,7 @@ class Actuator:
         """
         self._tally = 0
 
-    def mark(self) -> Any:
+    def mark(self) -> FppTuple:
         """Counts one.
 
         Returns:
@@ -33,7 +34,7 @@ class Actuator:
         wide = 1000.0 * self._tally + np.arange(50)
         return named("MockGnc.ActuatorTelemetry")(tally=self._tally, wide=wide)
 
-    def echo(self, value: int) -> Any:
+    def echo(self, value: int) -> FppTuple:
         """Writes its argument to `echoed`, as read.
 
         Args:

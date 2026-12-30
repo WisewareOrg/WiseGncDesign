@@ -17,7 +17,7 @@ ACTUATORS = [role for role in roles(contract_model()) if not role.sensor]
 
 def test_each_role_s_icd_struct_written_at_its_gnc_port_is_converted_to_its_bus_struct(
     icd_messages: dict[str, Any], holds: Callable[[Any, Mapping[str, Any]], None]
-):
+) -> None:
     """Each GNC output becomes a bus struct holding the ICD struct's arrays, each its namesake's.
 
     The bus struct takes each field from the ICD member of its name, ignoring case, by

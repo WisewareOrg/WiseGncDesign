@@ -47,9 +47,9 @@ class LabBusDriver final : public LabBusDriverComponentBase {
         //! Written without default member initializers because Fw::Array<Buffer, PORTS> needs Buffer default
         //! constructible before this class is complete, which a nested struct's member initializers are not
         //! until then.
-        Buffer() : size(0) {}
-        Fw::Array<U8, CAPACITY> bytes;
-        FwSizeType size;
+        Buffer() : m_size(0) {}
+        Fw::Array<U8, CAPACITY> m_bytes;
+        FwSizeType m_size;
     };
 
     //! A port's buffers, asserting the port is in range.

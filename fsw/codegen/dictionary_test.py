@@ -20,7 +20,7 @@ from fsw.codegen.fpp_model import Instance
 from fsw.mock import ARGS, MOCK
 
 
-def test_from_component_writes_nothing_beside_the_model_and_generates_once_per_content(tmp_path: Path):
+def test_from_component_writes_nothing_beside_the_model_and_generates_once_per_content(tmp_path: Path) -> None:
     """The deployment is never written in the model's directory; a second call is the cached one.
 
     Args:
@@ -33,7 +33,7 @@ def test_from_component_writes_nothing_beside_the_model_and_generates_once_per_c
     assert first.metadata["deploymentName"] == "PyMock.PyMock"
 
 
-def test_from_component_regenerates_when_a_group_beside_the_model_changes(tmp_path: Path):
+def test_from_component_regenerates_when_a_group_beside_the_model_changes(tmp_path: Path) -> None:
     """An edited `.fppi` the component includes gives a new dictionary with the edit.
 
     Args:
@@ -48,7 +48,7 @@ def test_from_component_regenerates_when_a_group_beside_the_model_changes(tmp_pa
     assert "extra" not in after.entries("mock")["channels"]
 
 
-def test_from_component_raises_with_the_tool_s_error_for_a_bad_model(tmp_path: Path):
+def test_from_component_raises_with_the_tool_s_error_for_a_bad_model(tmp_path: Path) -> None:
     """A model `fpp-to-dict` rejects raises, naming the component and carrying the tool's stderr.
 
     Args:
@@ -58,7 +58,7 @@ def test_from_component_raises_with_the_tool_s_error_for_a_bad_model(tmp_path: P
         render_mock_dictionary(tmp_path, ("telemetry count: U8", "telemetry count: Missing"))
 
 
-def test_arguments_are_typed_as_f_prime_s_handler_gets_them(mock_dictionary: Dictionary):
+def test_arguments_are_typed_as_f_prime_s_handler_gets_them(mock_dictionary: Dictionary) -> None:
     """An F32 as F32 holds it, a bool as a bool, an enum by name, an array as an array.
 
     Args:
@@ -213,7 +213,7 @@ class TestArguments:
     @pytest.mark.parametrize("row", BOUNDS, ids=[row.label for row in BOUNDS])
     def test_each_type_s_least_and_greatest_value_is_typed_as_given(
         self, bounds_dictionary: Dictionary, row: Bound, end: str
-    ):
+    ) -> None:
         """A value at the least or greatest its type holds is typed to the same value.
 
         Args:
@@ -228,7 +228,9 @@ class TestArguments:
         np.testing.assert_array_equal(typed[row.param], value, err_msg=f"{row.label} comes back as given")
 
     @pytest.mark.parametrize("case", REFUSED, ids=[case.label for case in REFUSED])
-    def test_an_argument_that_does_not_fit_is_refused_naming_it(self, bounds_dictionary: Dictionary, case: Refused):
+    def test_an_argument_that_does_not_fit_is_refused_naming_it(
+        self, bounds_dictionary: Dictionary, case: Refused
+    ) -> None:
         """Arguments missing, undeclared, of the wrong kind or outside the type raise naming what.
 
         Args:
@@ -239,7 +241,7 @@ class TestArguments:
             bounds_dictionary.arguments(case.command, case.args)
 
 
-def test_a_mistyped_name_is_refused_naming_it(mock_dictionary: Dictionary):
+def test_a_mistyped_name_is_refused_naming_it(mock_dictionary: Dictionary) -> None:
     """A channel or command the dictionary lacks raises `KeyError` naming it.
 
     Args:
@@ -253,7 +255,7 @@ def test_a_mistyped_name_is_refused_naming_it(mock_dictionary: Dictionary):
 
 def test_values_in_the_channel_s_type_come_back_in_one_batch_with_their_units(
     mock_dictionary: Dictionary,
-):
+) -> None:
     """A bool comes back 1.0 from F´'s true byte; units are the format's; a channel is found by ID.
 
     Args:
@@ -267,7 +269,7 @@ def test_values_in_the_channel_s_type_come_back_in_one_batch_with_their_units(
     assert mock.channels_by_id[offset.id] is offset
 
 
-def test_a_channel_s_units_follow_its_placeholder_whatever_the_placeholder_holds(tmp_path: Path):
+def test_a_channel_s_units_follow_its_placeholder_whatever_the_placeholder_holds(tmp_path: Path) -> None:
     """A format spec inside the placeholder does not lose the units.
 
     Args:
@@ -280,7 +282,7 @@ def test_a_channel_s_units_follow_its_placeholder_whatever_the_placeholder_holds
 
 def test_an_instance_s_commands_are_its_entries_commands_in_the_dictionary_s_order(
     mock_dictionary: Dictionary,
-):
+) -> None:
     """`commands` names exactly the commands `entries` lists, each the dictionary's `command`.
 
     Args:
@@ -295,7 +297,7 @@ def test_an_instance_s_commands_are_its_entries_commands_in_the_dictionary_s_ord
     assert all(mock.command(c.name) is c for c in commands)
 
 
-def test_an_enum_value_that_is_no_constant_fails_naming_the_channel(mock_dictionary: Dictionary):
+def test_an_enum_value_that_is_no_constant_fails_naming_the_channel(mock_dictionary: Dictionary) -> None:
     """A raw enum value outside the enum's constants raises, naming the channel.
 
     Args:
@@ -305,7 +307,7 @@ def test_an_enum_value_that_is_no_constant_fails_naming_the_channel(mock_diction
         mock_dictionary.channel("mock.mode").from_raw(np.array([7], ">i4"))
 
 
-def test_written_values_are_held_to_the_channel_s_type(mock_dictionary: Dictionary):
+def test_written_values_are_held_to_the_channel_s_type(mock_dictionary: Dictionary) -> None:
     """Values a Python algorithm writes come back as the serialized ones do, an F32 rounded.
 
     Args:
@@ -355,7 +357,7 @@ def test_written_values_are_held_to_the_channel_s_type(mock_dictionary: Dictiona
 )
 def test_a_written_value_that_will_not_fit_fails_naming_the_channel(
     mock_dictionary: Dictionary, channel: str, values: list
-):
+) -> None:
     """A value F´'s packing would reject fails the batch, naming the channel.
 
     Args:
@@ -367,7 +369,7 @@ def test_a_written_value_that_will_not_fit_fails_naming_the_channel(
         mock_dictionary.channel(channel).pack_many(values)
 
 
-def test_a_channel_of_a_type_not_coded_is_refused_at_load_naming_channel_and_type(tmp_path: Path):
+def test_a_channel_of_a_type_not_coded_is_refused_at_load_naming_channel_and_type(tmp_path: Path) -> None:
     """A struct channel fails the dictionary's load, naming the channel and its type.
 
     Args:
@@ -382,6 +384,28 @@ def test_a_channel_of_a_type_not_coded_is_refused_at_load_naming_channel_and_typ
 
 
 @pytest.mark.parametrize(
+    "element",
+    ["Mode", "bool"],
+    ids=["enum", "bool"],
+)
+def test_a_channel_that_is_an_array_of_enums_or_booleans_is_refused_at_load_naming_channel_and_type(
+    tmp_path: Path, element: str
+) -> None:
+    """An array of enums or of `bool` is not coded, so it fails the dictionary's load, naming both.
+
+    Args:
+        tmp_path: where the mock's model is written.
+        element: the array's element type.
+    """
+    with pytest.raises(ValueError, match=r"channel mock\.count has type Mock\.Flags"):
+        render_mock_dictionary(
+            tmp_path,
+            ("  passive", f"  array Flags = [2] {element}\n\n  passive"),
+            ("telemetry count: U8", "telemetry count: Flags"),
+        )
+
+
+@pytest.mark.parametrize(
     ("before", "after"),
     [
         ("telemetry gain:", "telemetry gains:"),
@@ -392,7 +416,7 @@ def test_a_channel_of_a_type_not_coded_is_refused_at_load_naming_channel_and_typ
     ],
     ids=["channel-renamed", "channel-retyped", "units", "parameter-renamed", "constant-added"],
 )
-def test_entries_differ_when_the_contract_does(tmp_path: Path, before: str, after: str):
+def test_entries_differ_when_the_contract_does(tmp_path: Path, before: str, after: str) -> None:
     """Each change to a name, a type, a format or an enum shows in `entries`.
 
     Args:
@@ -408,7 +432,7 @@ def test_entries_differ_when_the_contract_does(tmp_path: Path, before: str, afte
     assert render_mock_dictionary(tmp_path / "a").entries("mock") != changed.entries("mock")
 
 
-def test_entries_are_equal_when_only_ids_and_opcodes_differ(tmp_path: Path):
+def test_entries_are_equal_when_only_ids_and_opcodes_differ(tmp_path: Path) -> None:
     """A channel ID and an opcode set by hand leave `entries` unchanged.
 
     Args:
@@ -435,7 +459,7 @@ _PARAMETERS = """    param get port prmGetOut
 """Parameters given to the mock, with the ports a component with parameters needs."""
 
 
-def test_each_parameter_is_listed_by_id_with_its_name(tmp_path: Path):
+def test_each_parameter_is_listed_by_id_with_its_name(tmp_path: Path) -> None:
     """The mock's two parameters come by ID, named `mock.<parameter>`; their commands are marked.
 
     Instanced at base ID 0x2000, the two parameters are 0x2000 and 0x2001.
@@ -458,7 +482,7 @@ def test_each_parameter_is_listed_by_id_with_its_name(tmp_path: Path):
     assert mock.command("mock.setMock").kind == "sync"
 
 
-def test_a_parameter_of_a_type_not_coded_does_not_stop_the_dictionary_loading(tmp_path: Path):
+def test_a_parameter_of_a_type_not_coded_does_not_stop_the_dictionary_loading(tmp_path: Path) -> None:
     """A struct and a string parameter load, and the command that sets the struct refuses its arguments.
 
     Args:
@@ -484,7 +508,7 @@ def test_every_gnc_instance_s_generated_dictionary_is_wise_fsw_s_entries_and_par
     fprime_configuration: str,
     dictionary: Dictionary,
     algorithm_instances: Callable[[str], tuple[Instance, ...]],
-):
+) -> None:
     """Each WiseFsw algorithm instance, in its configuration's generated dictionary, is WiseFsw's.
 
     The generated dictionary is the one the configuration's Python build flies; it states the
@@ -524,7 +548,7 @@ def test_every_gnc_instance_s_generated_dictionary_is_wise_fsw_s_entries_and_par
         assert ids(generated, short) == ids(wise_fsw, short), instance.name
 
 
-def test_no_command_text_is_larger_than_the_one_the_f_prime_configuration_reads_whole(dictionary: Dictionary):
+def test_no_command_text_is_larger_than_the_one_the_f_prime_configuration_reads_whole(dictionary: Dictionary) -> None:
     """Every command's text parameter holds at most what `PRM_LOAD_FILE`'s file name does.
 
     The deployment's configuration sets F´'s command string size to `FileNameStringSize`, the size of
@@ -557,7 +581,7 @@ def test_no_command_text_is_larger_than_the_one_the_f_prime_configuration_reads_
 
 def test_a_configuration_s_dictionary_is_its_own_deployment_generated_once_per_content(
     configuration: str,
-):
+) -> None:
     """`from_sub_topology` names its deployment for the configuration and caches it per process.
 
     Args:
@@ -569,7 +593,7 @@ def test_a_configuration_s_dictionary_is_its_own_deployment_generated_once_per_c
     assert Dictionary.from_sub_topology(configuration) is generated
 
 
-def test_a_deployment_s_f_prime_struct_channels_load_into_uncoded(dictionary: Dictionary):
+def test_a_deployment_s_f_prime_struct_channels_load_into_uncoded(dictionary: Dictionary) -> None:
     """The subtopologies' struct channels are held by ID and name, apart from the coded channels.
 
     Args:
@@ -593,7 +617,7 @@ class TestStringChannels:
         """
         self.mock = mock_dictionary
 
-    def test_a_string_channel_loads_into_strings_with_its_units(self):
+    def test_a_string_channel_loads_into_strings_with_its_units(self) -> None:
         """`note` is one `StringChannel` of its ID, name and units, and no coded channel."""
         assert list(self.mock.strings) == ["mock.note"], "the mock's one string channel is `note`"
         assert tuple(self.mock.strings["mock.note"]) == (0x1006, "mock.note", "tag"), "`note` holds its ID and units"
@@ -609,7 +633,7 @@ class TestStringChannels:
     )
     def test_a_telemetry_channel_is_a_channel_s_or_a_string_channel_s(
         self, name: str, record: Callable[[Dictionary], Channel | StringChannel], units: str
-    ):
+    ) -> None:
         """`telemetry_channel` gives the coded channel or the string channel its name holds, with its units.
 
         Args:
@@ -622,7 +646,7 @@ class TestStringChannels:
         assert found == record(self.mock), f"{name} is the dictionary's own record of it"
         assert found.units == units, f"{name} has the units its format gives"
 
-    def test_a_telemetry_channel_that_is_not_in_the_dictionary_is_refused_listing_both_kinds(self):
+    def test_a_telemetry_channel_that_is_not_in_the_dictionary_is_refused_listing_both_kinds(self) -> None:
         """An unknown name raises `KeyError` naming it and listing the coded and the string channels."""
         with pytest.raises(KeyError) as refused:
             self.mock.telemetry_channel("mock.absent")
@@ -650,7 +674,7 @@ class TestStringChannels:
 def test_a_dictionary_holds_the_file_it_was_read_from_and_a_generated_one_s_file_lasts(
     tmp_path: Path,
     build: Callable[[Path], tuple[Dictionary, Path | None]],
-):
+) -> None:
     """`path` is a resolved file that parses as the dictionary JSON, and stays so after another is generated.
 
     Args:

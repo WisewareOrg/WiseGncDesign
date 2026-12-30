@@ -32,8 +32,9 @@ docs/          requirements/ (Doorstop tree), decisions/ (ADRs), development-pla
 Tests sit beside the code they test. The suite needs the simulator installed, from `just pinned`
 (the WiseDynamics commit in `uv.lock`) or `just local` (an editable checkout at
 `$WISE_DYNAMICS_PATH`, default `../WiseDynamics`). The tools are the versions `mise.toml`
-pins: run `mise install` once, with mise activated or its shims on `PATH`, then `just pinned` or
-`just local`, which replaces a `.venv` built on another Python.
+pins, and Python the version `.python-version` pins, which uv installs: run `mise install` once,
+with mise activated or its shims on `PATH`, then `just pinned` or `just local`, which replaces a
+`.venv` built on another Python.
 
 ### The F´ build
 
@@ -47,7 +48,7 @@ the gitignored type stubs ty reads. The lock takes the F´ toolchain's versions 
 `requirements.txt` at the F´ tag over the network. Why by tag, and why one pin, is in
 [ADR 0003 rev 4](docs/decisions/0003-fly-the-fprime-flight-software-inside-the-basilisk-process.md).
 
-Test runs queue on one lock through `.claude/hooks/guard-tests.sh`. A queued run that gives up exits 75
+Test runs queue on one lock through `.claude/hooks/guard-tests.py`. A queued run that gives up exits 75
 with the reason; retry it, never work around the lock.
 
 `just test`, `just fly` and `just lab` rebuild the F´ extension first, so an edit to C++ or FPP is
@@ -76,7 +77,7 @@ under them: a performance rung carries `x`, `p` and `c` as attributes and is jud
 the scenarios, the TST items, linked to it; a binary rung carries none, is met or not, and its TST
 item is a test case referencing the automated tests that verify it. Its items and values, apart from
 those of the telemetry and event downlinks, of event recording and of commanding, are placeholders for exercising
-the tooling. `just reqs` checks that every item and link is reviewed and that no file a TST references has changed
+the tooling. wise-ci's `reqs` check holds that every item and link is reviewed and that no file a TST references has changed
 since. A TST item whose tests are not yet written is pending: `active: false`, its header prefixed `Pending: `, and its
 text the accepted test case; the change that adds its tests activates it, drops the prefix and gives it its
 `references`.
@@ -141,9 +142,14 @@ at `report/matrix.md`. How a verdict is reached is in
 
 How to take part is the [organization contributing guide](https://github.com/WisewareOrg/.github/blob/main/CONTRIBUTING.md).
 
-`just --list` shows every recipe with its description. `.github/workflows/checks.yml` is the
-authority on what CI runs: `just reqs`, the suite, wise-ci's `check-python` (ruff, docstring
-coverage and ty; `just python` runs it locally, building the F´ stubs ty reads first), `check-adrs`
-over `docs/decisions/`, and `code-standard` (CodeQL over the flight C++, judged against
-[`docs/development-plan.md`](docs/development-plan.md)). `process-gates.yml` also runs
-`check-python-floor` on pull requests.
+`just --list` shows every recipe with its description. `.github/workflows/wise-ci.yml` runs every
+shared check through the one entry, `uv run --locked wise-ci` (`just check` runs it locally), pinned by
+commit in `pyproject.toml`; each check's behaviour, and the keys of `wise-ci.toml`, are in
+[wise-ci's README](https://github.com/WisewareOrg/wise-ci/blob/6920b0aa4d204307aa4463e596ac2e9474867756/README.md).
+Its C and C++ check and its C and C++ CodeQL analysis build with `[cpp] test`, `just cpp-test`, whose recipe
+states what it builds and runs; how the check runs it is in
+[wise-ci's C and C++ README](https://github.com/WisewareOrg/wise-ci/blob/6920b0aa4d204307aa4463e596ac2e9474867756/wise_ci/cpp/README.md).
+The system tier, which `[tests] system` names, is left out of both checks' measured runs and run apart, unmeasured,
+by the Python check. `.github/workflows/checks.yml` holds what the entry does not run: the suite, the Python path with
+no F´ build, and `code-standard` (CodeQL over the flight C++, judged against
+[`docs/development-plan.md`](docs/development-plan.md)).

@@ -706,7 +706,7 @@ class Dictionary:
                 return Type(name, np.dtype((element.dtype.base, shape)), None, None)
         raise ValueError(f"type {name}, which is not coded")
 
-    def _resolved(self, type_json: Mapping[str, Any]) -> Any:
+    def _resolved(self, type_json: Mapping[str, Any]) -> str | dict[str, Any]:
         """A type's name, or its definition without annotations, the types it names resolved alike.
 
         Args:

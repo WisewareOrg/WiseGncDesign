@@ -183,7 +183,9 @@ def mock(tmp_path_factory: pytest.TempPathFactory) -> Model:
     return read(_mock_files(tmp_path_factory.mktemp("mock")))
 
 
-def test_the_deployment_reads_back_with_every_connection_its_topology_declares(configuration: str, tmp_path: Path):
+def test_the_deployment_reads_back_with_every_connection_its_topology_declares(
+    configuration: str, tmp_path: Path
+) -> None:
     """A configuration's deployment: every connection read, the pattern graphs' included.
 
     Every connection end is an instance of the model, of a component it defines. Each GNC member's
@@ -231,7 +233,7 @@ def test_the_deployment_reads_back_with_every_connection_its_topology_declares(c
     assert tick.port == "CycleIn"
 
 
-def test_an_imported_sub_topology_s_connections_are_the_deployment_s_in_port_order(mock: Model):
+def test_an_imported_sub_topology_s_connections_are_the_deployment_s_in_port_order(mock: Model) -> None:
     """The deployment holds the imported group's connections, ordered by their from-numbers.
 
     The sub-topology's ports are read as the instance port each exposes, keyed `<topology>.<port>`;
@@ -256,7 +258,7 @@ def test_an_imported_sub_topology_s_connections_are_the_deployment_s_in_port_ord
     )
 
 
-def test_numeric_constants_are_read_by_qualified_name_and_others_are_not(mock: Model):
+def test_numeric_constants_are_read_by_qualified_name_and_others_are_not(mock: Model) -> None:
     """Integer and float constants are read, the framework's too; strings and bools are not.
 
     Args:
@@ -270,7 +272,7 @@ def test_numeric_constants_are_read_by_qualified_name_and_others_are_not(mock: M
     assert isinstance(mock.constants["FW_COM_BUFFER_MAX_SIZE"], int)
 
 
-def test_annotations_are_read_pre_lines_then_post_lines(mock: Model):
+def test_annotations_are_read_pre_lines_then_post_lines(mock: Model) -> None:
     """A definition's `@` lines, then its `@<` lines; one with none has an empty tuple.
 
     Args:
@@ -291,7 +293,7 @@ def test_annotations_are_read_pre_lines_then_post_lines(mock: Model):
     assert mock.annotations["Gnc.ctrl"] == ()
 
 
-def test_types_are_read_with_struct_members_in_declaration_order(mock: Model):
+def test_types_are_read_with_struct_members_in_declaration_order(mock: Model) -> None:
     """Structs keep FPP's member order; enums carry their constants, arrays their size and element.
 
     Args:
@@ -326,7 +328,7 @@ def test_types_are_read_with_struct_members_in_declaration_order(mock: Model):
     assert "Gnc.Seconds" not in mock.types
 
 
-def test_struct_named_gives_the_struct_the_name_names(mock: Model):
+def test_struct_named_gives_the_struct_the_name_names(mock: Model) -> None:
     """A struct's qualified name gives that struct.
 
     Args:
@@ -335,7 +337,7 @@ def test_struct_named_gives_the_struct_the_name_names(mock: Model):
     assert struct_named(mock.types, "Gnc.Reading") is mock.types["Gnc.Reading"]
 
 
-def test_struct_named_refuses_an_enum_naming_it(mock: Model):
+def test_struct_named_refuses_an_enum_naming_it(mock: Model) -> None:
     """An enum's qualified name raises, naming the type.
 
     Args:
@@ -345,7 +347,7 @@ def test_struct_named_refuses_an_enum_naming_it(mock: Model):
         struct_named(mock.types, "Gnc.Mode")
 
 
-def test_a_component_s_commands_channels_and_parameters_are_read(mock: Model):
+def test_a_component_s_commands_channels_and_parameters_are_read(mock: Model) -> None:
     """Declared commands, channels and parameters, with defaults; F´'s PRM commands are not.
 
     Args:
@@ -375,7 +377,7 @@ def test_a_component_s_commands_channels_and_parameters_are_read(mock: Model):
     assert [type(p.default) for p in nav.parameters] == [float, str, type(None), int, bool, str]
 
 
-def test_a_component_s_general_ports_and_its_file_are_read(mock: Model):
+def test_a_component_s_general_ports_and_its_file_are_read(mock: Model) -> None:
     """Each general port in FPP's order, with its size, arguments and type, and the defining file.
 
     A general port is one that is not a special port; its type is its port type's qualified name.
@@ -393,7 +395,7 @@ def test_a_component_s_general_ports_and_its_file_are_read(mock: Model):
     assert mock.components["Gnc.Nav"].file.is_absolute()
 
 
-def test_a_serial_output_port_reads_with_no_arguments(tmp_path: Path):
+def test_a_serial_output_port_reads_with_no_arguments(tmp_path: Path) -> None:
     """A `serial` output port, which has no port type, is an output with no arguments or type.
 
     Args:
@@ -412,7 +414,7 @@ def test_a_serial_output_port_reads_with_no_arguments(tmp_path: Path):
     assert nav.outputs == (Port("anyOut", 1, (), None),)
 
 
-def test_a_parameter_with_a_non_scalar_default_fails_naming_it(tmp_path: Path):
+def test_a_parameter_with_a_non_scalar_default_fails_naming_it(tmp_path: Path) -> None:
     """A default the reader does not convert raises, naming the parameter.
 
     Args:
@@ -424,7 +426,7 @@ def test_a_parameter_with_a_non_scalar_default_fails_naming_it(tmp_path: Path):
         read(_mock_files(tmp_path, gnc))
 
 
-def test_a_model_fpp_rejects_fails_with_its_stderr(tmp_path: Path):
+def test_a_model_fpp_rejects_fails_with_its_stderr(tmp_path: Path) -> None:
     """`to-json`'s refusal raises with what it printed.
 
     Args:
@@ -437,7 +439,7 @@ def test_a_model_fpp_rejects_fails_with_its_stderr(tmp_path: Path):
 
 
 @pytest.mark.parametrize("key", ["componentInstanceMap", "componentMap", "topologyMap", "typeMap", "valueMap"])
-def test_a_renamed_analysis_key_fails_the_read(tmp_path: Path, key: str):
+def test_a_renamed_analysis_key_fails_the_read(tmp_path: Path, key: str) -> None:
     """`parse` on output with a top-level analysis key it reads renamed raises, naming the key.
 
     Args:

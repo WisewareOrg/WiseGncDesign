@@ -16,12 +16,16 @@ from typing import Any
 import pytest
 from Basilisk.architecture.messaging.SCStatesMsgPayload import SCStatesMsgPayload
 
+from conftest import BusMessage
 from fsw.codegen.fpp_model import Member, Struct
+from fsw.payloads import Payload
 from lab import bus_emulator
 from lab.bus_emulator import deserialize, from_bus, serialize, size, to_bus
 
 
-def _assert_holds(holds: Callable[[Any, Mapping[str, Any]], None], payload: Any, message: Any, name: str) -> None:
+def _assert_holds(
+    holds: Callable[[Any, Mapping[str, Any]], None], payload: Payload, message: BusMessage, name: str
+) -> None:
     """A payload is a fresh `messaging.<Name>Payload` holding a bus message's values.
 
     Args:

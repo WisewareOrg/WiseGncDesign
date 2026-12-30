@@ -16,7 +16,10 @@ from harness.requirements_tree import limit, rungs
 from harness.runs import at, read_run
 
 
-def attitude_error_rad(q_truth_BN: np.ndarray, q_est_BN: np.ndarray) -> np.ndarray:
+def attitude_error_rad(
+    q_truth_BN: np.ndarray,  # noqa: N803 -- frame suffix, Basilisk's notation
+    q_est_BN: np.ndarray,  # noqa: N803 -- frame suffix, Basilisk's notation
+) -> np.ndarray:
     """The principal angle between truth's attitude and the estimate's at each sample.
 
     Args:
