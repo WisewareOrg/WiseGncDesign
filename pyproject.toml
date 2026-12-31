@@ -29,7 +29,7 @@ sim = ["wise-dynamics[notebook]"]
 notebooks = ["ipykernel>=6.29", "ipython>=9.0", "jupyter-client", "jupyterlab>=4.4", "jupytext>=1.17", "nbclient", "notebook", "pip", "traitlets"]
 # The F´ toolchain, whose versions fsw/fprime reads from the F´ tag's requirements.txt, pybind11 for
 # the deployment's Python module and pybind11-stubgen for its type stubs.
-fprime = ["fprime-toolchain", "pybind11>=2.13", "pybind11-stubgen==3.0.0"]
+fprime = ["fprime-toolchain", "pybind11>=2.13", "pybind11-stubgen==3.1.0"]
 
 [tool.uv]
 # Every group, so a plain `uv run --locked` sees the sim, notebook and F´ groups the checks import.
