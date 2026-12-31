@@ -46,7 +46,7 @@ members = ["fsw/fprime"]
 wise-ci = { git = "https://github.com/WisewareOrg/wise-ci", rev = "6920b0aa4d204307aa4463e596ac2e9474867756" }
 fprime-toolchain = { workspace = true }
 # The WiseDynamics commit this repository's scenario tests verify against.
-wise-dynamics = { git = "https://github.com/WisewareOrg/WiseDynamics", rev = "581721852eaa430bb5fd0ef9847d8f8144a27755" }
+wise-dynamics = { git = "https://github.com/WisewareOrg/WiseDynamics", rev = "015ce895a6ce4dd118795b69d209181e8be83a51" }
 
 [build-system]
 requires = ["hatchling"]
