@@ -43,7 +43,7 @@ members = ["fsw/fprime"]
 
 [tool.uv.sources]
 # The wise-ci commit whose shared checks CI runs.
-wise-ci = { git = "https://github.com/WisewareOrg/wise-ci", rev = "e4a123c6b011add82e7d2f275d577541baa6d9cd" }
+wise-ci = { git = "https://github.com/WisewareOrg/wise-ci", rev = "a6b5c5f66817da9f9aba3802e16ffe66c11a66b6" }
 fprime-toolchain = { workspace = true }
 # The WiseDynamics commit this repository's scenario tests verify against.
 wise-dynamics = { git = "https://github.com/WisewareOrg/WiseDynamics", rev = "52b54830b82b6d8b960dd04004cc6bad1ec5e72c" }
