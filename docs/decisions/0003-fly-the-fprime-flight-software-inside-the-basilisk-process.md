@@ -34,10 +34,10 @@ role and takes actuator commands back by role, through `period_s`, `boot()` and 
 
 ### The checks
 
-They ran on branch `spike/two_edges` against main `6f6276e`, F´ v4.4.2, fpp 3.4.0,
+They ran at the spike commits cited below, against main [`6f6276e`](https://github.com/WisewareOrg/WiseGncDesign/commit/6f6276e097f610eba8777f1e3d6a881d0afbbe74), F´ v4.4.2, fpp 3.4.0,
 pybind11 3.1.0.
 
-**Power cycle: PASS** (`f618d9e`, `spikes/power/`). A fresh copy of the extension per case leaks no
+**Power cycle: PASS** ([`f618d9e`](https://github.com/WisewareOrg/WiseGncDesign/commit/f618d9eccaa5f196bf552b4dec594ebec87b6d29), [`spikes/power/`](https://github.com/WisewareOrg/WiseGncDesign/tree/f618d9eccaa5f196bf552b4dec594ebec87b6d29/spikes/power/)). A fresh copy of the extension per case leaks no
 state and costs no time. `spikes/power/run_all.sh`, then `python summarize.py res/*100_gc.log`:
 
 ```
@@ -54,7 +54,7 @@ reports (every case flown with a ground stays in memory), so that growth was nei
 excluded. Not covered: the copies ran setup at import, so a fresh copy, `boot(prm_path)` and PrmDb's
 load were never run together.
 
-**An assert in a Release build** (`9eccec3`). A 55-byte push through the spike's bus driver
+**An assert in a Release build** ([`9eccec3`](https://github.com/WisewareOrg/WiseGncDesign/commit/9eccec3186d03163ea49a8e99ce1dacdf798a8e8)). A 55-byte push through the spike's bus driver
 asserted, printed, and delivered a partly filled struct: F´'s default assert handler prints and
 returns. Not covered: an assert thrown through F´ into pybind11.
 

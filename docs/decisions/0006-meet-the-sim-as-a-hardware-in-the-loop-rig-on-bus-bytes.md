@@ -27,10 +27,10 @@ added algorithm or sensor needed C++ in the bridge and the pins.
 
 ### The check
 
-The bus-driver check ran on branch `spike/two_edges` against main `6f6276e`, F´ v4.4.2, fpp 3.4.0,
+The bus-driver check ran at the spike commit cited below, against main [`6f6276e`](https://github.com/WisewareOrg/WiseGncDesign/commit/6f6276e097f610eba8777f1e3d6a881d0afbbe74), F´ v4.4.2, fpp 3.4.0,
 pybind11 3.1.0.
 
-**A bus driver on F´ serial ports: PASS** (`9eccec3`, `spikes/fprime/`). Bytes Python's
+**A bus driver on F´ serial ports: PASS** ([`9eccec3`](https://github.com/WisewareOrg/WiseGncDesign/commit/9eccec3186d03163ea49a8e99ce1dacdf798a8e8), [`spikes/fprime/`](https://github.com/WisewareOrg/WiseGncDesign/tree/9eccec3186d03163ea49a8e99ce1dacdf798a8e8/spikes/fprime/)). Bytes Python's
 `struct.pack` writes for a bus struct equal F´'s serialization, and the bus driver delivers them as
 the typed struct. `python spike_check.py a`:
 

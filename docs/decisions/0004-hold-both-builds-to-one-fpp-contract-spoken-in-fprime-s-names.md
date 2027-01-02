@@ -39,9 +39,9 @@ telemetry leaves through F´'s telemetry ports.
 
 ### The checks
 
-They ran on branch `spike/two_edges` against main `6f6276e`, F´ v4.4.2, fpp 3.4.0.
+They ran at the spike commits cited below, against main [`6f6276e`](https://github.com/WisewareOrg/WiseGncDesign/commit/6f6276e097f610eba8777f1e3d6a881d0afbbe74), F´ v4.4.2, fpp 3.4.0.
 
-**Native `fpp to-json`: PASS** (`8c83a2a`, `spikes/fpp/`). The native binary, with no Java, gives
+**Native `fpp to-json`: PASS** ([`8c83a2a`](https://github.com/WisewareOrg/WiseGncDesign/commit/8c83a2a63adf362fa01a41ac42d8d4f3edeebfdb), [`spikes/fpp/`](https://github.com/WisewareOrg/WiseGncDesign/tree/8c83a2a63adf362fa01a41ac42d8d4f3edeebfdb/spikes/fpp/)). The native binary, with no Java, gives
 the instances, connections with port numbers, constants and `@` annotations, through a topology that
 imports a GNC sub-topology. `fprime_fpp/fpp to-json -d out fpp/Gnc.fpp fpp/Top.fpp`, exit 0, 0.01 s
 on the scratch model; `python3 -I reader.py out`, condensed:
@@ -57,7 +57,7 @@ A missing imported group, an unresolved port number or a lost annotation would h
 `Top.Deploy`'s connections or the annotation list. Not covered: real F´ components (the components
 were scratch ones), auto-numbered port arrays, and types, struct member order and parameter entries.
 
-**`fprime-prm-write` and stock PrmDb: PASS** (`9eccec3`, `spikes/fprime/`). F´'s tool turns a case's
+**`fprime-prm-write` and stock PrmDb: PASS** ([`9eccec3`](https://github.com/WisewareOrg/WiseGncDesign/commit/9eccec3186d03163ea49a8e99ce1dacdf798a8e8), [`spikes/fprime/`](https://github.com/WisewareOrg/WiseGncDesign/tree/9eccec3186d03163ea49a8e99ce1dacdf798a8e8/spikes/fprime/)). F´'s tool turns a case's
 JSON into the `.dat` stock PrmDb loads at boot. `fprime-prm-write dat prm/nav_case.json -d
 SpikeTopologyDictionary.json`, then `python spike_check.py b prm/nav_case.dat`. The JSON form it
 takes is `{"<deployment>.<instance>": {"<param>": value}}`:
@@ -72,7 +72,7 @@ With the file missing, PrmDb reports `PrmFileReadError` and both parameters stay
 that failed would have shown. Not covered: this deployment's dictionary; the check used a scratch
 deployment's.
 
-**boot(prm_path): PASS** (`9eccec3`, `spikes/fprime/`). Setup moves out of import into
+**boot(prm_path): PASS** ([`9eccec3`](https://github.com/WisewareOrg/WiseGncDesign/commit/9eccec3186d03163ea49a8e99ce1dacdf798a8e8), [`spikes/fprime/`](https://github.com/WisewareOrg/WiseGncDesign/tree/9eccec3186d03163ea49a8e99ce1dacdf798a8e8/spikes/fprime/)). Setup moves out of import into
 `boot(prm_path)`, and PrmDb reads the case's file there. `python spike_check.py b <case>.dat` from
 two processes with two files: each read its own case's `mu`, so a path that never reached PrmDb
 would have shown as equal values.
