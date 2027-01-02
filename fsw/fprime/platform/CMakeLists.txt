@@ -4,9 +4,11 @@ register_fprime_module(
   SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/SimTime.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Cooperative.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Orphan.cpp"
   HEADERS
     "${CMAKE_CURRENT_LIST_DIR}/SimTime.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/Cooperative.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Orphan.hpp"
   DEPENDS
     fsw_fpp_interfaces
     Os
