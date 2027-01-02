@@ -20,6 +20,7 @@
       - cpp/jpl-c/multiple-stmts-per-line
       - cpp/jpl-c/multiple-var-decls-per-line
       - cpp/jpl-c/preprocessor-use-ifdef
+      - cpp/fprime/no-printf
 # JSF AV 3 and AV 162.
 - query: jsf/3.02 Code Size and Complexity/AV Rule 3.ql
   from: codeql/cpp-queries
