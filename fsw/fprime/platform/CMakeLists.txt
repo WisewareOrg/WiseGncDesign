@@ -25,3 +25,12 @@ register_fprime_implementation(
     Fw_Types
     Os_Task
 )
+
+# A library nothing depends on: in the build graph, not in what `just fsw` builds.
+register_fprime_module(
+    Sim_Orphan
+  SOURCES
+    "${CMAKE_CURRENT_LIST_DIR}/Orphan.cpp"
+  HEADERS
+    "${CMAKE_CURRENT_LIST_DIR}/Orphan.hpp"
+)
